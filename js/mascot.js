@@ -1,5 +1,5 @@
 // =========================================================================
-// 단순 금강앵무 실루엣 + 얼굴 표정 + 날개·발 최소 리깅 컨트롤러
+// 금강앵무 고유 무늬(흰 얼굴 패치·붉은 선·노랑/파랑 날개·3색 꼬리) 보존 컨트롤러
 // =========================================================================
 (function () {
   const BUBBLES = {
@@ -21,43 +21,67 @@
   const studyStartTime = Date.now();
   let longStudyShown = false;
 
-  function buildSimpleMacawMarkup(sizeClass) {
+  function buildMacawMarkup(sizeClass) {
     return `
       <div class="mascot-container ${sizeClass} state-idle" data-mascot-box data-mascot-expr="default">
-        <svg class="mascot-svg" viewBox="0 0 100 104" role="img" aria-label="니혼고 저니 금강앵무 캐릭터">
-          <!-- 작은 발 두 개 -->
+        <svg class="mascot-svg" viewBox="0 0 100 112" role="img" aria-label="니혼고 저니 금강앵무 캐릭터">
+          <!-- 빨강 · 노랑 · 파랑이 어우러진 간결한 꼬리 -->
+          <g id="macaw-tail" class="macaw-part">
+            <path d="M43 78 L37 104 L50 99 L63 104 L57 78 Z" fill="#D94343" />
+            <path d="M45 92 L50 104 L55 92 Z" fill="#4D8FD8" />
+            <path d="M42 84 L44 93 L47 84 Z" fill="#F2C94C" />
+            <path d="M53 84 L56 93 L58 84 Z" fill="#F2C94C" />
+          </g>
+
+          <!-- 짧고 작은 두 발 -->
           <g id="foot-left" class="macaw-part">
-            <path d="M31 86 L27 94 L39 94 L37 86 Z" fill="#F2994A" />
+            <path d="M32 80 L28 88 L40 88 L38 80 Z" fill="#F2994A" />
           </g>
           <g id="foot-right" class="macaw-part">
-            <path d="M63 86 L61 94 L73 94 L69 86 Z" fill="#F2994A" />
+            <path d="M62 80 L60 88 L72 88 L68 80 Z" fill="#F2994A" />
           </g>
 
-          <!-- 단순한 좌우 날개 -->
+          <!-- 왼쪽 날개: 붉은 바탕 + 노란색 영역 + 바깥쪽 파란색 영역 -->
           <g id="wing-left" class="macaw-part">
-            <path d="M22 44 C10 48, 10 66, 22 70 C27 64, 27 52, 22 44 Z" fill="#C83737" />
+            <path d="M24 38 C10 42, 8 62, 20 68 C26 64, 28 50, 24 38 Z" fill="#D94343" />
+            <path d="M16 42 C11 47, 10 53, 13 57 C16 52, 19 47, 21 43 Z" fill="#F2C94C" />
+            <path d="M11 55 C10 62, 14 67, 20 68 C17 63, 16 59, 15 55 Z" fill="#4D8FD8" />
           </g>
+
+          <!-- 오른쪽 날개: 붉은 바탕 + 노란색 영역 + 바깥쪽 파란색 영역 -->
           <g id="wing-right" class="macaw-part">
-            <path d="M78 44 C90 48, 90 66, 78 70 C73 64, 73 52, 78 44 Z" fill="#C83737" />
+            <path d="M76 38 C90 42, 92 62, 80 68 C74 64, 72 50, 76 38 Z" fill="#D94343" />
+            <path d="M84 42 C89 47, 90 53, 87 57 C84 52, 81 47, 79 43 Z" fill="#F2C94C" />
+            <path d="M89 55 C90 62, 86 67, 80 68 C83 63, 84 59, 85 55 Z" fill="#4D8FD8" />
           </g>
 
-          <!-- 머리와 몸통을 하나로 묶은 단순 실루엣 -->
+          <!-- 머리와 몸통을 하나로 연결한 둥근 실루엣 + 얼굴 패치 + 부리 -->
           <g id="macaw-body" class="macaw-part">
-            <ellipse cx="50" cy="52" rx="30" ry="36" fill="#D94343" />
+            <path d="M24 34 C24 14, 38 8, 50 8 C62 8, 76 14, 76 34 C78 56, 72 82, 50 82 C28 82, 22 56, 24 34 Z" fill="#D94343" />
 
-            <!-- 큰 흰 눈 & 눈동자 & 눈꺼풀 -->
-            <circle id="eye-left" class="macaw-part" cx="38" cy="40" r="9.5" fill="#FFFFFF" />
-            <circle id="pupil-left" class="macaw-part" cx="39" cy="40" r="4.5" fill="#292929" />
-            <path id="eyelid-left" class="macaw-part" d="M28.5 40 A9.5 9.5 0 0 1 47.5 40 Z" fill="#B53232" />
+            <!-- 눈 주변 흰색 얼굴 패치 & 짧은 붉은 깃털 선 -->
+            <g id="face-patch" class="macaw-part">
+              <ellipse cx="38" cy="34" rx="10" ry="12" fill="#FFFDF9" />
+              <ellipse cx="62" cy="34" rx="10" ry="12" fill="#FFFDF9" />
+              <line x1="32" y1="30" x2="35" y2="31" stroke="#D94343" stroke-width="1.3" stroke-linecap="round" />
+              <line x1="31" y1="35" x2="34" y2="35" stroke="#D94343" stroke-width="1.3" stroke-linecap="round" />
+              <line x1="68" y1="30" x2="65" y2="31" stroke="#D94343" stroke-width="1.3" stroke-linecap="round" />
+              <line x1="69" y1="35" x2="66" y2="35" stroke="#D94343" stroke-width="1.3" stroke-linecap="round" />
+            </g>
 
-            <circle id="eye-right" class="macaw-part" cx="62" cy="40" r="9.5" fill="#FFFFFF" />
-            <circle id="pupil-right" class="macaw-part" cx="61" cy="40" r="4.5" fill="#292929" />
-            <path id="eyelid-right" class="macaw-part" d="M52.5 40 A9.5 9.5 0 0 1 71.5 40 Z" fill="#B53232" />
+            <!-- 눈 · 눈동자 · 눈꺼풀 -->
+            <circle id="eye-left" class="macaw-part" cx="39" cy="34" r="6.5" fill="#FFFFFF" />
+            <circle id="pupil-left" class="macaw-part" cx="40" cy="34" r="3.4" fill="#292929" />
+            <path id="eyelid-left" class="macaw-part" d="M32.5 34 A6.5 6.5 0 0 1 45.5 34 Z" fill="#B53232" />
 
-            <!-- 금강앵무 특유의 단순 곡선 부리 -->
+            <circle id="eye-right" class="macaw-part" cx="61" cy="34" r="6.5" fill="#FFFFFF" />
+            <circle id="pupil-right" class="macaw-part" cx="60" cy="34" r="3.4" fill="#292929" />
+            <path id="eyelid-right" class="macaw-part" d="M54.5 34 A6.5 6.5 0 0 1 67.5 34 Z" fill="#B53232" />
+
+            <!-- 금강앵무 특유의 굽은 검은 부리 -->
             <g id="beak-part" class="macaw-part">
-              <path d="M44 46 Q50 43 56 46 L51 56 Q50 58 49 56 Z" fill="#FFFDF9" />
-              <ellipse id="beak-open" cx="50" cy="57" rx="3.5" ry="2.5" fill="#7A2020" />
+              <path d="M44 38 Q50 35 56 38 L52 50 Q50 53 47 50 Z" fill="#292929" />
+              <ellipse id="beak-open" cx="50" cy="51" rx="3" ry="2" fill="#FFFDF9" />
             </g>
           </g>
         </svg>
@@ -78,7 +102,7 @@
     slots.forEach(({ id, size }) => {
       const el = document.getElementById(id);
       if (el && !el.dataset.mounted) {
-        el.innerHTML = buildSimpleMacawMarkup(size);
+        el.innerHTML = buildMacawMarkup(size);
         el.dataset.mounted = 'true';
       }
     });
