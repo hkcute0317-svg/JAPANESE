@@ -11,7 +11,7 @@
 </head>
 <body>
 
-  <!-- 상단 영역: 서비스명 + 분리된 통계 배지 -->
+  <!-- 상단 영역: 서비스명 + 핵심 학습 지표 -->
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -27,15 +27,15 @@
   </header>
 
   <main class="container">
-    <!-- 1. 학습 여정 (메인 대시보드 & 커리큘럼) -->
+    <!-- 1. 학습 여정 (메인 화면) -->
     <section id="view-journey" class="view active">
       <div class="card dashboard-hero">
         <div id="mascotSlotDashboard" class="mascot-slot"></div>
         <div class="dashboard-copy">
           <div class="summary-header">
             <div>
-              <h2 class="summary-title">오늘의 학습 · 매일 조금씩, 일본어와 가까워지기</h2>
-              <p class="summary-sub">목표: 완전 초보 → JLPT N5 기초 (8 스테이지 · 48 레슨)</p>
+              <h2 class="summary-title">오늘의 학습 · 다음 레슨을 바로 시작하세요</h2>
+              <p class="summary-sub" id="journeyOverallMeta">전체 커리큘럼 진행도 0 / 48 레슨 (0%)</p>
             </div>
             <span class="status-tag active nowrap-unit" id="dailyGoalBadge">목표 진행 중</span>
           </div>
@@ -49,34 +49,34 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="meta-row" style="margin-bottom:4px;">
-          <strong style="font-size:0.95rem;">오늘의 추천 학습 코스</strong>
-          <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">레슨당 5~10분</span>
-        </div>
-        <div class="course-grid" id="todayCourseBox"></div>
-      </div>
+      <div class="card" id="nextLessonHeroCard"></div>
 
       <div id="journeyContent"></div>
     </section>
 
-    <!-- 2. 단어장 및 오답 노트 -->
+    <!-- 2. 단어장 및 오답 복습 -->
     <section id="view-vocab" class="view">
       <div class="card compact-mascot-banner">
         <div id="mascotSlotVocab" class="mascot-slot"></div>
         <div style="min-width:0; flex:1;">
           <strong style="font-size:0.95rem;">단어장 &amp; 오답 복습</strong>
-          <p class="summary-sub">주제별 단어와 간격 반복(SRS) 복습, 틀린 문제를 함께 관리합니다.</p>
+          <p class="summary-sub">주제별 단어와 간격 반복(SRS) 복습, 틀린 문제 복습을 함께 진행합니다.</p>
         </div>
       </div>
 
       <div class="tabs">
-        <button class="tab-btn active" onclick="switchVocabTab('all', this)">단어장 (주제별·복습)</button>
-        <button class="tab-btn" onclick="switchVocabTab('mistakes', this)">오답 노트 <span class="nowrap-unit">(<span id="mistakeCountTab">0</span>)</span></button>
+        <button class="tab-btn active" onclick="switchVocabTab('all', this)">단어장</button>
+        <button class="tab-btn" onclick="switchVocabTab('mistakes', this)">약한 문제 복습 <span class="nowrap-unit">(<span id="mistakeCountTab">0</span>)</span></button>
       </div>
 
       <div id="vocabAllPane">
-        <div class="chip-row" id="vocabCategoryChips"></div>
+        <div class="card" style="padding:12px 14px; margin-bottom:10px;">
+          <div class="meta-row" style="margin-bottom:6px;">
+            <span class="nowrap-unit" id="dueVocabSummary">복습 예정 단어 0개</span>
+            <button class="btn btn-secondary btn-sm" onclick="startWeakVocabDrill()">약한 단어 복습</button>
+          </div>
+          <div class="chip-row" id="vocabCategoryChips" style="margin-bottom:0;"></div>
+        </div>
         <input type="text" class="search-input" id="vocabSearch" placeholder="단어, 읽기, 뜻, 예문 검색..." oninput="renderVocab()" />
         <div id="vocabList"></div>
       </div>
@@ -84,11 +84,11 @@
       <div id="vocabMistakesPane" style="display:none;">
         <div class="card">
           <div class="meta-row" style="margin-bottom:6px;">
-            <strong>오답 노트 및 재도전</strong>
+            <strong>오답 노트 &amp; 재도전</strong>
             <span class="status-tag active nowrap-unit" id="mistakeBadgeCount">오답 0개</span>
           </div>
           <p style="margin:0 0 12px; font-size:0.86rem; color:var(--text-muted);">
-            틀린 횟수가 누적 기록됩니다. 복습 퀴즈를 완료하면 오답이 정리되고 +15 XP를 획득합니다.
+            틀린 문제가 자동 수집되며 반복 오답 횟수가 기록됩니다. 복습 완료 시 +15 XP를 획득합니다.
           </p>
           <button class="btn btn-primary btn-block" onclick="startMistakeReview()">오답 복습 시작하기</button>
         </div>
@@ -96,26 +96,33 @@
       </div>
     </section>
 
-    <!-- 3. 문법 도감 -->
-    <section id="view-grammar" class="view">
+    <!-- 3. 학습 도구 (문법 & 회화) -->
+    <section id="view-tools" class="view">
       <div class="card compact-mascot-banner">
         <div id="mascotSlotGrammar" class="mascot-slot"></div>
         <div style="min-width:0; flex:1;">
-          <strong style="font-size:0.95rem;">문법 도감</strong>
-          <p class="summary-sub">핵심 문법 개념과 연결 표현, 예문을 차분하게 살펴보세요.</p>
+          <strong style="font-size:0.95rem;">학습 도구 · 문법 &amp; 회화</strong>
+          <p class="summary-sub">핵심 문법 활용과 실전 회화 예문을 차분히 익혀 보세요.</p>
         </div>
       </div>
-      <input type="text" class="search-input" id="grammarSearch" placeholder="문법 이름, 활용, 연결 표현 검색..." oninput="renderGrammar()" />
-      <div id="grammarList"></div>
+
+      <div class="tabs">
+        <button class="tab-btn active" id="toolTabGrammar" onclick="switchToolTab('grammar', this)">문법 도감</button>
+        <button class="tab-btn" id="toolTabConvo" onclick="switchToolTab('convo', this)">회화 연습</button>
+      </div>
+
+      <div id="toolGrammarPane">
+        <input type="text" class="search-input" id="grammarSearch" placeholder="문법 이름, 활용, 연결 표현 검색..." oninput="renderGrammar()" />
+        <div id="grammarList"></div>
+      </div>
+
+      <div id="toolConvoPane" style="display:none;">
+        <div id="convoList"></div>
+      </div>
     </section>
 
-    <!-- 4. 회화 연습 -->
-    <section id="view-convo" class="view">
-      <div id="convoList"></div>
-    </section>
-
-    <!-- 5. 업적 -->
-    <section id="view-achievements" class="view">
+    <!-- 4. 프로필 (연속 학습일 · 업적 · 통계 · 데이터 관리) -->
+    <section id="view-profile" class="view">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
@@ -130,12 +137,6 @@
         <div class="week-row" id="weekRow"></div>
       </div>
 
-      <h3 style="margin:16px 0 10px; font-size:0.98rem; font-weight:900;">학습 과정 연동 업적</h3>
-      <div class="badge-grid" id="badgeGrid"></div>
-    </section>
-
-    <!-- 6. 학습 통계 -->
-    <section id="view-stats" class="view">
       <div class="stats-grid" id="statsGrid"></div>
 
       <div class="card">
@@ -150,14 +151,17 @@
       </div>
 
       <div class="card">
-        <h3 style="margin:0 0 10px; font-size:0.98rem; font-weight:900;">영역별 숙련도 (문제 풀이 기반)</h3>
+        <h3 style="margin:0 0 10px; font-size:0.98rem; font-weight:900;">영역별 숙련도</h3>
         <div id="proficiencyBox"></div>
       </div>
+
+      <h3 style="margin:16px 0 10px; font-size:0.98rem; font-weight:900;">학습 과정 연동 업적</h3>
+      <div class="badge-grid" id="badgeGrid" style="margin-bottom:14px;"></div>
 
       <div class="card">
         <h3 style="margin:0 0 6px; font-size:0.98rem; font-weight:900;">데이터 백업 · 복원 · 초기화</h3>
         <p style="margin:0 0 12px; font-size:0.84rem; color:var(--text-muted);">
-          브라우저 localStorage에 저장된 학습 데이터를 JSON 파일로 백업하거나 복원할 수 있습니다.
+          브라우저 localStorage에 저장된 학습 기록과 오답 노트를 JSON 파일로 백업하거나 복원할 수 있습니다.
         </p>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
           <button class="btn btn-secondary btn-sm" onclick="exportData()">JSON 백업</button>
@@ -169,15 +173,13 @@
     </section>
   </main>
 
-  <!-- 하단 6개 메뉴 내비게이션 -->
+  <!-- 하단 4개 메뉴 내비게이션 -->
   <nav class="bottom-nav" aria-label="메인 메뉴">
-    <div class="bottom-nav-inner">
+    <div class="bottom-nav-inner" style="grid-template-columns: repeat(4, 1fr);">
       <button class="nav-btn active" onclick="switchView('journey', this)"><span class="ico">🗺️</span><span>여정</span></button>
       <button class="nav-btn" onclick="switchView('vocab', this)"><span class="ico">📘</span><span>단어장</span></button>
-      <button class="nav-btn" onclick="switchView('grammar', this)"><span class="ico">📖</span><span>문법</span></button>
-      <button class="nav-btn" onclick="switchView('convo', this)"><span class="ico">💬</span><span>회화</span></button>
-      <button class="nav-btn" onclick="switchView('achievements', this)"><span class="ico">🏆</span><span>업적</span></button>
-      <button class="nav-btn" onclick="switchView('stats', this)"><span class="ico">📊</span><span>통계</span></button>
+      <button class="nav-btn" onclick="switchView('tools', this)"><span class="ico">📖</span><span>학습 도구</span></button>
+      <button class="nav-btn" onclick="switchView('profile', this)"><span class="ico">👤</span><span>프로필</span></button>
     </div>
   </nav>
 
