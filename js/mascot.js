@@ -1,5 +1,5 @@
 // =========================================================================
-// 금강앵무 고유 무늬(흰 얼굴 패치·붉은 선·노랑/파랑 날개·3색 꼬리) 보존 컨트롤러
+// 부드러운 곡선 무늬 + 옆쪽 꼬리 + 둥근 발 금강앵무 마스코트 컨트롤러
 // =========================================================================
 (function () {
   const BUBBLES = {
@@ -24,49 +24,44 @@
   function buildMacawMarkup(sizeClass) {
     return `
       <div class="mascot-container ${sizeClass} state-idle" data-mascot-box data-mascot-expr="default">
-        <svg class="mascot-svg" viewBox="0 0 100 112" role="img" aria-label="니혼고 저니 금강앵무 캐릭터">
-          <!-- 빨강 · 노랑 · 파랑이 어우러진 간결한 꼬리 -->
+        <svg class="mascot-svg" viewBox="0 0 108 100" role="img" aria-label="니혼고 저니 금강앵무 캐릭터">
+          <!-- 옆쪽(오른쪽 뒤편)으로 부드럽게 뻗은 꼬리 -->
           <g id="macaw-tail" class="macaw-part">
-            <path d="M43 78 L37 104 L50 99 L63 104 L57 78 Z" fill="#D94343" />
-            <path d="M45 92 L50 104 L55 92 Z" fill="#4D8FD8" />
-            <path d="M42 84 L44 93 L47 84 Z" fill="#F2C94C" />
-            <path d="M53 84 L56 93 L58 84 Z" fill="#F2C94C" />
+            <path d="M72 64 C86 64, 98 70, 104 78 C95 82, 82 80, 70 74 Z" fill="#D94343" />
+            <path d="M86 68 C94 71, 100 74, 104 78 C98 80, 91 79, 85 76 Z" fill="#4D8FD8" />
+            <path d="M78 66 C83 68, 87 70, 90 73 C85 74, 80 73, 76 70 Z" fill="#F2C94C" />
           </g>
 
-          <!-- 짧고 작은 두 발 -->
+          <!-- 모서리가 둥근 네모(타원형에 가까운 라운드 형태) 두 발 -->
           <g id="foot-left" class="macaw-part">
-            <path d="M32 80 L28 88 L40 88 L38 80 Z" fill="#F2994A" />
+            <rect x="27" y="78" width="16" height="9" rx="4.5" ry="4.5" fill="#F2994A" />
           </g>
           <g id="foot-right" class="macaw-part">
-            <path d="M62 80 L60 88 L72 88 L68 80 Z" fill="#F2994A" />
+            <rect x="57" y="78" width="16" height="9" rx="4.5" ry="4.5" fill="#F2994A" />
           </g>
 
-          <!-- 왼쪽 날개: 붉은 바탕 + 노란색 영역 + 바깥쪽 파란색 영역 -->
+          <!-- 왼쪽 날개: 부드러운 곡선 실루엣 + 노랑/파랑 포인트 -->
           <g id="wing-left" class="macaw-part">
-            <path d="M24 38 C10 42, 8 62, 20 68 C26 64, 28 50, 24 38 Z" fill="#D94343" />
-            <path d="M16 42 C11 47, 10 53, 13 57 C16 52, 19 47, 21 43 Z" fill="#F2C94C" />
-            <path d="M11 55 C10 62, 14 67, 20 68 C17 63, 16 59, 15 55 Z" fill="#4D8FD8" />
+            <path d="M24 38 C11 42, 10 60, 21 66 C26 62, 28 49, 24 38 Z" fill="#D94343" />
+            <path d="M17 42 C12 46, 12 52, 15 56 C18 51, 20 46, 21 43 Z" fill="#F2C94C" />
+            <path d="M13 54 C12 60, 16 64, 21 66 C18 61, 17 58, 16 54 Z" fill="#4D8FD8" />
           </g>
 
-          <!-- 오른쪽 날개: 붉은 바탕 + 노란색 영역 + 바깥쪽 파란색 영역 -->
+          <!-- 오른쪽 날개: 부드러운 곡선 실루엣 + 노랑/파랑 포인트 -->
           <g id="wing-right" class="macaw-part">
-            <path d="M76 38 C90 42, 92 62, 80 68 C74 64, 72 50, 76 38 Z" fill="#D94343" />
-            <path d="M84 42 C89 47, 90 53, 87 57 C84 52, 81 47, 79 43 Z" fill="#F2C94C" />
-            <path d="M89 55 C90 62, 86 67, 80 68 C83 63, 84 59, 85 55 Z" fill="#4D8FD8" />
+            <path d="M76 38 C89 42, 90 60, 79 66 C74 62, 72 49, 76 38 Z" fill="#D94343" />
+            <path d="M83 42 C88 46, 88 52, 85 56 C82 51, 80 46, 79 43 Z" fill="#F2C94C" />
+            <path d="M87 54 C88 60, 84 64, 79 66 C82 61, 83 58, 84 54 Z" fill="#4D8FD8" />
           </g>
 
-          <!-- 머리와 몸통을 하나로 연결한 둥근 실루엣 + 얼굴 패치 + 부리 -->
+          <!-- 머리와 몸통을 하나로 연결한 둥근 실루엣 + 부드러운 얼굴 패치 + 부리 -->
           <g id="macaw-body" class="macaw-part">
-            <path d="M24 34 C24 14, 38 8, 50 8 C62 8, 76 14, 76 34 C78 56, 72 82, 50 82 C28 82, 22 56, 24 34 Z" fill="#D94343" />
+            <path d="M24 34 C24 14, 38 9, 50 9 C62 9, 76 14, 76 34 C78 55, 72 80, 50 80 C28 80, 22 55, 24 34 Z" fill="#D94343" />
 
-            <!-- 눈 주변 흰색 얼굴 패치 & 짧은 붉은 깃털 선 -->
+            <!-- 눈 주변 부드러운 흰색 얼굴 패치(작대기 선 제거) -->
             <g id="face-patch" class="macaw-part">
-              <ellipse cx="38" cy="34" rx="10" ry="12" fill="#FFFDF9" />
-              <ellipse cx="62" cy="34" rx="10" ry="12" fill="#FFFDF9" />
-              <line x1="32" y1="30" x2="35" y2="31" stroke="#D94343" stroke-width="1.3" stroke-linecap="round" />
-              <line x1="31" y1="35" x2="34" y2="35" stroke="#D94343" stroke-width="1.3" stroke-linecap="round" />
-              <line x1="68" y1="30" x2="65" y2="31" stroke="#D94343" stroke-width="1.3" stroke-linecap="round" />
-              <line x1="69" y1="35" x2="66" y2="35" stroke="#D94343" stroke-width="1.3" stroke-linecap="round" />
+              <ellipse cx="38.5" cy="34" rx="10.5" ry="12.5" fill="#FFFDF9" />
+              <ellipse cx="61.5" cy="34" rx="10.5" ry="12.5" fill="#FFFDF9" />
             </g>
 
             <!-- 눈 · 눈동자 · 눈꺼풀 -->
