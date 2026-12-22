@@ -1,5 +1,5 @@
 // =========================================================================
-// 부드러운 곡선 무늬 + 옆쪽 꼬리 + 둥근 발 금강앵무 마스코트 컨트롤러
+// 몸통 일체형 꼬리 + 'ㅡ'자 눈 깜빡임 금강앵무 마스코트 컨트롤러
 // =========================================================================
 (function () {
   const BUBBLES = {
@@ -25,14 +25,14 @@
     return `
       <div class="mascot-container ${sizeClass} state-idle" data-mascot-box data-mascot-expr="default">
         <svg class="mascot-svg" viewBox="0 0 108 100" role="img" aria-label="니혼고 저니 금강앵무 캐릭터">
-          <!-- 옆쪽(오른쪽 뒤편)으로 부드럽게 뻗은 꼬리 -->
+          <!-- 몸통 뒤쪽 안쪽에 겹쳐 자연스럽게 붙은 꼬리 -->
           <g id="macaw-tail" class="macaw-part">
-            <path d="M72 64 C86 64, 98 70, 104 78 C95 82, 82 80, 70 74 Z" fill="#D94343" />
-            <path d="M86 68 C94 71, 100 74, 104 78 C98 80, 91 79, 85 76 Z" fill="#4D8FD8" />
-            <path d="M78 66 C83 68, 87 70, 90 73 C85 74, 80 73, 76 70 Z" fill="#F2C94C" />
+            <path d="M64 62 C80 60, 95 66, 103 75 C94 80, 78 78, 63 72 Z" fill="#D94343" />
+            <path d="M82 66 C91 68, 98 71, 103 75 C96 78, 88 77, 81 74 Z" fill="#4D8FD8" />
+            <path d="M72 64 C78 66, 83 68, 87 71 C81 72, 76 71, 71 68 Z" fill="#F2C94C" />
           </g>
 
-          <!-- 모서리가 둥근 네모(타원형에 가까운 라운드 형태) 두 발 -->
+          <!-- 모서리가 둥근 네모 두 발 -->
           <g id="foot-left" class="macaw-part">
             <rect x="27" y="78" width="16" height="9" rx="4.5" ry="4.5" fill="#F2994A" />
           </g>
@@ -40,38 +40,33 @@
             <rect x="57" y="78" width="16" height="9" rx="4.5" ry="4.5" fill="#F2994A" />
           </g>
 
-          <!-- 왼쪽 날개: 부드러운 곡선 실루엣 + 노랑/파랑 포인트 -->
+          <!-- 왼쪽 날개 -->
           <g id="wing-left" class="macaw-part">
             <path d="M24 38 C11 42, 10 60, 21 66 C26 62, 28 49, 24 38 Z" fill="#D94343" />
             <path d="M17 42 C12 46, 12 52, 15 56 C18 51, 20 46, 21 43 Z" fill="#F2C94C" />
             <path d="M13 54 C12 60, 16 64, 21 66 C18 61, 17 58, 16 54 Z" fill="#4D8FD8" />
           </g>
 
-          <!-- 오른쪽 날개: 부드러운 곡선 실루엣 + 노랑/파랑 포인트 -->
+          <!-- 오른쪽 날개 -->
           <g id="wing-right" class="macaw-part">
             <path d="M76 38 C89 42, 90 60, 79 66 C74 62, 72 49, 76 38 Z" fill="#D94343" />
             <path d="M83 42 C88 46, 88 52, 85 56 C82 51, 80 46, 79 43 Z" fill="#F2C94C" />
             <path d="M87 54 C88 60, 84 64, 79 66 C82 61, 83 58, 84 54 Z" fill="#4D8FD8" />
           </g>
 
-          <!-- 머리와 몸통을 하나로 연결한 둥근 실루엣 + 부드러운 얼굴 패치 + 부리 -->
+          <!-- 머리와 몸통을 하나로 연결한 둥근 실루엣 + 얼굴 패치 + 눈 + 부리 -->
           <g id="macaw-body" class="macaw-part">
             <path d="M24 34 C24 14, 38 9, 50 9 C62 9, 76 14, 76 34 C78 55, 72 80, 50 80 C28 80, 22 55, 24 34 Z" fill="#D94343" />
 
-            <!-- 눈 주변 부드러운 흰색 얼굴 패치(작대기 선 제거) -->
+            <!-- 눈 주변 부드러운 흰색 얼굴 패치 -->
             <g id="face-patch" class="macaw-part">
               <ellipse cx="38.5" cy="34" rx="10.5" ry="12.5" fill="#FFFDF9" />
               <ellipse cx="61.5" cy="34" rx="10.5" ry="12.5" fill="#FFFDF9" />
             </g>
 
-            <!-- 눈 · 눈동자 · 눈꺼풀 -->
-            <circle id="eye-left" class="macaw-part" cx="39" cy="34" r="6.5" fill="#FFFFFF" />
-            <circle id="pupil-left" class="macaw-part" cx="40" cy="34" r="3.4" fill="#292929" />
-            <path id="eyelid-left" class="macaw-part" d="M32.5 34 A6.5 6.5 0 0 1 45.5 34 Z" fill="#B53232" />
-
-            <circle id="eye-right" class="macaw-part" cx="61" cy="34" r="6.5" fill="#FFFFFF" />
-            <circle id="pupil-right" class="macaw-part" cx="60" cy="34" r="3.4" fill="#292929" />
-            <path id="eyelid-right" class="macaw-part" d="M54.5 34 A6.5 6.5 0 0 1 67.5 34 Z" fill="#B53232" />
+            <!-- 검은 눈('ㅡ' 형태로 납작해지며 깜빡임) -->
+            <ellipse id="eye-left" class="macaw-part" cx="39.5" cy="34" rx="3.8" ry="4.4" fill="#292929" />
+            <ellipse id="eye-right" class="macaw-part" cx="60.5" cy="34" rx="3.8" ry="4.4" fill="#292929" />
 
             <!-- 금강앵무 특유의 굽은 검은 부리 -->
             <g id="beak-part" class="macaw-part">
