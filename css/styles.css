@@ -914,7 +914,7 @@ body {
 .hidden-file { display: none; }
 
 /* =========================================================================
-   금강앵무 2D 계층 리깅 & 관절 애니메이션 시스템
+   금강앵무 단순 실루엣 + 얼굴 표정 + 날개·발 미니 리깅
    ========================================================================= */
 .mascot-slot {
   display: inline-flex;
@@ -935,84 +935,80 @@ body {
 }
 
 .mascot-container.size-lg {
-  width: 96px;
-  height: 104px;
+  width: 88px;
+  height: 92px;
 }
 
 .mascot-container.size-md {
-  width: 68px;
-  height: 74px;
+  width: 64px;
+  height: 68px;
 }
 
 .mascot-container.size-sm {
-  width: 48px;
-  height: 52px;
+  width: 44px;
+  height: 46px;
 }
 
 @media (max-width: 380px) {
   .mascot-container.size-lg {
-    width: 82px;
-    height: 88px;
+    width: 74px;
+    height: 78px;
   }
   .mascot-container.size-sm {
-    width: 42px;
-    height: 46px;
+    width: 38px;
+    height: 40px;
   }
 }
 
-.mascot-rig-svg {
+.mascot-svg {
   width: 100%;
   height: 100%;
   overflow: visible;
   display: block;
 }
 
-/* 각 신체 파트의 관절 회전 중심점(transform-origin) */
-.rig-part {
+.macaw-part {
   transform-box: fill-box;
   will-change: transform;
 }
 
-#body-group {
-  transform-origin: 50% 72%;
+#macaw-body {
+  transform-origin: 50% 62%;
 }
 
-#head-group {
-  transform-origin: 50% 88%;
+#wing-left {
+  transform-origin: 90% 25%;
 }
 
-#wing-left-group {
-  transform-origin: 92% 22%;
-}
-
-#wing-right-group {
-  transform-origin: 8% 22%;
-}
-
-#leg-left-group {
-  transform-origin: 50% 15%;
-}
-
-#leg-right-group {
-  transform-origin: 50% 15%;
+#wing-right {
+  transform-origin: 10% 25%;
 }
 
 #foot-left {
-  transform-origin: 50% 25%;
+  transform-origin: 50% 20%;
 }
 
 #foot-right {
-  transform-origin: 50% 25%;
+  transform-origin: 50% 20%;
 }
 
-#tail-group {
-  transform-origin: 50% 8%;
+#pupil-left,
+#pupil-right {
+  transform-origin: center;
+  transition: transform 0.2s ease;
 }
 
 #eyelid-left,
 #eyelid-right {
+  transform-box: fill-box;
   transform-origin: 50% 0%;
   transform: scaleY(0);
+  transition: transform 0.18s ease;
+}
+
+#beak-open {
+  opacity: 0;
+  transition: opacity 0.16s ease;
 }
 
 /* 말풍선 */
@@ -1039,254 +1035,170 @@ body {
   transform: translateY(0);
 }
 
-/* ---------- 1. IDLE: 호흡 · 머리 지연 · 날개 미세 움직임 · 꼬리 · 눈 깜빡임 ---------- */
-.mascot-container.state-idle #body-group {
-  animation: rigIdleBody 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+/* ----- 표정(data-mascot-expr) ----- */
+.mascot-container[data-mascot-expr="happy"] #beak-open {
+  opacity: 1;
 }
-.mascot-container.state-idle #head-group {
-  animation: rigIdleHead 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+
+.mascot-container[data-mascot-expr="surprised"] #pupil-left,
+.mascot-container[data-mascot-expr="surprised"] #pupil-right {
+  transform: scale(0.75);
 }
-.mascot-container.state-idle #wing-left-group {
-  animation: rigIdleWingL 3.2s ease-in-out infinite;
+
+.mascot-container[data-mascot-expr="sleepy"] #eyelid-left,
+.mascot-container[data-mascot-expr="sleepy"] #eyelid-right {
+  transform: scaleY(0.68);
 }
-.mascot-container.state-idle #wing-right-group {
-  animation: rigIdleWingR 3.2s ease-in-out infinite;
+
+.mascot-container[data-mascot-expr="confident"] #eyelid-left,
+.mascot-container[data-mascot-expr="confident"] #eyelid-right {
+  transform: scaleY(0.32);
 }
-.mascot-container.state-idle #tail-group {
-  animation: rigIdleTail 3.2s ease-in-out infinite;
+
+.mascot-container[data-mascot-expr="curious"] #pupil-left,
+.mascot-container[data-mascot-expr="curious"] #pupil-right {
+  transform: translate(2.5px, -1px);
+}
+
+.mascot-container[data-mascot-expr="disappointed"] #pupil-left,
+.mascot-container[data-mascot-expr="disappointed"] #pupil-right {
+  transform: translateY(2px);
+}
+
+.mascot-container[data-mascot-expr="celebrate"] #beak-open {
+  opacity: 1;
+}
+
+/* ----- 동작 상태(state-*) ----- */
+.mascot-container.state-idle #macaw-body {
+  animation: simpleIdleBody 3.1s ease-in-out infinite;
 }
 .mascot-container.state-idle #eyelid-left,
 .mascot-container.state-idle #eyelid-right {
-  animation: rigBlink 5.4s ease-in-out infinite;
+  animation: simpleBlink 5.2s ease-in-out infinite;
+}
+.mascot-container.state-idle #pupil-left,
+.mascot-container.state-idle #pupil-right {
+  animation: simpleLookAround 6.4s ease-in-out infinite;
 }
 
-@keyframes rigIdleBody {
+@keyframes simpleIdleBody {
   0%, 100% { transform: translateY(0) scaleX(1) scaleY(1); }
-  50% { transform: translateY(-2.5px) scaleX(1.015) scaleY(0.99); }
+  50% { transform: translateY(-2px) scaleX(1.015) scaleY(0.988); }
 }
-@keyframes rigIdleHead {
-  0%, 15% { transform: translateY(0) rotate(0deg); }
-  55% { transform: translateY(-2px) rotate(1.8deg); }
-  100% { transform: translateY(0) rotate(0deg); }
-}
-@keyframes rigIdleWingL {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(4deg); }
-}
-@keyframes rigIdleWingR {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-4deg); }
-}
-@keyframes rigIdleTail {
-  0%, 20% { transform: rotate(0deg); }
-  60% { transform: rotate(-2.5deg); }
-  100% { transform: rotate(0deg); }
-}
-@keyframes rigBlink {
+@keyframes simpleBlink {
   0%, 92%, 100% { transform: scaleY(0); }
   95% { transform: scaleY(1); }
 }
-
-/* ---------- 2. LEARNING: 집중 방해 최소화 ---------- */
-.mascot-container.state-learning #body-group {
-  animation: rigLearnBody 4s ease-in-out infinite;
-}
-.mascot-container.state-learning #head-group {
-  animation: rigLearnHead 4s ease-in-out infinite;
-}
-.mascot-container.state-learning #eyelid-left,
-.mascot-container.state-learning #eyelid-right {
-  animation: rigBlink 6.2s ease-in-out infinite;
+@keyframes simpleLookAround {
+  0%, 40%, 100% { transform: translateX(0); }
+  52% { transform: translateX(-2px); }
+  68% { transform: translateX(2px); }
 }
 
-@keyframes rigLearnBody {
+.mascot-container.state-learning #macaw-body {
+  animation: simpleCalmBody 4s ease-in-out infinite;
+}
+@keyframes simpleCalmBody {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-1px); }
 }
-@keyframes rigLearnHead {
-  0%, 100% { transform: rotate(-2deg); }
-  50% { transform: rotate(1.5deg); }
-}
 
-/* ---------- 3. GREETING: 한쪽 날개 들어 흔들기 · 머리 기울임 · 몸통 균형 ---------- */
-.mascot-container.state-greeting #wing-right-group {
-  animation: rigWaveWing 1.05s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+.mascot-container.state-greeting #wing-right {
+  animation: simpleWave 0.95s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
 }
-.mascot-container.state-greeting #head-group {
-  animation: rigGreetHead 1.05s ease-in-out 1;
+.mascot-container.state-greeting #macaw-body {
+  animation: simpleTilt 0.95s ease-in-out 1;
 }
-.mascot-container.state-greeting #body-group {
-  animation: rigGreetBody 1.05s ease-in-out 1;
-}
-
-@keyframes rigWaveWing {
-  0% { transform: rotate(0deg); }
-  25% { transform: rotate(-48deg); }
-  45% { transform: rotate(-28deg); }
-  70% { transform: rotate(-50deg); }
-  100% { transform: rotate(0deg); }
-}
-@keyframes rigGreetHead {
+@keyframes simpleWave {
   0%, 100% { transform: rotate(0deg); }
-  35%, 70% { transform: rotate(8deg); }
+  30% { transform: rotate(-42deg); }
+  55% { transform: rotate(-22deg); }
+  80% { transform: rotate(-44deg); }
 }
-@keyframes rigGreetBody {
-  0%, 100% { transform: rotate(0deg) translateX(0); }
-  40% { transform: rotate(-2.5deg) translateX(-2px); }
-}
-
-/* ---------- 4. JUMP / HAPPY: 다리 접힘 · 몸통 상승 · 날개 지연 · 꼬리 관성 · 착지 압축 ---------- */
-.mascot-container.state-happy #leg-left-group,
-.mascot-container.state-happy #leg-right-group {
-  animation: rigJumpLegs 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
-}
-.mascot-container.state-happy #body-group {
-  animation: rigJumpBody 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
-}
-.mascot-container.state-happy #wing-left-group {
-  animation: rigJumpWingL 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
-}
-.mascot-container.state-happy #wing-right-group {
-  animation: rigJumpWingR 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
-}
-.mascot-container.state-happy #head-group {
-  animation: rigJumpHead 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
-}
-.mascot-container.state-happy #tail-group {
-  animation: rigJumpTail 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+@keyframes simpleTilt {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(4deg); }
 }
 
-@keyframes rigJumpLegs {
-  0% { transform: scaleY(1) translateY(0); }
-  18% { transform: scaleY(0.72) translateY(1px); }
-  45% { transform: scaleY(0.78) translateY(-2px); }
-  74% { transform: scaleY(0.65) translateY(2px); }
-  100% { transform: scaleY(1) translateY(0); }
+.mascot-container.state-happy #macaw-body {
+  animation: simpleJump 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
 }
-@keyframes rigJumpBody {
+.mascot-container.state-happy #wing-left {
+  animation: simpleWingL 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+}
+.mascot-container.state-happy #wing-right {
+  animation: simpleWingR 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+}
+.mascot-container.state-happy #foot-left,
+.mascot-container.state-happy #foot-right {
+  animation: simpleFootHop 0.85s ease-out 1;
+}
+
+@keyframes simpleJump {
   0% { transform: translateY(0) scaleX(1) scaleY(1); }
-  18% { transform: translateY(2px) scaleX(1.07) scaleY(0.92); }
-  45% { transform: translateY(-13px) scaleX(0.96) scaleY(1.04); }
-  74% { transform: translateY(2.5px) scaleX(1.09) scaleY(0.89); }
+  18% { transform: translateY(2px) scaleX(1.08) scaleY(0.9); }
+  48% { transform: translateY(-11px) scaleX(0.96) scaleY(1.04); }
+  76% { transform: translateY(2px) scaleX(1.09) scaleY(0.89); }
   100% { transform: translateY(0) scaleX(1) scaleY(1); }
 }
-@keyframes rigJumpWingL {
+@keyframes simpleWingL {
   0%, 15% { transform: rotate(0deg); }
-  48% { transform: rotate(28deg); }
-  76% { transform: rotate(8deg); }
+  50% { transform: rotate(24deg); }
   100% { transform: rotate(0deg); }
 }
-@keyframes rigJumpWingR {
+@keyframes simpleWingR {
   0%, 15% { transform: rotate(0deg); }
-  48% { transform: rotate(-28deg); }
-  76% { transform: rotate(-8deg); }
+  50% { transform: rotate(-24deg); }
   100% { transform: rotate(0deg); }
 }
-@keyframes rigJumpHead {
-  0%, 20% { transform: translateY(0) rotate(0deg); }
-  52% { transform: translateY(-2px) rotate(-4deg); }
-  78% { transform: translateY(2px) rotate(2deg); }
-  100% { transform: translateY(0) rotate(0deg); }
-}
-@keyframes rigJumpTail {
-  0%, 22% { transform: rotate(0deg); }
-  55% { transform: rotate(9deg); }
-  80% { transform: rotate(-6deg); }
-  100% { transform: rotate(0deg); }
+@keyframes simpleFootHop {
+  0%, 100% { transform: translateY(0); }
+  48% { transform: translateY(-4px); }
 }
 
-/* ---------- 5. CELEBRATION: 양 날개 크게 펼침 · 다중 점프 · 발/꼬리 연동 ---------- */
-.mascot-container.state-celebration #body-group {
-  animation: rigCelebBody 1.35s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+.mascot-container.state-wrong #macaw-body {
+  animation: simpleWrongTilt 0.6s ease-out 1;
 }
-.mascot-container.state-celebration #wing-left-group {
-  animation: rigCelebWingL 1.35s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+@keyframes simpleWrongTilt {
+  0%, 100% { transform: rotate(0deg); }
+  45% { transform: rotate(6deg) translateY(1px); }
 }
-.mascot-container.state-celebration #wing-right-group {
-  animation: rigCelebWingR 1.35s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+
+.mascot-container.state-celebration #macaw-body {
+  animation: simpleCelebBody 1.3s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+}
+.mascot-container.state-celebration #wing-left {
+  animation: simpleCelebWingL 1.3s ease-in-out 1;
+}
+.mascot-container.state-celebration #wing-right {
+  animation: simpleCelebWingR 1.3s ease-in-out 1;
 }
 .mascot-container.state-celebration #foot-left,
 .mascot-container.state-celebration #foot-right {
-  animation: rigCelebFeet 1.35s ease-in-out 1;
-}
-.mascot-container.state-celebration #tail-group {
-  animation: rigCelebTail 1.35s ease-in-out 1;
+  animation: simpleFootHop 1.3s ease-in-out 1;
 }
 
-@keyframes rigCelebBody {
+@keyframes simpleCelebBody {
   0% { transform: translateY(0) scale(1); }
-  20% { transform: translateY(-14px) scale(1.04); }
-  40% { transform: translateY(2px) scaleX(1.09) scaleY(0.9); }
-  62% { transform: translateY(-16px) scale(1.05); }
-  82% { transform: translateY(2px) scaleX(1.07) scaleY(0.92); }
+  22% { transform: translateY(-12px) scale(1.04); }
+  42% { transform: translateY(2px) scaleX(1.08) scaleY(0.9); }
+  66% { transform: translateY(-13px) scale(1.04); }
+  84% { transform: translateY(2px) scaleX(1.06) scaleY(0.92); }
   100% { transform: translateY(0) scale(1); }
 }
-@keyframes rigCelebWingL {
+@keyframes simpleCelebWingL {
   0%, 100% { transform: rotate(0deg); }
-  22%, 64% { transform: rotate(42deg); }
-  42%, 82% { transform: rotate(10deg); }
+  24%, 68% { transform: rotate(36deg); }
 }
-@keyframes rigCelebWingR {
+@keyframes simpleCelebWingR {
   0%, 100% { transform: rotate(0deg); }
-  22%, 64% { transform: rotate(-42deg); }
-  42%, 82% { transform: rotate(-10deg); }
-}
-@keyframes rigCelebFeet {
-  0%, 100% { transform: translateY(0); }
-  22%, 64% { transform: translateY(-4px); }
-}
-@keyframes rigCelebTail {
-  0%, 100% { transform: rotate(0deg); }
-  28% { transform: rotate(11deg); }
-  68% { transform: rotate(-11deg); }
-}
-
-/* ---------- 6. CURIOUS: 머리 기울임 · 몸통 고정 · 한쪽 날개 살짝 들림 ---------- */
-.mascot-container.state-curious #head-group {
-  animation: rigCuriousHead 0.95s ease-in-out 1;
-}
-.mascot-container.state-curious #wing-left-group {
-  animation: rigCuriousWingL 0.95s ease-in-out 1;
-}
-
-@keyframes rigCuriousHead {
-  0%, 100% { transform: rotate(0deg); }
-  45% { transform: rotate(-14deg); }
-}
-@keyframes rigCuriousWingL {
-  0%, 100% { transform: rotate(0deg); }
-  45% { transform: rotate(14deg); }
-}
-
-/* ---------- 7. WRONG: 잠깐 멈칫 · 머리 기울임 · 날개 살짝 내림 ---------- */
-.mascot-container.state-wrong #head-group {
-  animation: rigWrongHead 0.65s ease-out 1;
-}
-.mascot-container.state-wrong #wing-left-group {
-  animation: rigWrongWingL 0.65s ease-out 1;
-}
-.mascot-container.state-wrong #wing-right-group {
-  animation: rigWrongWingR 0.65s ease-out 1;
-}
-
-@keyframes rigWrongHead {
-  0% { transform: translateX(0) rotate(0deg); }
-  30% { transform: translateX(-2px) rotate(7deg); }
-  70% { transform: translateX(2px) rotate(5deg); }
-  100% { transform: translateX(0) rotate(0deg); }
-}
-@keyframes rigWrongWingL {
-  0%, 100% { transform: rotate(0deg); }
-  40% { transform: rotate(-7deg); }
-}
-@keyframes rigWrongWingR {
-  0%, 100% { transform: rotate(0deg); }
-  40% { transform: rotate(7deg); }
+  24%, 68% { transform: rotate(-36deg); }
 }
 
 /* 접근성: 움직임 줄이기 설정 시 정적 표시 */
 @media (prefers-reduced-motion: reduce) {
-  .rig-part,
+  .macaw-part,
   .stat-pill.pulse,
   .shake,
   .view {
