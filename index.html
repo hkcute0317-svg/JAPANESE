@@ -1105,4 +1105,655 @@
     ];
 
     const GRAMMAR_DATA = [
-      { id: 'g1', tag: '
+      { id: 'g1', tag: '조사', title: 'Aは Bです (A는 B입니다)', desc: '문장의 주제를 나타낼 때 「は」를 쓰며, 발음은 [와]입니다. 「です」로 정중하게 문장을 끝냅니다.', ex: 'わたしは がくせいです。', exMean: '저는 학생입니다.' },
+      { id: 'g2', tag: '부정문', title: 'Aは Bじゃありません', desc: '명사 문장을 정중하게 부정할 때 「です」 대신 「じゃありません」을 붙입니다.', ex: 'わたしは せんせいじゃありません。', exMean: '저는 선생님이 아닙니다.' },
+      { id: 'g3', tag: '의문문', title: '〜ですか (~입니까?)', desc: '평서문 끝에 「か」만 붙이면 질문하는 문장이 됩니다.', ex: 'これは みずですか。', exMean: '이것은 물입니까?' },
+      { id: 'g4', tag: '조사', title: '〜を (목적어 ~을/를)', desc: '동작의 대상 뒤에 붙입니다. 발음은 [오]입니다.', ex: 'パンを たべます。', exMean: '빵을 먹습니다.' },
+      { id: 'g5', tag: '조사', title: '〜で (동작의 장소 ~에서)', desc: '어떤 행동이 이루어지는 장소를 나타낼 때 사용합니다.', ex: 'がっこうで べんきょうします。', exMean: '학교에서 공부합니다.' },
+      { id: 'g6', tag: '지시어', title: 'これ / それ / あれ', desc: '내 가까운 것은 これ(이것), 상대방 가까운 것은 それ(그것), 둘 다 먼 것은 あれ(저것)입니다.', ex: 'それは コーヒーです。', exMean: '그것은 커피입니다.' }
+    ];
+
+    const CONVO_DATA = [
+      {
+        title: '첫 만남 자기소개',
+        lines: [
+          { spk: 'A', jp: 'はじめまして。わたしは ミンジュです。', mean: '처음 뵙겠습니다. 저는 민수입니다.' },
+          { spk: 'B', jp: 'はじめまして。ケンです。かんこくじんですか。', mean: '처음 뵙겠습니다. 켄입니다. 한국인입니까?' },
+          { spk: 'A', jp: 'はい、かんこくじんです。よろしくおねがいします。', mean: '네, 한국인입니다. 잘 부탁합니다.' }
+        ]
+      },
+      {
+        title: '카페에서 주문하기',
+        lines: [
+          { spk: 'A', jp: 'すみません。これは なんですか。', mean: '실례합니다. 이것은 무엇입니까?' },
+          { spk: 'B', jp: 'それは コーヒーです。', mean: '그것은 커피입니다.' },
+          { spk: 'A', jp: 'ありがとう ございます。', mean: '감사합니다.' }
+        ]
+      }
+    ];
+
+    const ACHIEVEMENTS = [
+      { id: 'a1', icon: '🌱', title: '첫걸음', desc: '첫 레슨 완료', check: s => s.completedLessons.length >= 1 },
+      { id: 'a2', icon: '🔤', title: '문자 탐험가', desc: '히라가나·가타카나(Stage 1) 완주', check: s => ['l1','l2','l3','l4','l5'].every(id => s.completedLessons.includes(id)) },
+      { id: 'a3', icon: '📘', title: '단어 수집가', desc: '단어 5개 이상 암기 체크', check: s => s.learnedVocab.length >= 5 },
+      { id: 'a4', icon: '🔥', title: '꾸준함의 시작', desc: '3일 연속 학습', check: s => s.streak >= 3 || s.maxStreak >= 3 },
+      { id: 'a5', icon: '⚡', title: '경험치 부자', desc: '누적 200 XP 달성', check: s => s.xp >= 200 },
+      { id: 'a6', icon: '🎓', title: '기초 마스터', desc: '모든 레슨(10개) 완료', check: s => s.completedLessons.length >= LESSONS.length }
+    ];
+
+    // =========================================================================
+    // 2. 상태 관리 (localStorage 독립 저장)
+    // =========================================================================
+    const STORAGE_KEY = 'nihongo_journey_state_v1';
+
+    function getTodayStr() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function defaultState() {
+      return {
+        xp: 0,
+        streak: 0,
+        maxStreak: 0,
+        lastStudyDate: null,
+        studyDates: [],
+        completedLessons: [],
+        learnedVocab: [],
+        mistakes: [],
+        totalAnswered: 0,
+        totalCorrect: 0,
+        dailyCompleted: 0,
+        dailyDate: getTodayStr()
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = { ...defaultState(), ...JSON.parse(raw) };
+        if (parsed.dailyDate !== getTodayStr()) {
+          parsed.dailyDate = getTodayStr();
+          parsed.dailyCompleted = 0;
+        }
+        return parsed;
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateHeader();
+    }
+
+    function getLevelInfo(xp) {
+      let lv = 1;
+      let needed = 100;
+      let remaining = xp;
+      while (remaining >= needed) {
+        remaining -= needed;
+        lv++;
+        needed = 100 + (lv - 1) * 40;
+      }
+      return { lv, current: remaining, needed, pct: Math.min(100, Math.round((remaining / needed) * 100)) };
+    }
+
+    function markStudiedToday() {
+      const today = getTodayStr();
+      if (!state.studyDates.includes(today)) {
+        state.studyDates.push(today);
+      }
+      if (state.lastStudyDate === today) return;
+
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yStr = yesterday.getFullYear() + '-' + String(yesterday.getMonth() + 1).padStart(2, '0') + '-' + String(yesterday.getDate()).padStart(2, '0');
+
+      if (state.lastStudyDate === yStr) {
+        state.streak += 1;
+      } else {
+        state.streak = 1;
+      }
+      if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+      state.lastStudyDate = today;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2200);
+    }
+
+    // 일본어 TTS 음성 재생
+    function speakJP(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('이 브라우저는 음성 재생을 지원하지 않습니다.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'ja-JP';
+      utter.rate = 0.88;
+      window.speechSynthesis.speak(utter);
+    }
+
+    // =========================================================================
+    // 3. UI 렌더링
+    // =========================================================================
+    function updateHeader() {
+      const lvInfo = getLevelInfo(state.xp);
+      document.getElementById('topStreak').textContent = `🔥 ${state.streak}일`;
+      document.getElementById('topXP').textContent = `⚡ ${state.xp} XP`;
+      document.getElementById('topLv').textContent = `Lv. ${lvInfo.lv}`;
+      document.getElementById('dailyGoalText').textContent = `오늘 학습 ${Math.min(3, state.dailyCompleted)} / 3 레슨`;
+      document.getElementById('levelProgressText').textContent = `다음 레벨까지 ${lvInfo.needed - lvInfo.current} XP`;
+      document.getElementById('dailyProgressFill').style.width = `${Math.min(100, (state.dailyCompleted / 3) * 100)}%`;
+      document.getElementById('mistakeCountTab').textContent = state.mistakes.length;
+    }
+
+    function switchView(name, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${name}`).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      if (name === 'journey') renderJourney();
+      if (name === 'vocab') renderVocab();
+      if (name === 'grammar') renderGrammar();
+      if (name === 'convo') renderConvo();
+      if (name === 'achievements') renderAchievements();
+      if (name === 'stats') renderStats();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderJourney() {
+      const container = document.getElementById('journeyContent');
+      container.innerHTML = '';
+
+      STAGES.forEach(stage => {
+        const header = document.createElement('div');
+        header.className = `stage-header stage-${stage.id}`;
+        header.innerHTML = `
+          <div>
+            <div class="stage-badge">${stage.badge}</div>
+            <div class="stage-title">${stage.title}</div>
+          </div>
+          <span style="font-size:1.3rem;">${stage.id === 1 ? '🌸' : '⛩️'}</span>
+        `;
+        container.appendChild(header);
+
+        const map = document.createElement('div');
+        map.className = 'path-map';
+
+        const lessons = LESSONS.filter(l => l.stageId === stage.id);
+        lessons.forEach((lesson) => {
+          const globalIdx = LESSONS.findIndex(x => x.id === lesson.id);
+          const isCompleted = state.completedLessons.includes(lesson.id);
+          const isUnlocked = globalIdx === 0 || state.completedLessons.includes(LESSONS[globalIdx - 1].id);
+          const status = isCompleted ? 'completed' : (isUnlocked ? 'available' : 'locked');
+          const offsetClass = globalIdx % 3 === 1 ? 'offset-left' : (globalIdx % 3 === 2 ? 'offset-right' : '');
+
+          const wrap = document.createElement('div');
+          wrap.className = `node-wrap ${offsetClass}`;
+          wrap.innerHTML = `
+            <button class="lesson-node ${status}" onclick="openLesson('${lesson.id}', ${isUnlocked})" aria-label="${lesson.title}">
+              ${isCompleted ? '★' : (isUnlocked ? lesson.icon : '🔒')}
+            </button>
+            <div class="node-label">${lesson.title}</div>
+            <div class="node-sub">${lesson.sub}</div>
+          `;
+          map.appendChild(wrap);
+        });
+
+        container.appendChild(map);
+      });
+    }
+
+    function switchVocabTab(tab, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('vocabAllPane').style.display = tab === 'all' ? 'block' : 'none';
+      document.getElementById('vocabMistakesPane').style.display = tab === 'mistakes' ? 'block' : 'none';
+      if (tab === 'mistakes') renderMistakes();
+    }
+
+    function renderVocab() {
+      const q = (document.getElementById('vocabSearch').value || '').trim().toLowerCase();
+      const list = document.getElementById('vocabList');
+      const filtered = VOCAB_DATA.filter(v =>
+        v.jp.includes(q) || v.read.toLowerCase().includes(q) || v.mean.includes(q) || v.tag.includes(q)
+      );
+
+      list.innerHTML = filtered.map(v => {
+        const done = state.learnedVocab.includes(v.id);
+        return `
+          <div class="vocab-item">
+            <div style="flex:1;">
+              <div class="vocab-word jp">${v.jp} <span style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">· ${v.tag}</span></div>
+              <div class="vocab-read">${v.read}</div>
+              <div class="vocab-mean">${v.mean}</div>
+            </div>
+            <button class="audio-btn" onclick="speakJP('${v.jp}')" title="발음 듣기">🔊</button>
+            <button class="btn ${done ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="toggleVocab('${v.id}')">
+              ${done ? '암기 완료' : '체크'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleVocab(id) {
+      if (state.learnedVocab.includes(id)) {
+        state.learnedVocab = state.learnedVocab.filter(x => x !== id);
+      } else {
+        state.learnedVocab.push(id);
+        state.xp += 2;
+        showToast('단어 암기 체크! +2 XP');
+      }
+      saveState();
+      renderVocab();
+    }
+
+    function renderMistakes() {
+      const list = document.getElementById('mistakeList');
+      if (state.mistakes.length === 0) {
+        list.innerHTML = `<div class="card" style="text-align:center; color:var(--text-muted);">아직 틀린 문제가 없습니다. 멋져요! 🎉</div>`;
+        return;
+      }
+      list.innerHTML = state.mistakes.map(m => `
+        <div class="card">
+          <div class="q-type-badge">오답 기록</div>
+          <div style="font-weight:900; margin-bottom:4px;">${m.prompt}</div>
+          ${m.target ? `<div class="jp" style="font-size:1.1rem; font-weight:800; color:var(--secondary-dark); margin-bottom:4px;">${m.target}</div>` : ''}
+          <div style="font-size:0.88rem; color:var(--primary-dark); font-weight:800;">정답: ${Array.isArray(m.answer) ? m.answer.join(' ') : m.answer}</div>
+          <div style="font-size:0.84rem; color:var(--text-muted); margin-top:4px;">${m.explain}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderGrammar() {
+      const q = (document.getElementById('grammarSearch').value || '').trim().toLowerCase();
+      const list = document.getElementById('grammarList');
+      const filtered = GRAMMAR_DATA.filter(g =>
+        g.title.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q) || g.tag.includes(q)
+      );
+      list.innerHTML = filtered.map(g => `
+        <div class="card">
+          <span class="grammar-tag">${g.tag}</span>
+          <h3 style="margin:0 0 6px; font-size:1.05rem;">${g.title}</h3>
+          <p style="margin:0; font-size:0.9rem; color:var(--text-muted); line-height:1.5;">${g.desc}</p>
+          <div class="example-box">
+            <div>
+              <div class="jp" style="font-weight:900; font-size:1rem;">${g.ex}</div>
+              <div style="font-size:0.82rem; color:var(--text-muted);">${g.exMean}</div>
+            </div>
+            <button class="audio-btn" onclick="speakJP('${g.ex}')">🔊</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderConvo() {
+      const list = document.getElementById('convoList');
+      list.innerHTML = CONVO_DATA.map(c => `
+        <div class="card">
+          <h3 style="margin:0 0 10px; font-size:1.05rem;">💬 ${c.title}</h3>
+          ${c.lines.map(l => `
+            <div class="example-box" style="margin-bottom:8px;">
+              <div>
+                <div style="font-size:0.75rem; font-weight:900; color:${l.spk === 'A' ? 'var(--primary-dark)' : 'var(--secondary-dark)'};">${l.spk}</div>
+                <div class="jp" style="font-weight:800;">${l.jp}</div>
+                <div style="font-size:0.82rem; color:var(--text-muted);">${l.mean}</div>
+              </div>
+              <button class="audio-btn" onclick="speakJP('${l.jp}')">🔊</button>
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+
+    function renderAchievements() {
+      document.getElementById('streakBig').textContent = `🔥 ${state.streak}일 연속`;
+      document.getElementById('streakMax').textContent = `${state.maxStreak}일`;
+
+      const weekRow = document.getElementById('weekRow');
+      const labels = ['일','월','화','수','목','금','토'];
+      weekRow.innerHTML = '';
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const done = state.studyDates.includes(key);
+        const chip = document.createElement('div');
+        chip.className = `day-chip ${done ? 'done' : ''}`;
+        chip.innerHTML = `${labels[d.getDay()]}<br>${done ? '🔥' : '·'}`;
+        weekRow.appendChild(chip);
+      }
+
+      document.getElementById('badgeGrid').innerHTML = ACHIEVEMENTS.map(a => {
+        const unlocked = a.check(state);
+        return `
+          <div class="badge-card ${unlocked ? 'unlocked' : ''}">
+            <div class="badge-icon">${a.icon}</div>
+            <div class="badge-title">${a.title}</div>
+            <div class="badge-desc">${a.desc}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStats() {
+      const lvInfo = getLevelInfo(state.xp);
+      const acc = state.totalAnswered === 0 ? 0 : Math.round((state.totalCorrect / state.totalAnswered) * 100);
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="stat-box"><div class="stat-box-val">${state.completedLessons.length}/${LESSONS.length}</div><div class="stat-box-lbl">완료한 레슨</div></div>
+        <div class="stat-box"><div class="stat-box-val">${acc}%</div><div class="stat-box-lbl">평균 정답률</div></div>
+        <div class="stat-box"><div class="stat-box-val">${state.learnedVocab.length}/${VOCAB_DATA.length}</div><div class="stat-box-lbl">암기한 단어</div></div>
+        <div class="stat-box"><div class="stat-box-val">${state.mistakes.length}개</div><div class="stat-box-lbl">오답 노트</div></div>
+      `;
+      document.getElementById('statLvLabel').textContent = `Lv. ${lvInfo.lv}`;
+      document.getElementById('statXpLabel').textContent = `${lvInfo.current} / ${lvInfo.needed} XP`;
+      document.getElementById('statXpFill').style.width = `${lvInfo.pct}%`;
+    }
+
+    // =========================================================================
+    // 4. 레슨 및 5종 퀴즈 엔진
+    // =========================================================================
+    let activeSession = null;
+
+    function openLesson(lessonId, isUnlocked) {
+      if (!isUnlocked) {
+        showToast('이전 레슨을 먼저 완료해 주세요!');
+        return;
+      }
+      const lesson = LESSONS.find(l => l.id === lessonId);
+      activeSession = {
+        mode: 'lesson',
+        lesson,
+        step: -1, // -1은 개념 설명 단계
+        questions: [...lesson.questions].sort(() => Math.random() - 0.5),
+        selected: null,
+        builtWords: [],
+        checked: false,
+        correctCount: 0
+      };
+      document.getElementById('lessonModal').classList.add('open');
+      renderLessonStep();
+    }
+
+    function startMistakeReview() {
+      if (state.mistakes.length === 0) {
+        showToast('복습할 오답이 없습니다!');
+        return;
+      }
+      activeSession = {
+        mode: 'review',
+        lesson: { id: 'review', title: '오답 복습' },
+        step: 0,
+        questions: [...state.mistakes].sort(() => Math.random() - 0.5),
+        selected: null,
+        builtWords: [],
+        checked: false,
+        correctCount: 0
+      };
+      document.getElementById('lessonModal').classList.add('open');
+      renderLessonStep();
+    }
+
+    function closeLesson() {
+      document.getElementById('lessonModal').classList.remove('open');
+      activeSession = null;
+      renderJourney();
+      renderVocab();
+      renderStats();
+    }
+
+    function renderLessonStep() {
+      const body = document.getElementById('lessonBody');
+      const footer = document.getElementById('lessonFooter');
+      const footerInner = document.getElementById('lessonFooterInner');
+      footer.className = 'lesson-footer';
+
+      const totalSteps = activeSession.questions.length;
+      const pct = activeSession.step < 0 ? 5 : Math.round((activeSession.step / totalSteps) * 100);
+      document.getElementById('lessonProgressFill').style.width = `${pct}%`;
+      document.getElementById('lessonStepText').textContent = activeSession.step < 0 ? '개념 학습' : `${activeSession.step + 1} / ${totalSteps}`;
+
+      // 개념 설명 화면
+      if (activeSession.step === -1) {
+        const c = activeSession.lesson.concept;
+        body.innerHTML = `
+          <span class="q-type-badge">STEP 0 · 핵심 개념 익히기</span>
+          <h2 style="margin:0 0 8px;">${c.title}</h2>
+          <p style="margin:0 0 12px; color:var(--text-muted); line-height:1.5;">${c.desc}</p>
+          <div class="concept-grid">
+            ${c.cards.map(card => `
+              <div class="kana-cell" onclick="speakJP('${card.ch}')">
+                <div class="kana-char jp">${card.ch}</div>
+                <div class="kana-romaji">${card.ro}</div>
+                <div class="kana-mean">${card.ex}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="card" style="background:#f8fafc; margin-top:14px; font-size:0.9rem; font-weight:700;">
+            ${c.note}
+          </div>
+        `;
+        footerInner.innerHTML = `<button class="btn btn-primary btn-block" onclick="nextStep()">문제 풀이 시작하기</button>`;
+        return;
+      }
+
+      // 퀴즈 완료 화면
+      if (activeSession.step >= totalSteps) {
+        const isStageFinal = activeSession.lesson.id === 'l10';
+        let bonusXP = activeSession.mode === 'review' ? 15 : (isStageFinal ? 50 : 20);
+        state.xp += bonusXP;
+        markStudiedToday();
+
+        if (activeSession.mode === 'lesson') {
+          if (!state.completedLessons.includes(activeSession.lesson.id)) {
+            state.completedLessons.push(activeSession.lesson.id);
+          }
+          state.dailyCompleted += 1;
+          if (state.dailyCompleted === 3) {
+            state.xp += 30;
+            bonusXP += 30;
+            showToast('일일 학습 목표 달성! +30 XP 추가 보너스!');
+          }
+        }
+        saveState();
+
+        body.innerHTML = `
+          <div style="text-align:center; padding:30px 10px;">
+            <div style="font-size:3.5rem; margin-bottom:10px;">🎉</div>
+            <h2 style="margin:0 0 8px;">${activeSession.mode === 'review' ? '오답 복습 완료!' : '레슨 완료!'}</h2>
+            <p style="color:var(--text-muted); margin-bottom:22px;">정답 ${activeSession.correctCount} / ${totalSteps}개</p>
+            <div class="stats-grid" style="max-width:340px; margin:0 auto;">
+              <div class="stat-box"><div class="stat-box-val">+${bonusXP}</div><div class="stat-box-lbl">완료 보너스 XP</div></div>
+              <div class="stat-box"><div class="stat-box-val">🔥 ${state.streak}일</div><div class="stat-box-lbl">연속 학습</div></div>
+            </div>
+          </div>
+        `;
+        footerInner.innerHTML = `<button class="btn btn-primary btn-block" onclick="closeLesson()">학습 화면으로 돌아가기</button>`;
+        document.getElementById('lessonProgressFill').style.width = '100%';
+        return;
+      }
+
+      // 문제 화면
+      const q = activeSession.questions[activeSession.step];
+      activeSession.selected = null;
+      activeSession.builtWords = [];
+      activeSession.checked = false;
+
+      let typeLabel = '객관식';
+      if (q.type === 'build') typeLabel = '단어 조합';
+      if (q.type === 'fill') typeLabel = '빈칸 채우기';
+      if (q.type === 'listen') typeLabel = '듣기 평가';
+      if (q.type === 'input') typeLabel = '직접 입력';
+
+      let html = `<span class="q-type-badge">${typeLabel}</span>`;
+      html += `<h2 class="q-prompt">${q.prompt}</h2>`;
+
+      if (q.type === 'listen') {
+        html += `<div class="q-target"><button class="btn btn-secondary" onclick="speakJP('${q.audio}')">🔊 일본어 음성 재생</button></div>`;
+        setTimeout(() => speakJP(q.audio), 200);
+      } else if (q.target) {
+        html += `<div class="q-target jp">${q.target} ${q.audio ? `<button class="audio-btn" style="vertical-align:middle; margin-left:6px;" onclick="speakJP('${q.audio}')">🔊</button>` : ''}</div>`;
+      }
+
+      if (q.type === 'mcq' || q.type === 'listen' || q.type === 'fill') {
+        const cls = q.type === 'fill' ? 'options-grid single' : 'options-grid';
+        html += `<div class="${cls}">
+          ${q.options.map(opt => `<button class="opt-btn jp" onclick="selectOpt(this, '${opt.replace(/'/g, "\\'")}')">${opt}</button>`).join('')}
+        </div>`;
+      } else if (q.type === 'build') {
+        html += `
+          <div class="build-zone" id="buildZone"></div>
+          <div class="word-bank" id="wordBank">
+            ${q.bank.map((w, i) => `<button class="word-chip jp" id="wb-${i}" onclick="toggleBuildWord('${w}', ${i})">${w}</button>`).join('')}
+          </div>
+        `;
+      } else if (q.type === 'input') {
+        html += `<input type="text" class="text-input-quiz jp" id="quizTextInput" placeholder="일본어를 입력하세요..." oninput="activeSession.selected = this.value.trim()" />`;
+      }
+
+      body.innerHTML = html;
+      footerInner.innerHTML = `<button class="btn btn-primary btn-block" onclick="checkAnswer()">정답 확인</button>`;
+    }
+
+    function selectOpt(btn, val) {
+      if (activeSession.checked) return;
+      document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      activeSession.selected = val;
+    }
+
+    function toggleBuildWord(word, idx) {
+      if (activeSession.checked) return;
+      const chip = document.getElementById(`wb-${idx}`);
+      const pos = activeSession.builtWords.findIndex(x => x.idx === idx);
+      if (pos >= 0) {
+        activeSession.builtWords.splice(pos, 1);
+        chip.style.opacity = '1';
+      } else {
+        activeSession.builtWords.push({ word, idx });
+        chip.style.opacity = '0.35';
+      }
+      document.getElementById('buildZone').innerHTML = activeSession.builtWords
+        .map(item => `<button class="word-chip jp" onclick="toggleBuildWord('${item.word}', ${item.idx})">${item.word}</button>`)
+        .join('');
+    }
+
+    function checkAnswer() {
+      const q = activeSession.questions[activeSession.step];
+      let isCorrect = false;
+
+      if (q.type === 'build') {
+        if (activeSession.builtWords.length === 0) { showToast('단어 카드를 선택해 주세요.'); return; }
+        const userArr = activeSession.builtWords.map(x => x.word);
+        isCorrect = userArr.join('') === q.answer.join('');
+      } else if (q.type === 'input') {
+        const val = (document.getElementById('quizTextInput').value || '').trim();
+        if (!val) { showToast('답을 입력해 주세요.'); return; }
+        isCorrect = q.answer.includes(val);
+      } else {
+        if (!activeSession.selected) { showToast('보기를 선택해 주세요.'); return; }
+        isCorrect = activeSession.selected === q.answer;
+      }
+
+      activeSession.checked = true;
+      state.totalAnswered += 1;
+
+      const footer = document.getElementById('lessonFooter');
+      const footerInner = document.getElementById('lessonFooterInner');
+
+      if (isCorrect) {
+        activeSession.correctCount += 1;
+        state.totalCorrect += 1;
+        state.xp += 5;
+        if (activeSession.mode === 'review') {
+          state.mistakes = state.mistakes.filter(m => m.prompt !== q.prompt);
+        }
+        footer.className = 'lesson-footer correct';
+        footerInner.innerHTML = `
+          <div class="feedback-title correct">정답입니다! +5 XP 🎉</div>
+          <div class="feedback-desc">${q.explain}</div>
+          <button class="btn btn-primary btn-block" onclick="nextStep()">계속하기</button>
+        `;
+      } else {
+        document.getElementById('lessonBody').classList.add('shake');
+        setTimeout(() => document.getElementById('lessonBody').classList.remove('shake'), 400);
+
+        if (!state.mistakes.some(m => m.prompt === q.prompt)) {
+          state.mistakes.push(q);
+        }
+        const ansText = Array.isArray(q.answer) ? q.answer.join(' ') : q.answer;
+        footer.className = 'lesson-footer wrong';
+        footerInner.innerHTML = `
+          <div class="feedback-title wrong">아쉬워요! 정답: ${ansText}</div>
+          <div class="feedback-desc">${q.explain}</div>
+          <button class="btn btn-danger btn-block" onclick="nextStep()">다음 문제로</button>
+        `;
+      }
+      saveState();
+    }
+
+    function nextStep() {
+      activeSession.step += 1;
+      renderLessonStep();
+    }
+
+    // =========================================================================
+    // 5. JSON 백업 / 복원 / 초기화
+    // =========================================================================
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nihongo-journey-backup-${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('백업 JSON 파일을 다운로드했습니다.');
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state = { ...defaultState(), ...parsed };
+          saveState();
+          renderJourney();
+          renderStats();
+          showToast('학습 기록을 성공적으로 복원했습니다!');
+        } catch {
+          showToast('올바른 JSON 백업 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAllData() {
+      if (!confirm('정말 모든 학습 기록과 오답 노트를 초기화할까요?')) return;
+      state = defaultState();
+      saveState();
+      renderJourney();
+      renderStats();
+      showToast('학습 기록이 초기화되었습니다.');
+    }
+
+    // 초기화
+    updateHeader();
+    renderJourney();
+  </script>
+</body>
+</html>
