@@ -914,7 +914,7 @@ body {
 .hidden-file { display: none; }
 
 /* =========================================================================
-   금강앵무 부드러운 곡선 무늬 + 옆쪽 꼬리 + 둥근 발 마스코트
+   금강앵무 일체형 꼬리 + 'ㅡ'자 눈 깜빡임 마스코트
    ========================================================================= */
 .mascot-slot {
   display: inline-flex;
@@ -977,7 +977,7 @@ body {
 }
 
 #macaw-tail {
-  transform-origin: 12% 72%;
+  transform-origin: 8% 68%;
 }
 
 #wing-left {
@@ -996,18 +996,10 @@ body {
   transform-origin: 50% 35%;
 }
 
-#pupil-left,
-#pupil-right {
+#eye-left,
+#eye-right {
   transform-origin: center;
-  transition: transform 0.2s ease;
-}
-
-#eyelid-left,
-#eyelid-right {
-  transform-box: fill-box;
-  transform-origin: 50% 0%;
-  transform: scaleY(0);
-  transition: transform 0.18s ease;
+  transition: transform 0.16s ease;
 }
 
 #beak-open {
@@ -1045,29 +1037,29 @@ body {
   opacity: 1;
 }
 
-.mascot-container[data-mascot-expr="surprised"] #pupil-left,
-.mascot-container[data-mascot-expr="surprised"] #pupil-right {
-  transform: scale(0.76);
+.mascot-container[data-mascot-expr="surprised"] #eye-left,
+.mascot-container[data-mascot-expr="surprised"] #eye-right {
+  transform: scale(1.16);
 }
 
-.mascot-container[data-mascot-expr="sleepy"] #eyelid-left,
-.mascot-container[data-mascot-expr="sleepy"] #eyelid-right {
-  transform: scaleY(0.68);
+.mascot-container[data-mascot-expr="sleepy"] #eye-left,
+.mascot-container[data-mascot-expr="sleepy"] #eye-right {
+  transform: scaleY(0.18);
 }
 
-.mascot-container[data-mascot-expr="confident"] #eyelid-left,
-.mascot-container[data-mascot-expr="confident"] #eyelid-right {
-  transform: scaleY(0.32);
+.mascot-container[data-mascot-expr="confident"] #eye-left,
+.mascot-container[data-mascot-expr="confident"] #eye-right {
+  transform: scaleY(0.72);
 }
 
-.mascot-container[data-mascot-expr="curious"] #pupil-left,
-.mascot-container[data-mascot-expr="curious"] #pupil-right {
-  transform: translate(2.5px, -1px);
+.mascot-container[data-mascot-expr="curious"] #eye-left,
+.mascot-container[data-mascot-expr="curious"] #eye-right {
+  transform: translate(2px, -1px);
 }
 
-.mascot-container[data-mascot-expr="disappointed"] #pupil-left,
-.mascot-container[data-mascot-expr="disappointed"] #pupil-right {
-  transform: translateY(2px);
+.mascot-container[data-mascot-expr="disappointed"] #eye-left,
+.mascot-container[data-mascot-expr="disappointed"] #eye-right {
+  transform: translateY(1.5px) scaleY(0.65);
 }
 
 /* ----- 동작 상태(state-*) ----- */
@@ -1077,13 +1069,9 @@ body {
 .mascot-container.state-idle #macaw-tail {
   animation: macawSoftIdleTail 3.1s ease-in-out infinite;
 }
-.mascot-container.state-idle #eyelid-left,
-.mascot-container.state-idle #eyelid-right {
-  animation: macawSoftBlink 5.2s ease-in-out infinite;
-}
-.mascot-container.state-idle #pupil-left,
-.mascot-container.state-idle #pupil-right {
-  animation: macawSoftLook 6.4s ease-in-out infinite;
+.mascot-container.state-idle #eye-left,
+.mascot-container.state-idle #eye-right {
+  animation: macawDashBlink 5.2s ease-in-out infinite;
 }
 
 @keyframes macawSoftIdleBody {
@@ -1094,14 +1082,9 @@ body {
   0%, 100% { transform: rotate(0deg); }
   50% { transform: rotate(3deg); }
 }
-@keyframes macawSoftBlink {
-  0%, 92%, 100% { transform: scaleY(0); }
-  95% { transform: scaleY(1); }
-}
-@keyframes macawSoftLook {
-  0%, 40%, 100% { transform: translateX(0); }
-  52% { transform: translateX(-2px); }
-  68% { transform: translateX(2px); }
+@keyframes macawDashBlink {
+  0%, 91%, 100% { transform: scaleY(1); }
+  94%, 97% { transform: scaleY(0.12); }
 }
 
 .mascot-container.state-learning #macaw-body {
