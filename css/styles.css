@@ -914,7 +914,7 @@ body {
 .hidden-file { display: none; }
 
 /* =========================================================================
-   금강앵무 고유 무늬 보존 + 단순 실루엣 & 표정·동작 시스템
+   금강앵무 부드러운 곡선 무늬 + 옆쪽 꼬리 + 둥근 발 마스코트
    ========================================================================= */
 .mascot-slot {
   display: inline-flex;
@@ -935,28 +935,28 @@ body {
 }
 
 .mascot-container.size-lg {
-  width: 92px;
-  height: 102px;
+  width: 96px;
+  height: 94px;
 }
 
 .mascot-container.size-md {
-  width: 66px;
-  height: 74px;
+  width: 68px;
+  height: 66px;
 }
 
 .mascot-container.size-sm {
-  width: 46px;
-  height: 52px;
+  width: 48px;
+  height: 46px;
 }
 
 @media (max-width: 380px) {
   .mascot-container.size-lg {
-    width: 78px;
-    height: 86px;
+    width: 82px;
+    height: 80px;
   }
   .mascot-container.size-sm {
-    width: 40px;
-    height: 44px;
+    width: 42px;
+    height: 40px;
   }
 }
 
@@ -973,27 +973,27 @@ body {
 }
 
 #macaw-body {
-  transform-origin: 50% 58%;
+  transform-origin: 50% 60%;
 }
 
 #macaw-tail {
-  transform-origin: 50% 10%;
+  transform-origin: 12% 72%;
 }
 
 #wing-left {
-  transform-origin: 88% 22%;
+  transform-origin: 86% 24%;
 }
 
 #wing-right {
-  transform-origin: 12% 22%;
+  transform-origin: 14% 24%;
 }
 
 #foot-left {
-  transform-origin: 50% 20%;
+  transform-origin: 50% 35%;
 }
 
 #foot-right {
-  transform-origin: 50% 20%;
+  transform-origin: 50% 35%;
 }
 
 #pupil-left,
@@ -1072,132 +1072,132 @@ body {
 
 /* ----- 동작 상태(state-*) ----- */
 .mascot-container.state-idle #macaw-body {
-  animation: macawPatternIdleBody 3.1s ease-in-out infinite;
+  animation: macawSoftIdleBody 3.1s ease-in-out infinite;
 }
 .mascot-container.state-idle #macaw-tail {
-  animation: macawPatternIdleTail 3.1s ease-in-out infinite;
+  animation: macawSoftIdleTail 3.1s ease-in-out infinite;
 }
 .mascot-container.state-idle #eyelid-left,
 .mascot-container.state-idle #eyelid-right {
-  animation: macawPatternBlink 5.2s ease-in-out infinite;
+  animation: macawSoftBlink 5.2s ease-in-out infinite;
 }
 .mascot-container.state-idle #pupil-left,
 .mascot-container.state-idle #pupil-right {
-  animation: macawPatternLook 6.4s ease-in-out infinite;
+  animation: macawSoftLook 6.4s ease-in-out infinite;
 }
 
-@keyframes macawPatternIdleBody {
+@keyframes macawSoftIdleBody {
   0%, 100% { transform: translateY(0) scaleX(1) scaleY(1); }
   50% { transform: translateY(-2px) scaleX(1.015) scaleY(0.988); }
 }
-@keyframes macawPatternIdleTail {
+@keyframes macawSoftIdleTail {
   0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(3deg); }
 }
-@keyframes macawPatternBlink {
+@keyframes macawSoftBlink {
   0%, 92%, 100% { transform: scaleY(0); }
   95% { transform: scaleY(1); }
 }
-@keyframes macawPatternLook {
+@keyframes macawSoftLook {
   0%, 40%, 100% { transform: translateX(0); }
   52% { transform: translateX(-2px); }
   68% { transform: translateX(2px); }
 }
 
 .mascot-container.state-learning #macaw-body {
-  animation: macawPatternCalm 4s ease-in-out infinite;
+  animation: macawSoftCalm 4s ease-in-out infinite;
 }
-@keyframes macawPatternCalm {
+@keyframes macawSoftCalm {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-1px); }
 }
 
 .mascot-container.state-greeting #wing-right {
-  animation: macawPatternWave 0.95s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+  animation: macawSoftWave 0.95s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
 }
 .mascot-container.state-greeting #macaw-body {
-  animation: macawPatternTilt 0.95s ease-in-out 1;
+  animation: macawSoftTilt 0.95s ease-in-out 1;
 }
-@keyframes macawPatternWave {
+@keyframes macawSoftWave {
   0%, 100% { transform: rotate(0deg); }
   30% { transform: rotate(-42deg); }
   55% { transform: rotate(-22deg); }
   80% { transform: rotate(-44deg); }
 }
-@keyframes macawPatternTilt {
+@keyframes macawSoftTilt {
   0%, 100% { transform: rotate(0deg); }
   50% { transform: rotate(4deg); }
 }
 
 .mascot-container.state-happy #macaw-body {
-  animation: macawPatternJump 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+  animation: macawSoftJump 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
 }
 .mascot-container.state-happy #wing-left {
-  animation: macawPatternWingL 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+  animation: macawSoftWingL 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
 }
 .mascot-container.state-happy #wing-right {
-  animation: macawPatternWingR 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+  animation: macawSoftWingR 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
 }
 .mascot-container.state-happy #foot-left,
 .mascot-container.state-happy #foot-right {
-  animation: macawPatternFoot 0.85s ease-out 1;
+  animation: macawSoftFoot 0.85s ease-out 1;
 }
 .mascot-container.state-happy #macaw-tail {
-  animation: macawPatternTailJump 0.85s ease-out 1;
+  animation: macawSoftTailJump 0.85s ease-out 1;
 }
 
-@keyframes macawPatternJump {
+@keyframes macawSoftJump {
   0% { transform: translateY(0) scaleX(1) scaleY(1); }
   18% { transform: translateY(2px) scaleX(1.08) scaleY(0.9); }
   48% { transform: translateY(-11px) scaleX(0.96) scaleY(1.04); }
   76% { transform: translateY(2px) scaleX(1.09) scaleY(0.89); }
   100% { transform: translateY(0) scaleX(1) scaleY(1); }
 }
-@keyframes macawPatternWingL {
+@keyframes macawSoftWingL {
   0%, 15% { transform: rotate(0deg); }
   50% { transform: rotate(24deg); }
   100% { transform: rotate(0deg); }
 }
-@keyframes macawPatternWingR {
+@keyframes macawSoftWingR {
   0%, 15% { transform: rotate(0deg); }
   50% { transform: rotate(-24deg); }
   100% { transform: rotate(0deg); }
 }
-@keyframes macawPatternFoot {
+@keyframes macawSoftFoot {
   0%, 100% { transform: translateY(0); }
   48% { transform: translateY(-4px); }
 }
-@keyframes macawPatternTailJump {
+@keyframes macawSoftTailJump {
   0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(6deg); }
+  50% { transform: rotate(7deg); }
 }
 
 .mascot-container.state-wrong #macaw-body {
-  animation: macawPatternWrong 0.6s ease-out 1;
+  animation: macawSoftWrong 0.6s ease-out 1;
 }
-@keyframes macawPatternWrong {
+@keyframes macawSoftWrong {
   0%, 100% { transform: rotate(0deg); }
   45% { transform: rotate(6deg) translateY(1px); }
 }
 
 .mascot-container.state-celebration #macaw-body {
-  animation: macawPatternCelebBody 1.3s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+  animation: macawSoftCelebBody 1.3s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
 }
 .mascot-container.state-celebration #wing-left {
-  animation: macawPatternCelebWingL 1.3s ease-in-out 1;
+  animation: macawSoftCelebWingL 1.3s ease-in-out 1;
 }
 .mascot-container.state-celebration #wing-right {
-  animation: macawPatternCelebWingR 1.3s ease-in-out 1;
+  animation: macawSoftCelebWingR 1.3s ease-in-out 1;
 }
 .mascot-container.state-celebration #foot-left,
 .mascot-container.state-celebration #foot-right {
-  animation: macawPatternFoot 1.3s ease-in-out 1;
+  animation: macawSoftFoot 1.3s ease-in-out 1;
 }
 .mascot-container.state-celebration #macaw-tail {
-  animation: macawPatternCelebTail 1.3s ease-in-out 1;
+  animation: macawSoftCelebTail 1.3s ease-in-out 1;
 }
 
-@keyframes macawPatternCelebBody {
+@keyframes macawSoftCelebBody {
   0% { transform: translateY(0) scale(1); }
   22% { transform: translateY(-12px) scale(1.04); }
   42% { transform: translateY(2px) scaleX(1.08) scaleY(0.9); }
@@ -1205,18 +1205,18 @@ body {
   84% { transform: translateY(2px) scaleX(1.06) scaleY(0.92); }
   100% { transform: translateY(0) scale(1); }
 }
-@keyframes macawPatternCelebWingL {
+@keyframes macawSoftCelebWingL {
   0%, 100% { transform: rotate(0deg); }
   24%, 68% { transform: rotate(36deg); }
 }
-@keyframes macawPatternCelebWingR {
+@keyframes macawSoftCelebWingR {
   0%, 100% { transform: rotate(0deg); }
   24%, 68% { transform: rotate(-36deg); }
 }
-@keyframes macawPatternCelebTail {
+@keyframes macawSoftCelebTail {
   0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(8deg); }
-  70% { transform: rotate(-8deg); }
+  25% { transform: rotate(9deg); }
+  70% { transform: rotate(-6deg); }
 }
 
 /* 접근성: 움직임 줄이기 설정 시 정적 표시 */
