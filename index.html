@@ -9,24 +9,22 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --primary: #58cc02;
-      --primary-dark: #46a302;
-      --primary-soft: #e9f9d8;
-      --secondary: #1cb0f6;
-      --secondary-dark: #1899d6;
-      --warning: #ffc800;
-      --warning-dark: #e5b400;
-      --accent: #ff9600;
-      --danger: #ff4b4b;
-      --danger-dark: #ea2b2b;
-      --danger-soft: #ffdfe0;
-      --bg: #f6f8f9;
-      --surface: #ffffff;
-      --border: #e5e5e5;
-      --text: #3c3c3c;
+      --primary: #D94343;
+      --primary-dark: #B53232;
+      --primary-soft: #FFF1F0;
+      --secondary: #4D8FD8;
+      --secondary-dark: #3672B8;
+      --secondary-soft: #EEF5FC;
+      --warning: #F2C94C;
+      --warning-dark: #C99E1E;
+      --warning-soft: #FFF9E7;
+      --bg: #F7F7F8;
+      --surface: #FFFFFF;
+      --border: #E5E7EB;
+      --text: #292929;
       --text-muted: #777777;
       --radius: 18px;
-      --shadow: 0 4px 0 rgba(0,0,0,0.06);
+      --shadow: 0 3px 0 rgba(41, 41, 41, 0.05);
     }
 
     * {
@@ -34,26 +32,42 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
     body {
       margin: 0;
       font-family: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 84px;
+      line-height: 1.5;
+      padding-bottom: 88px;
     }
 
     .jp {
       font-family: 'Noto Sans JP', 'Noto Sans KR', sans-serif;
+      line-height: 1.65;
     }
 
+    .nowrap-unit {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 상단 헤더 */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 50;
       background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(10px);
+      backdrop-filter: blur(8px);
       border-bottom: 2px solid var(--border);
-      padding: 10px 16px;
+      padding: 10px 12px;
     }
 
     .topbar-inner {
@@ -62,34 +76,41 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .brand {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       font-weight: 900;
-      font-size: 1.06rem;
-      color: var(--primary-dark);
+      font-size: 1rem;
+      color: var(--primary);
       letter-spacing: -0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .brand-badge {
       background: var(--primary);
-      color: #fff;
-      padding: 4px 9px;
-      border-radius: 10px;
-      font-size: 0.88rem;
+      color: #FFFFFF;
+      padding: 3px 8px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      line-height: 1.2;
       box-shadow: 0 2px 0 var(--primary-dark);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .stats-row {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 6px;
-      font-size: 0.82rem;
-      font-weight: 700;
+      font-size: 0.78rem;
+      font-weight: 800;
     }
 
     .stat-pill {
@@ -98,43 +119,62 @@
       gap: 4px;
       padding: 5px 9px;
       border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #f0f2f5;
+      border: 1.5px solid var(--border);
+      white-space: nowrap;
+      flex-shrink: 0;
+      line-height: 1.1;
     }
 
-    .stat-pill.streak { color: #d97706; background: #fff7ed; border-color: #fed7aa; }
-    .stat-pill.xp { color: var(--secondary-dark); background: #eff6ff; border-color: #bfdbfe; }
-    .stat-pill.lv { color: var(--primary-dark); background: var(--primary-soft); border-color: #bbf7d0; }
+    .stat-pill.streak {
+      color: var(--primary-dark);
+      background: var(--primary-soft);
+      border-color: #F6C2C2;
+    }
 
+    .stat-pill.xp {
+      color: var(--secondary-dark);
+      background: var(--secondary-soft);
+      border-color: #C7DDF6;
+    }
+
+    .stat-pill.lv {
+      color: #7A5900;
+      background: var(--warning-soft);
+      border-color: #F3DC94;
+    }
+
+    /* 메인 컨테이너 */
     .container {
       max-width: 820px;
       margin: 0 auto;
-      padding: 18px 16px 32px;
+      padding: 16px 14px 32px;
     }
 
     .view { display: none; animation: fadeIn 0.2s ease; }
     .view.active { display: block; }
 
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
+      from { opacity: 0; transform: translateY(5px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
     @keyframes shake {
       0%, 100% { transform: translateX(0); }
-      20%, 60% { transform: translateX(-6px); }
-      40%, 80% { transform: translateX(6px); }
+      20%, 60% { transform: translateX(-5px); }
+      40%, 80% { transform: translateX(5px); }
     }
 
-    .shake { animation: shake 0.35s ease; }
+    .shake { animation: shake 0.32s ease; }
 
+    /* 카드 & 버튼 */
     .card {
       background: var(--surface);
       border: 2px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px;
+      padding: 16px;
       margin-bottom: 14px;
       box-shadow: var(--shadow);
+      min-width: 0;
     }
 
     .btn {
@@ -143,61 +183,118 @@
       justify-content: center;
       gap: 6px;
       border: none;
-      border-radius: 14px;
-      padding: 11px 16px;
+      border-radius: 13px;
+      padding: 11px 15px;
       font-family: inherit;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 800;
       cursor: pointer;
-      transition: transform 0.08s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.08s ease, filter 0.12s ease;
     }
 
     .btn:active { transform: translateY(2px); }
-    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 4px 0 var(--primary-dark); }
-    .btn-secondary { background: var(--secondary); color: #fff; box-shadow: 0 4px 0 var(--secondary-dark); }
-    .btn-outline { background: #fff; color: var(--text); border: 2px solid var(--border); box-shadow: 0 3px 0 var(--border); }
-    .btn-danger { background: var(--danger); color: #fff; box-shadow: 0 4px 0 var(--danger-dark); }
-    .btn-sm { padding: 7px 11px; font-size: 0.8rem; border-radius: 10px; }
-    .btn-block { width: 100%; }
 
-    .daily-card {
-      background: linear-gradient(135deg, #58cc02, #3db300);
-      color: #fff;
-      border: none;
-      box-shadow: 0 5px 0 var(--primary-dark);
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+      box-shadow: 0 3px 0 var(--primary-dark);
     }
 
-    .daily-card h2 { margin: 0 0 6px; font-size: 1.2rem; }
-    .daily-meta {
+    .btn-secondary {
+      background: var(--secondary);
+      color: #FFFFFF;
+      box-shadow: 0 3px 0 var(--secondary-dark);
+    }
+
+    .btn-gold {
+      background: var(--warning);
+      color: #292929;
+      box-shadow: 0 3px 0 var(--warning-dark);
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border: 2px solid var(--border);
+      box-shadow: 0 2px 0 var(--border);
+    }
+
+    .btn-danger {
+      background: var(--primary-dark);
+      color: #FFFFFF;
+      box-shadow: 0 3px 0 #8A2222;
+    }
+
+    .btn-sm {
+      padding: 8px 11px;
+      font-size: 0.8rem;
+      border-radius: 10px;
+    }
+
+    .btn-block {
+      width: 100%;
+      flex-shrink: 1;
+    }
+
+    /* 오늘의 학습 & 레벨 요약 카드 (흰색 카드 기반 차분한 구성) */
+    .summary-header {
       display: flex;
+      align-items: flex-start;
       justify-content: space-between;
-      font-size: 0.85rem;
-      font-weight: 700;
-      opacity: 0.96;
+      flex-wrap: wrap;
+      gap: 8px;
       margin-bottom: 10px;
+    }
+
+    .summary-title {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .summary-sub {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      margin-bottom: 8px;
     }
 
     .progress-bar {
       width: 100%;
       height: 11px;
-      background: rgba(255,255,255,0.3);
+      background: var(--bg);
+      border: 1px solid var(--border);
       border-radius: 999px;
       overflow: hidden;
     }
 
     .progress-fill {
       height: 100%;
-      background: #ffc800;
+      background: var(--primary);
       border-radius: 999px;
       transition: width 0.35s ease;
     }
 
-    .progress-bar.dark { background: #e5e5e5; }
-    .progress-bar.dark .progress-fill { background: var(--primary); }
+    .progress-fill.blue { background: var(--secondary); }
+    .progress-fill.yellow { background: var(--warning); }
 
+    /* 오늘의 학습 코스 */
     .course-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 10px;
       margin-top: 10px;
     }
@@ -206,29 +303,53 @@
       border: 2px solid var(--border);
       border-radius: 14px;
       padding: 12px;
-      background: #fafbfc;
+      background: var(--surface);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
+      min-width: 0;
     }
 
+    .course-item.review-box {
+      background: var(--primary-soft);
+      border-color: #F5C2C2;
+    }
+
+    /* 스테이지 및 레슨 노드 */
     .stage-header {
       background: var(--surface);
       border: 2px solid var(--border);
       border-left: 6px solid var(--primary);
       border-radius: 14px;
-      padding: 12px 16px;
-      margin: 22px 0 12px;
+      padding: 12px 14px;
+      margin: 20px 0 12px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
-    .stage-badge { font-size: 0.72rem; font-weight: 900; color: var(--primary-dark); }
-    .stage-title { margin: 2px 0 0; font-size: 1.04rem; font-weight: 900; }
-    .stage-goal { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+    .stage-badge {
+      font-size: 0.74rem;
+      font-weight: 900;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .stage-title {
+      margin: 2px 0 0;
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .stage-goal {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
 
     .lesson-grid {
       display: grid;
@@ -238,49 +359,93 @@
     }
 
     .lesson-card {
-      background: #fff;
+      background: var(--surface);
       border: 2px solid var(--border);
       border-radius: 16px;
       padding: 13px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
+      min-width: 0;
     }
 
-    .lesson-card.completed { border-color: #facc15; background: #fffdf5; }
-    .lesson-card.available { border-color: #86efac; }
-    .lesson-card.locked { opacity: 0.65; background: #f8fafc; }
+    .lesson-card.completed {
+      border-color: var(--warning);
+      background: var(--warning-soft);
+    }
 
-    .lesson-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .lesson-num { font-size: 0.74rem; font-weight: 900; color: var(--secondary-dark); }
-    .test-pill {
-      font-size: 0.68rem;
+    .lesson-card.available {
+      border-color: #E79A9A;
+    }
+
+    .lesson-card.locked {
+      background: var(--bg);
+      opacity: 0.75;
+    }
+
+    .lesson-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .lesson-num {
+      font-size: 0.74rem;
       font-weight: 900;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: #fef3c7;
-      color: #b45309;
+      color: var(--secondary-dark);
+      white-space: nowrap;
     }
 
-    .lesson-name { font-size: 0.98rem; font-weight: 900; margin: 2px 0; }
-    .lesson-meta { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+    .status-tag {
+      font-size: 0.7rem;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
 
+    .status-tag.done { background: var(--warning); color: #292929; }
+    .status-tag.active { background: var(--primary-soft); color: var(--primary); }
+    .status-tag.test { background: var(--secondary-soft); color: var(--secondary-dark); }
+
+    .lesson-name {
+      font-size: 0.96rem;
+      font-weight: 900;
+      margin: 4px 0 2px;
+      word-break: keep-all;
+    }
+
+    .lesson-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* 탭 & 검색 & 필터 */
     .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
     .tab-btn {
       flex: 1;
-      padding: 10px;
+      padding: 10px 8px;
       border-radius: 12px;
       border: 2px solid var(--border);
-      background: #fff;
+      background: var(--surface);
       font-family: inherit;
       font-weight: 800;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       color: var(--text-muted);
       cursor: pointer;
+      white-space: nowrap;
     }
 
-    .tab-btn.active { border-color: var(--secondary); color: var(--secondary-dark); background: #eff6ff; }
+    .tab-btn.active {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
 
     .chip-row {
       display: flex;
@@ -288,11 +453,12 @@
       overflow-x: auto;
       padding-bottom: 6px;
       margin-bottom: 10px;
+      -webkit-overflow-scrolling: touch;
     }
 
     .filter-chip {
       border: 1.5px solid var(--border);
-      background: #fff;
+      background: var(--surface);
       border-radius: 999px;
       padding: 5px 11px;
       font-size: 0.78rem;
@@ -300,15 +466,22 @@
       color: var(--text-muted);
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
-    .filter-chip.active { background: var(--secondary); color: #fff; border-color: var(--secondary); }
+    .filter-chip.active {
+      background: var(--secondary);
+      color: #FFFFFF;
+      border-color: var(--secondary);
+    }
 
     .search-input {
       width: 100%;
       padding: 11px 14px;
       border: 2px solid var(--border);
       border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
       font-family: inherit;
       font-size: 0.92rem;
       margin-bottom: 10px;
@@ -317,28 +490,42 @@
 
     .search-input:focus { border-color: var(--secondary); }
 
+    /* 단어 / 문법 / 회화 카드 */
     .vocab-item {
       padding: 14px;
       border-radius: 14px;
       border: 2px solid var(--border);
-      background: #fff;
+      background: var(--surface);
       margin-bottom: 10px;
     }
 
-    .vocab-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .vocab-word { font-size: 1.28rem; font-weight: 900; }
+    .vocab-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .vocab-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .vocab-word { font-size: 1.22rem; font-weight: 900; word-break: break-word; }
     .vocab-read { font-size: 0.82rem; color: var(--secondary-dark); font-weight: 700; }
-    .vocab-mean { font-size: 0.92rem; font-weight: 700; margin-top: 2px; }
-    .vocab-srs { font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; font-weight: 700; }
+    .vocab-mean { font-size: 0.92rem; font-weight: 800; margin-top: 2px; }
+    .vocab-srs { font-size: 0.75rem; color: var(--text-muted); margin-top: 8px; font-weight: 700; }
 
     .audio-btn {
-      background: #eff6ff;
+      background: var(--secondary-soft);
       color: var(--secondary-dark);
-      border: 2px solid #bfdbfe;
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      font-size: 1rem;
+      border: 1.5px solid #C7DDF6;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 0.98rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -348,9 +535,9 @@
 
     .grammar-tag {
       display: inline-block;
-      background: var(--primary-soft);
-      color: var(--primary-dark);
-      padding: 3px 8px;
+      background: var(--secondary-soft);
+      color: var(--secondary-dark);
+      padding: 3px 9px;
       border-radius: 8px;
       font-size: 0.74rem;
       font-weight: 800;
@@ -359,17 +546,18 @@
 
     .link-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .link-pill {
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 800;
-      background: #f1f5f9;
-      color: #334155;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
       padding: 3px 8px;
       border-radius: 999px;
     }
 
     .example-box {
-      background: #f8fafc;
-      border: 1.5px solid #e2e8f0;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
       border-radius: 12px;
       padding: 10px 12px;
       margin-top: 8px;
@@ -379,9 +567,7 @@
       gap: 10px;
     }
 
-    .skill-row { margin-bottom: 10px; }
-    .skill-top { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 800; margin-bottom: 4px; }
-
+    /* 통계 및 업적 */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -390,55 +576,88 @@
     }
 
     .stat-box {
-      background: #fff;
+      background: var(--surface);
       border: 2px solid var(--border);
       border-radius: 16px;
-      padding: 14px;
+      padding: 14px 10px;
       text-align: center;
+      min-width: 0;
     }
 
-    .stat-box-val { font-size: 1.45rem; font-weight: 900; color: var(--primary-dark); }
-    .stat-box-lbl { font-size: 0.78rem; color: var(--text-muted); font-weight: 700; margin-top: 2px; }
+    .stat-box-val {
+      font-size: 1.38rem;
+      font-weight: 900;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .stat-box-lbl {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    .skill-row { margin-bottom: 10px; }
+    .skill-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
 
     .badge-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
       gap: 10px;
     }
 
     .badge-card {
-      background: #fff;
+      background: var(--surface);
       border: 2px solid var(--border);
       border-radius: 16px;
       padding: 14px 10px;
       text-align: center;
     }
 
-    .badge-card.unlocked { border-color: var(--warning-dark); background: #fffbeb; }
-    .badge-icon { font-size: 1.8rem; filter: grayscale(1); opacity: 0.45; }
+    .badge-card.unlocked {
+      border-color: var(--warning);
+      background: var(--warning-soft);
+    }
+
+    .badge-icon { font-size: 1.7rem; filter: grayscale(1); opacity: 0.45; }
     .badge-card.unlocked .badge-icon { filter: none; opacity: 1; }
     .badge-title { font-weight: 900; font-size: 0.9rem; margin-top: 4px; }
     .badge-desc { font-size: 0.74rem; color: var(--text-muted); margin-top: 3px; }
 
-    .week-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
+    .week-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 12px; }
     .day-chip {
       text-align: center;
-      padding: 8px 4px;
-      border-radius: 12px;
-      border: 2px solid var(--border);
-      font-size: 0.76rem;
+      padding: 8px 2px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      font-size: 0.74rem;
       font-weight: 800;
       color: var(--text-muted);
+      white-space: nowrap;
     }
-    .day-chip.done { background: #fff7ed; border-color: #fdba74; color: #c2410c; }
 
+    .day-chip.done {
+      background: var(--primary-soft);
+      border-color: #F5C2C2;
+      color: var(--primary);
+    }
+
+    /* 하단 내비게이션 */
     .bottom-nav {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
       z-index: 60;
-      background: #fff;
+      background: var(--surface);
       border-top: 2px solid var(--border);
       display: flex;
       justify-content: center;
@@ -457,26 +676,33 @@
       border: none;
       background: transparent;
       font-family: inherit;
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 800;
       color: var(--text-muted);
       padding: 6px 2px;
-      border-radius: 12px;
+      border-radius: 11px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       gap: 2px;
+      white-space: nowrap;
+      min-width: 0;
     }
 
-    .nav-btn span.ico { font-size: 1.2rem; }
-    .nav-btn.active { color: var(--primary-dark); background: var(--primary-soft); }
+    .nav-btn span.ico { font-size: 1.15rem; line-height: 1.1; }
+    .nav-btn.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
 
+    /* 레슨 모달 */
     .modal-overlay {
       position: fixed;
       inset: 0;
       z-index: 100;
-      background: #fff;
+      background: var(--surface);
       display: none;
       flex-direction: column;
       overflow-y: auto;
@@ -485,11 +711,11 @@
     .modal-overlay.open { display: flex; }
 
     .lesson-header {
-      padding: 12px 16px;
+      padding: 12px 14px;
       border-bottom: 2px solid var(--border);
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       max-width: 800px;
       width: 100%;
       margin: 0 auto;
@@ -500,7 +726,7 @@
       max-width: 720px;
       width: 100%;
       margin: 0 auto;
-      padding: 18px 16px 130px;
+      padding: 18px 14px 136px;
     }
 
     .lesson-footer {
@@ -508,86 +734,92 @@
       bottom: 0;
       left: 0;
       right: 0;
-      background: #fff;
+      background: var(--surface);
       border-top: 2px solid var(--border);
-      padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+      padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
     }
 
     .lesson-footer-inner { max-width: 720px; margin: 0 auto; }
-    .lesson-footer.correct { background: var(--primary-soft); border-top-color: var(--primary); }
-    .lesson-footer.wrong { background: var(--danger-soft); border-top-color: var(--danger); }
+    .lesson-footer.correct { background: var(--warning-soft); border-top-color: var(--warning-dark); }
+    .lesson-footer.wrong { background: var(--primary-soft); border-top-color: var(--primary); }
 
-    .feedback-title { font-size: 1.05rem; font-weight: 900; margin-bottom: 4px; }
-    .feedback-title.correct { color: var(--primary-dark); }
-    .feedback-title.wrong { color: var(--danger-dark); }
-    .feedback-desc { font-size: 0.88rem; margin-bottom: 10px; font-weight: 600; }
+    .feedback-title { font-size: 1rem; font-weight: 900; margin-bottom: 4px; }
+    .feedback-title.correct { color: #7A5900; }
+    .feedback-title.wrong { color: var(--primary); }
+    .feedback-desc { font-size: 0.86rem; margin-bottom: 10px; font-weight: 600; }
 
     .q-type-badge {
       display: inline-block;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 900;
       color: var(--secondary-dark);
-      background: #eff6ff;
-      padding: 4px 10px;
+      background: var(--secondary-soft);
+      padding: 3px 10px;
       border-radius: 999px;
       margin-bottom: 8px;
     }
 
-    .q-prompt { font-size: 1.2rem; font-weight: 900; margin: 0 0 12px; }
+    .q-prompt { font-size: 1.12rem; font-weight: 900; margin: 0 0 12px; word-break: keep-all; }
     .q-target {
-      font-size: 1.75rem;
+      font-size: 1.65rem;
       font-weight: 900;
       text-align: center;
-      padding: 16px;
-      background: #f8fafc;
+      padding: 16px 12px;
+      background: var(--bg);
       border: 2px solid var(--border);
       border-radius: 16px;
       margin-bottom: 16px;
+      word-break: break-word;
     }
 
     .options-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .options-grid.single { grid-template-columns: 1fr; }
+    @media (max-width: 420px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
 
     .opt-btn {
-      padding: 14px;
-      border-radius: 14px;
+      padding: 13px 12px;
+      border-radius: 13px;
       border: 2px solid var(--border);
-      background: #fff;
-      box-shadow: 0 3px 0 var(--border);
+      background: var(--surface);
+      box-shadow: 0 2px 0 var(--border);
       font-family: inherit;
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       font-weight: 800;
+      color: var(--text);
       cursor: pointer;
+      word-break: keep-all;
     }
 
     .opt-btn.selected {
-      border-color: var(--secondary);
-      background: #eff6ff;
-      color: var(--secondary-dark);
-      box-shadow: 0 3px 0 #93c5fd;
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      box-shadow: 0 2px 0 #E79A9A;
     }
 
     .build-zone {
       min-height: 56px;
-      border: 2px dashed #cbd5e1;
+      border: 2px dashed #CBD5E1;
       border-radius: 14px;
       padding: 10px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 12px;
-      background: #f8fafc;
+      background: var(--bg);
     }
 
     .word-bank { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
     .word-chip {
-      padding: 9px 13px;
-      border-radius: 12px;
+      padding: 9px 12px;
+      border-radius: 11px;
       border: 2px solid var(--border);
-      background: #fff;
-      box-shadow: 0 3px 0 var(--border);
-      font-size: 1rem;
+      background: var(--surface);
+      box-shadow: 0 2px 0 var(--border);
+      font-size: 0.98rem;
       font-weight: 800;
+      color: var(--text);
       cursor: pointer;
     }
 
@@ -595,48 +827,49 @@
       width: 100%;
       padding: 13px;
       border: 2px solid var(--border);
-      border-radius: 14px;
-      font-size: 1.08rem;
+      border-radius: 13px;
+      font-size: 1.05rem;
       font-weight: 700;
       outline: none;
     }
 
-    .text-input-quiz:focus { border-color: var(--secondary); }
+    .text-input-quiz:focus { border-color: var(--primary); }
 
     .concept-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
       gap: 8px;
       margin: 10px 0 14px;
     }
 
     .kana-cell {
-      border: 2px solid var(--border);
+      border: 1.5px solid var(--border);
       border-radius: 12px;
       padding: 9px 6px;
       text-align: center;
       cursor: pointer;
-      background: #fff;
+      background: var(--surface);
     }
 
-    .kana-char { font-size: 1.55rem; font-weight: 900; }
-    .kana-romaji { font-size: 0.76rem; color: var(--secondary-dark); font-weight: 800; }
+    .kana-char { font-size: 1.35rem; font-weight: 900; }
+    .kana-romaji { font-size: 0.74rem; color: var(--secondary-dark); font-weight: 800; }
     .kana-mean { font-size: 0.7rem; color: var(--text-muted); }
 
     .toast {
       position: fixed;
-      top: 70px;
+      top: 68px;
       left: 50%;
       transform: translateX(-50%);
-      background: #1f2937;
-      color: #fff;
-      padding: 10px 16px;
+      background: var(--text);
+      color: #FFFFFF;
+      padding: 9px 15px;
       border-radius: 999px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 800;
       z-index: 200;
       display: none;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.16);
     }
 
     .hidden-file { display: none; }
@@ -644,28 +877,35 @@
 </head>
 <body>
 
+  <!-- 상단 영역: 서비스명 + 분리된 통계 배지 -->
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
         <span class="brand-badge jp">日本語</span>
         <span>Nihongo Journey</span>
       </div>
-      <div class="stats-row">
-        <span class="stat-pill streak" id="topStreak">🔥 0일</span>
-        <span class="stat-pill xp" id="topXP">⚡ 0 XP</span>
-        <span class="stat-pill lv" id="topLv">Lv. 1</span>
+      <div class="stats-row" aria-label="핵심 학습 통계">
+        <span class="stat-pill streak nowrap-unit" id="topStreak">🔥 0일</span>
+        <span class="stat-pill xp nowrap-unit" id="topXP">⚡ 0 XP</span>
+        <span class="stat-pill lv nowrap-unit" id="topLv">Lv. 1</span>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- 1. 학습 여정 -->
+    <!-- 1. 학습 여정 (핵심 화면) -->
     <section id="view-journey" class="view active">
-      <div class="card daily-card">
-        <h2>완전 초보 → JLPT N5 기초 여정</h2>
-        <div class="daily-meta">
-          <span id="dailyGoalText">오늘 학습 0 / 3 레슨</span>
-          <span id="levelProgressText">다음 레벨까지 100 XP</span>
+      <div class="card">
+        <div class="summary-header">
+          <div>
+            <h2 class="summary-title">오늘의 학습 · 매일 조금씩, 일본어와 가까워지기</h2>
+            <p class="summary-sub">목표: 완전 초보 → JLPT N5 기초 (8 스테이지 · 48 레슨)</p>
+          </div>
+          <span class="status-tag active nowrap-unit" id="dailyGoalBadge">목표 진행 중</span>
+        </div>
+        <div class="meta-row">
+          <span class="nowrap-unit" id="dailyGoalText">오늘 완료 0 / 3 레슨</span>
+          <span class="nowrap-unit" id="dailyRemainText">남은 학습 3 레슨</span>
         </div>
         <div class="progress-bar">
           <div class="progress-fill" id="dailyProgressFill" style="width: 0%;"></div>
@@ -673,9 +913,9 @@
       </div>
 
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong>오늘의 학습 코스</strong>
-          <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">5~10분 단위 추천</span>
+        <div class="meta-row" style="margin-bottom:4px;">
+          <strong style="font-size:0.95rem;">오늘의 추천 학습 코스</strong>
+          <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">레슨당 5~10분</span>
         </div>
         <div class="course-grid" id="todayCourseBox"></div>
       </div>
@@ -683,26 +923,29 @@
       <div id="journeyContent"></div>
     </section>
 
-    <!-- 2. 단어장 -->
+    <!-- 2. 단어장 및 오답 노트 -->
     <section id="view-vocab" class="view">
       <div class="tabs">
         <button class="tab-btn active" onclick="switchVocabTab('all', this)">단어장 (주제별·복습)</button>
-        <button class="tab-btn" onclick="switchVocabTab('mistakes', this)">오답 노트 (<span id="mistakeCountTab">0</span>)</button>
+        <button class="tab-btn" onclick="switchVocabTab('mistakes', this)">오답 노트 <span class="nowrap-unit">(<span id="mistakeCountTab">0</span>)</span></button>
       </div>
 
       <div id="vocabAllPane">
         <div class="chip-row" id="vocabCategoryChips"></div>
-        <input type="text" class="search-input" id="vocabSearch" placeholder="일본어, 읽기, 뜻, 예문 검색..." oninput="renderVocab()" />
+        <input type="text" class="search-input" id="vocabSearch" placeholder="단어, 읽기, 뜻, 예문 검색..." oninput="renderVocab()" />
         <div id="vocabList"></div>
       </div>
 
       <div id="vocabMistakesPane" style="display:none;">
         <div class="card">
-          <strong>오답 노트 및 재도전</strong>
-          <p style="margin:6px 0 12px; font-size:0.86rem; color:var(--text-muted);">
-            틀린 횟수가 누적 기록됩니다. 복습 퀴즈를 완료하면 오답 항목이 정리되고 +15 XP를 얻습니다.
+          <div class="meta-row" style="margin-bottom:6px;">
+            <strong>오답 노트 및 재도전</strong>
+            <span class="status-tag active nowrap-unit" id="mistakeBadgeCount">오답 0개</span>
+          </div>
+          <p style="margin:0 0 12px; font-size:0.86rem; color:var(--text-muted);">
+            틀린 횟수가 누적 기록됩니다. 복습 퀴즈를 완료하면 오답이 정리되고 +15 XP를 획득합니다.
           </p>
-          <button class="btn btn-primary btn-block" onclick="startMistakeReview()">오답 복습 퀴즈 시작</button>
+          <button class="btn btn-primary btn-block" onclick="startMistakeReview()">오답 복습 시작하기</button>
         </div>
         <div id="mistakeList"></div>
       </div>
@@ -710,7 +953,7 @@
 
     <!-- 3. 문법 도감 -->
     <section id="view-grammar" class="view">
-      <input type="text" class="search-input" id="grammarSearch" placeholder="문법 제목, 활용, 연결 표현 검색..." oninput="renderGrammar()" />
+      <input type="text" class="search-input" id="grammarSearch" placeholder="문법 이름, 활용, 연결 표현 검색..." oninput="renderGrammar()" />
       <div id="grammarList"></div>
     </section>
 
@@ -722,20 +965,20 @@
     <!-- 5. 업적 -->
     <section id="view-achievements" class="view">
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <div style="font-size:0.8rem; font-weight:800; color:var(--text-muted);">연속 학습 기록</div>
-            <div style="font-size:1.7rem; font-weight:900; color:#ea580c;" id="streakBig">🔥 0일 연속</div>
+            <div style="font-size:0.78rem; font-weight:800; color:var(--text-muted);">연속 학습 기록</div>
+            <div class="nowrap-unit" style="font-size:1.55rem; font-weight:900; color:var(--primary);" id="streakBig">🔥 0일</div>
           </div>
           <div style="text-align:right;">
-            <div style="font-size:0.8rem; font-weight:800; color:var(--text-muted);">최장 기록</div>
-            <div style="font-size:1.1rem; font-weight:900;" id="streakMax">0일</div>
+            <div style="font-size:0.78rem; font-weight:800; color:var(--text-muted);">최장 학습 기록</div>
+            <div class="nowrap-unit" style="font-size:1.05rem; font-weight:900;" id="streakMax">0일</div>
           </div>
         </div>
         <div class="week-row" id="weekRow"></div>
       </div>
 
-      <h3 style="margin:18px 0 10px; font-size:1rem;">학습 과정 연동 업적</h3>
+      <h3 style="margin:16px 0 10px; font-size:0.98rem; font-weight:900;">학습 과정 연동 업적</h3>
       <div class="badge-grid" id="badgeGrid"></div>
     </section>
 
@@ -744,56 +987,58 @@
       <div class="stats-grid" id="statsGrid"></div>
 
       <div class="card">
-        <h3 style="margin:0 0 10px; font-size:1rem;">영역별 숙련도 (문제 풀이 기반)</h3>
+        <div class="meta-row">
+          <span id="statLvLabel">Lv. 1</span>
+          <span class="nowrap-unit" id="statXpLabel">0 / 100 XP</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill yellow" id="statXpFill" style="width:0%;"></div>
+        </div>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin-top:6px;" id="statNextXpText">다음 레벨까지 100 XP 남음</div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 10px; font-size:0.98rem; font-weight:900;">영역별 숙련도 (문제 풀이 기반)</h3>
         <div id="proficiencyBox"></div>
       </div>
 
       <div class="card">
-        <h3 style="margin:0 0 8px; font-size:1rem;">레벨 진행도</h3>
-        <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:800; margin-bottom:6px;">
-          <span id="statLvLabel">Lv. 1</span>
-          <span id="statXpLabel">0 / 100 XP</span>
-        </div>
-        <div class="progress-bar dark">
-          <div class="progress-fill" id="statXpFill" style="width:0%;"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 style="margin:0 0 6px; font-size:1rem;">브라우저 데이터 백업 및 복원</h3>
+        <h3 style="margin:0 0 6px; font-size:0.98rem; font-weight:900;">데이터 백업 · 복원 · 초기화</h3>
         <p style="margin:0 0 12px; font-size:0.84rem; color:var(--text-muted);">
-          localStorage에 저장된 학습 진도·숙련도·오답 기록을 JSON 파일로 내보내거나 불러올 수 있습니다.
+          브라우저 localStorage에 저장된 학습 데이터를 JSON 파일로 백업하거나 복원할 수 있습니다.
         </p>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button class="btn btn-secondary btn-sm" onclick="exportData()">JSON 백업 다운로드</button>
-          <button class="btn btn-outline btn-sm" onclick="document.getElementById('importFile').click()">JSON 복원하기</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportData()">JSON 백업</button>
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('importFile').click()">JSON 복원</button>
           <input type="file" id="importFile" class="hidden-file" accept=".json" onchange="importData(event)" />
-          <button class="btn btn-danger btn-sm" onclick="resetAllData()">학습 기록 초기화</button>
+          <button class="btn btn-danger btn-sm" onclick="resetAllData()">기록 초기화</button>
         </div>
       </div>
     </section>
   </main>
 
-  <nav class="bottom-nav">
+  <!-- 하단 6개 메뉴 내비게이션 -->
+  <nav class="bottom-nav" aria-label="메인 메뉴">
     <div class="bottom-nav-inner">
-      <button class="nav-btn active" onclick="switchView('journey', this)"><span class="ico">🗺️</span>학습 여정</button>
-      <button class="nav-btn" onclick="switchView('vocab', this)"><span class="ico">📘</span>단어장</button>
-      <button class="nav-btn" onclick="switchView('grammar', this)"><span class="ico">📖</span>문법 도감</button>
-      <button class="nav-btn" onclick="switchView('convo', this)"><span class="ico">💬</span>회화 연습</button>
-      <button class="nav-btn" onclick="switchView('achievements', this)"><span class="ico">🏆</span>업적</button>
-      <button class="nav-btn" onclick="switchView('stats', this)"><span class="ico">📊</span>학습 통계</button>
+      <button class="nav-btn active" onclick="switchView('journey', this)"><span class="ico">🗺️</span><span>여정</span></button>
+      <button class="nav-btn" onclick="switchView('vocab', this)"><span class="ico">📘</span><span>단어장</span></button>
+      <button class="nav-btn" onclick="switchView('grammar', this)"><span class="ico">📖</span><span>문법</span></button>
+      <button class="nav-btn" onclick="switchView('convo', this)"><span class="ico">💬</span><span>회화</span></button>
+      <button class="nav-btn" onclick="switchView('achievements', this)"><span class="ico">🏆</span><span>업적</span></button>
+      <button class="nav-btn" onclick="switchView('stats', this)"><span class="ico">📊</span><span>통계</span></button>
     </div>
   </nav>
 
-  <div id="lessonModal" class="modal-overlay">
+  <!-- 레슨 / 퀴즈 모달 -->
+  <div id="lessonModal" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="lesson-header">
-      <button class="btn btn-outline btn-sm" onclick="closeLesson()">✕</button>
-      <div style="flex:1;">
-        <div class="progress-bar dark">
+      <button class="btn btn-outline btn-sm" onclick="closeLesson()" aria-label="닫기">✕</button>
+      <div style="flex:1; min-width:0;">
+        <div class="progress-bar">
           <div class="progress-fill" id="lessonProgressFill" style="width:0%;"></div>
         </div>
       </div>
-      <span id="lessonStepText" style="font-size:0.82rem; font-weight:800; color:var(--text-muted);">개념</span>
+      <span class="nowrap-unit" id="lessonStepText" style="font-size:0.8rem; font-weight:800; color:var(--text-muted);">개념</span>
     </div>
     <div class="lesson-body" id="lessonBody"></div>
     <div class="lesson-footer" id="lessonFooter">
@@ -805,7 +1050,7 @@
 
   <script>
     // =========================================================================
-    // 1. 커리큘럼 데이터 (8 스테이지 · 48 레슨 체계, 초반 고밀도 + 확장형 스키마)
+    // 1. 커리큘럼 데이터 (8 스테이지 · 48 레슨 체계, 초반 6레슨 고밀도 + 확장형)
     // =========================================================================
     const STAGES = [
       { id: 1, badge: 'STAGE 01 · 완전 기초', title: '일본어 문자 입문 (히라가나)', goal: '히라가나 읽기와 기본 발음 구분' },
@@ -819,96 +1064,37 @@
     ];
 
     const LESSON_TITLES_BY_STAGE = {
-      1: [
-        '일본어의 문자 체계 이해',
-        '히라가나 あ행~な행',
-        '히라가나 は행~わ행',
-        '히라가나 탁음과 반탁음',
-        '요음, 촉음, 장음',
-        '히라가나 종합 테스트'
-      ],
-      2: [
-        '가타카나 あ행~な행',
-        '가타카나 は행~わ행',
-        '가타카나 탁음과 반탁음',
-        '가타카나 요음과 장음',
-        '외래어 읽기',
-        '문자 종합 테스트'
-      ],
-      3: [
-        '인사와 기본 표현',
-        '명사와 です',
-        'は와 が의 기초',
-        'じゃありません',
-        '의문문과 か',
-        '자기소개 만들기'
-      ],
-      4: [
-        '숫자와 개수',
-        '날짜와 요일',
-        '시간 표현',
-        '이것·그것·저것',
-        '장소와 위치',
-        '물건과 소유 표현'
-      ],
-      5: [
-        '일본어 동사의 기초',
-        'ます형',
-        'ません 부정형',
-        'ました 과거형',
-        'ませんでした',
-        '조사 を・に・で'
-      ],
-      6: [
-        'い형용사',
-        'な형용사',
-        '형용사 부정형',
-        '형용사 과거형',
-        '좋아하는 것과 싫어하는 것',
-        '비교와 정도 표현'
-      ],
-      7: [
-        'て형의 기초',
-        'てください',
-        'てもいいです',
-        'てはいけません',
-        '〜たいです',
-        '이유와 연결 표현'
-      ],
-      8: [
-        '기초 어휘 종합 복습',
-        '기초 문법 종합 복습',
-        '기초 한자',
-        '짧은 문장 독해',
-        '기초 듣기',
-        '최종 종합 평가'
-      ]
+      1: ['일본어의 문자 체계 이해', '히라가나 あ행~な행', '히라가나 は행~わ행', '히라가나 탁음과 반탁음', '요음, 촉음, 장음', '히라가나 종합 테스트'],
+      2: ['가타카나 あ행~な행', '가타카나 は행~わ행', '가타카나 탁음과 반탁음', '가타카나 요음과 장음', '외래어 읽기', '문자 종합 테스트'],
+      3: ['인사와 기본 표현', '명사와 です', 'は와 が의 기초', 'じゃありません', '의문문과 か', '자기소개 만들기'],
+      4: ['숫자와 개수', '날짜와 요일', '시간 표현', '이것·그것·저것', '장소와 위치', '물건과 소유 표현'],
+      5: ['일본어 동사의 기초', 'ます형', 'ません 부정형', 'ました 과거형', 'ませんでした', '조사 を・に・で'],
+      6: ['い형용사', 'な형용사', '형용사 부정형', '형용사 과거형', '좋아하는 것과 싫어하는 것', '비교와 정도 표현'],
+      7: ['て형의 기초', 'てください', 'てもいいです', 'てはいけません', '〜たいです', '이유와 연결 표현'],
+      8: ['기초 어휘 종합 복습', '기초 문법 종합 복습', '기초 한자', '짧은 문장 독해', '기초 듣기', '최종 종합 평가']
     };
 
-    // 고밀도 설계된 초반 레슨 콘텐츠 (Lesson 1~6 및 핵심 문장/복습 레슨)
     const RICH_LESSONS = {
       1: {
         skill: 'kana',
-        conceptTitle: '일본어의 세 가지 문자 체계',
-        conceptDesc: '일본어는 히라가나(기본 표기·조사·어미), 가타카나(외래어·의성어), 한자(뜻을 담은 글자)를 함께 씁니다. 초반부터 숫자·요일 한자를 단어와 함께 조금씩 접하면 자연스럽게 익숙해집니다.',
-        note: '주의: 한자 학습을 뒤로만 미루지 말고 日(날/해), 一(하나), 水(물)처럼 기초 단어와 함께 보세요.',
+        conceptDesc: '일본어는 히라가나(기본·조사·어미), 가타카나(외래어·의성어), 한자(뜻 중심 문자)를 함께 사용합니다. 숫자·요일 한자도 초반부터 단어와 함께 조금씩 익히는 것이 좋습니다.',
+        note: '주의: 한자를 뒤로만 미루지 말고 水(물), 日(날/해)처럼 기초 단어와 함께 보세요.',
         cards: [
           { ch: 'ひらがな', ro: '히라가나', ex: '기본 문자' },
           { ch: 'カタカナ', ro: '가타카나', ex: '외래어 표기' },
-          { ch: '漢字', ro: '칸지(한자)', ex: '뜻 중심 문자' },
+          { ch: '漢字', ro: '한자', ex: '뜻 중심 문자' },
           { ch: '水(みず)', ro: '미즈', ex: '물(기초 한자)' }
         ],
         vocabIds: ['v1', 'v14'],
         questions: [
           { type: 'mcq', prompt: '외래어(커피, 빵 등)를 적을 때 주로 쓰는 문자는?', options: ['가타카나', '히라가나', '로마자만 사용', '한자만 사용'], answer: '가타카나', explain: '외래어나 의성어는 가타카나로 표기합니다.' },
-          { type: 'mcq', prompt: '다음 중 「물」을 뜻하는 단어와 읽기가 바른 것은?', target: '水 / みず', audio: 'みず', options: ['みず (mizu)', 'あさ (asa)', 'いぬ (inu)', 'うみ (umi)'], answer: 'みず (mizu)', explain: '水(みず)는 「물」을 뜻합니다.' },
+          { type: 'mcq', prompt: '「물」을 뜻하는 단어와 읽기가 바른 것은?', target: '水 / みず', audio: 'みず', options: ['みず (mizu)', 'あさ (asa)', 'いぬ (inu)', 'うみ (umi)'], answer: 'みず (mizu)', explain: '水(みず)는 「물」을 뜻합니다.' },
           { type: 'listen', prompt: '들리는 인사말의 뜻을 고르세요.', audio: 'おはよう', options: ['좋은 아침', '안녕하세요', '고마워요', '죄송해요'], answer: '좋은 아침', explain: 'おはよう는 아침 인사입니다.' }
         ]
       },
       2: {
         skill: 'kana',
-        conceptTitle: '히라가나 あ행~な행',
-        conceptDesc: 'あ(아)·い(이)·う(우)·え(え)·お(오)를 기준으로 か행[k], さ행[s], た행[t], な행[n]이 이어집니다. 글자를 눌러 소리를 확인하세요.',
+        conceptDesc: 'あ·い·う·え·お 모음을 기준으로 か행[k], さ행[s], た행[t], な행[n]이 이어집니다. 글자를 눌러 소리를 확인해 보세요.',
         note: '주의: し는 [시], ち는 [치], つ는 [쓰/츠]로 발음됩니다.',
         cards: [
           { ch: 'あ', ro: 'a', ex: 'あさ 아침' },
@@ -926,9 +1112,8 @@
       },
       3: {
         skill: 'kana',
-        conceptTitle: '히라가나 は행~わ행',
-        conceptDesc: 'は(하)·ひ(히)·ふ(후)·へ(헤)·ほ(호) 뒤로 ま행·や행·ら행·わ행 및 받침 「ん」이 이어집니다.',
-        note: '주의: ふ는 입술을 살짝 모아 [후/후우]로 가볍게 내며, ら행은 혀를 한 번 가볍게 튕깁니다.',
+        conceptDesc: 'は·ひ·ふ·へ·ほ 뒤로 ま행·や행·ら행·わ행 및 받침 「ん」이 이어집니다.',
+        note: '주의: ふ는 입술을 살짝 모아 가볍게 내며, ら행은 혀를 한 번 가볍게 튕깁니다.',
         cards: [
           { ch: 'は', ro: 'ha/wa', ex: 'はな 꽃' },
           { ch: 'ふ', ro: 'fu', ex: 'ふね 배' },
@@ -945,14 +1130,13 @@
       },
       4: {
         skill: 'kana',
-        conceptTitle: '히라가나 탁음과 반탁음',
-        conceptDesc: '글자 오른쪽 위에 점 두 개(゛)가 붙으면 탁음(가·자·다·바행), 동그라미(゜)가 붙으면 반탁음(파행)이 됩니다.',
-        note: '주의: が행은 [가] 계열, ざ행은 [자/지/즈/제/조], だ행은 [다/지/즈/데/도], ぱ행은 [파] 계열 소리가 납니다.',
+        conceptDesc: '글자 오른쪽 위에 점 두 개(゛)가 붙으면 탁음, 동그라미(゜)가 붙으면 반탁음이 됩니다.',
+        note: '주의: 반탁음 기호(゜)는 は행 글자에만 붙습니다.',
         cards: [
           { ch: 'が', ro: 'ga', ex: 'がっこう 학교' },
           { ch: 'ぎ', ro: 'gi', ex: 'ぎんこう 은행' },
           { ch: 'だ', ro: 'da', ex: 'だいがく 대학' },
-          { ch: 'ぱ', ro: 'pa', ex: 'ぱん(가타카나 パン)' }
+          { ch: 'ぱ', ro: 'pa', ex: 'ぱん' }
         ],
         vocabIds: ['v22', 'v24'],
         questions: [
@@ -963,13 +1147,12 @@
       },
       5: {
         skill: 'kana',
-        conceptTitle: '요음, 촉음, 장음',
-        conceptDesc: '작은 や·ゆ·よ가 붙는 요음, 작은 っ로 한 박자 쉬는 촉음, 모음을 길게 늘이는 장음을 정확히 읽어야 자연스러운 발음이 됩니다.',
-        note: '주의: っ(촉음)는 발음하지 않고 한 박자 숨을 고른 뒤 다음 자음을 강하게 발음합니다.',
+        conceptDesc: '작은 や·ゆ·よ가 붙는 요음, 작은 っ로 한 박자 쉬는 촉음, 모음을 길게 늘이는 장음을 익힙니다.',
+        note: '주의: 촉음(っ)은 한 박자 숨을 고른 뒤 다음 자음을 발음합니다.',
         cards: [
           { ch: 'しゃ', ro: 'sha', ex: 'しゃしん 사진' },
-          { ch: 'きって', ro: 'kitte', ex: '우표(촉음 っ)' },
-          { ch: 'おかあさん', ro: 'okaasan', ex: '어머니(장음 あ)' },
+          { ch: 'きって', ro: 'kitte', ex: '우표(촉음)' },
+          { ch: 'おかあさん', ro: 'okaasan', ex: '어머니(장음)' },
           { ch: 'きょう', ro: 'kyou', ex: '오늘(요음+장음)' }
         ],
         vocabIds: ['v25', 'v26'],
@@ -982,11 +1165,10 @@
       6: {
         skill: 'kana',
         isUnitTest: true,
-        conceptTitle: 'STAGE 01 히라가나 종합 테스트',
-        conceptDesc: '히라가나 기본·탁음·요음·촉음·장음까지 학습한 내용을 점검합니다. 단원 테스트는 정답률 80% 이상이면 통과합니다.',
-        note: '주의: 80% 미만일 경우 언제든 재도전하여 통과할 수 있습니다.',
+        conceptDesc: '히라가나 전범위 종합 테스트입니다. 단원 테스트는 정답률 80% 이상 달성 시 통과합니다.',
+        note: '주의: 80% 미만이어도 언제든 재도전하여 통과할 수 있습니다.',
         cards: [
-          { ch: 'あ〜ん', ro: '히라가나 전범위', ex: '복습 완료' },
+          { ch: 'あ〜ん', ro: '히라가나 전범위', ex: '종합 점검' },
           { ch: '80%+', ro: '통과 기준', ex: 'STAGE 02 진입' }
         ],
         vocabIds: ['v1', 'v5', 'v8', 'v22'],
@@ -1000,13 +1182,12 @@
       }
     };
 
-    // 48개 레슨 전체 생성 (초반 6개는 RICH_LESSONS 적용, 7~48번은 체계적 기본 콘텐츠 자동 생성)
     const LESSONS = [];
-    let lessonCounter = 1;
+    let lessonIdSeq = 1;
     STAGES.forEach(stage => {
       const titles = LESSON_TITLES_BY_STAGE[stage.id] || [];
       titles.forEach((title, idx) => {
-        const id = lessonCounter;
+        const id = lessonIdSeq++;
         const rich = RICH_LESSONS[id];
         const isTest = rich?.isUnitTest || idx === titles.length - 1;
         const defaultSkill = stage.id <= 2 ? 'kana' : (stage.id <= 4 ? 'vocab' : (stage.id <= 7 ? 'grammar' : 'reading'));
@@ -1018,11 +1199,10 @@
           title,
           isUnitTest: isTest,
           skill: rich?.skill || defaultSkill,
-          conceptTitle: rich?.conceptTitle || `${title} 핵심 개념`,
           conceptDesc: rich?.conceptDesc || `${stage.title}의 「${title}」 단원입니다. 핵심 표현과 예문을 읽고 단계별 문제로 연습해 보세요.`,
           note: rich?.note || '주의: 문장 전체를 소리 내어 읽으며 어순과 조사·활용 형태를 함께 익히세요.',
           cards: rich?.cards || [
-            { ch: title.slice(0, 6), ro: '핵심 포인트', ex: `${stage.badge}` },
+            { ch: title.slice(0, 6), ro: '핵심 개념', ex: stage.badge },
             { ch: 'わたしは 学生です。', ro: '와타시와 가쿠세이데스', ex: '저는 학생입니다.' },
             { ch: 'これを ください。', ro: '코레오 쿠다사이', ex: '이것 주세요.' }
           ],
@@ -1055,11 +1235,9 @@
             }
           ]
         });
-        lessonCounter++;
       });
     });
 
-    // 주제별 단어장 (목표 550개 확장용 구조 + 기초 샘플)
     const VOCAB_CATEGORIES = ['전체', '인사', '사람', '학교', '숫자', '음식', '장소', '일상', '형용사', '기타'];
 
     const VOCAB_DATA = [
@@ -1145,10 +1323,11 @@
     ];
 
     // =========================================================================
-    // 2. 상태 관리 (localStorage 독립 저장 + 간격 반복 SRS + 숙련도)
+    // 2. 상태 관리 및 기존 localStorage 데이터 호환 마이그레이션
     // =========================================================================
-    const STORAGE_KEY = 'nihongo_journey_v2_state';
-    const SRS_INTERVALS = [1, 3, 7, 14]; // 일 단위
+    const STORAGE_KEY = 'nihongo_journey_v3_state';
+    const LEGACY_KEYS = ['nihongo_journey_v2_state', 'nihongo_journey_state_v1'];
+    const SRS_INTERVALS = [1, 3, 7, 14];
 
     function getTodayStr() {
       const d = new Date();
@@ -1169,8 +1348,8 @@
         lastStudyDate: null,
         studyDates: [],
         completedLessons: [],
-        vocabSrs: {}, // { [vocabId]: { stageIdx, nextReview, reviews } }
-        mistakes: [], // { id, prompt, target, audio, options, bank, type, answer, explain, wrongCount }
+        vocabSrs: {},
+        mistakes: [],
         skillStats: {
           kana: { right: 0, total: 0 },
           vocab: { right: 0, total: 0 },
@@ -1188,11 +1367,54 @@
     let state = loadState();
     let selectedVocabCategory = '전체';
 
+    function migrateLegacyIfNeeded(base) {
+      for (const k of LEGACY_KEYS) {
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        try {
+          const old = JSON.parse(raw);
+          const migrated = {
+            ...base,
+            xp: Number(old.xp) || 0,
+            streak: Number(old.streak) || 0,
+            maxStreak: Number(old.maxStreak) || Number(old.streak) || 0,
+            lastStudyDate: old.lastStudyDate || null,
+            studyDates: Array.isArray(old.studyDates) ? old.studyDates : [],
+            completedLessons: Array.isArray(old.completedLessons)
+              ? old.completedLessons.map(x => Number(x)).filter(n => !Number.isNaN(n))
+              : [],
+            vocabSrs: old.vocabSrs && typeof old.vocabSrs === 'object' ? old.vocabSrs : {},
+            mistakes: Array.isArray(old.mistakes) ? old.mistakes : [],
+            totalAnswered: Number(old.totalAnswered) || 0,
+            totalCorrect: Number(old.totalCorrect) || 0,
+            dailyCompleted: Number(old.dailyCompleted) || 0,
+            dailyDate: old.dailyDate || getTodayStr()
+          };
+          if (Array.isArray(old.learnedVocab)) {
+            old.learnedVocab.forEach(vid => {
+              if (!migrated.vocabSrs[vid]) {
+                migrated.vocabSrs[vid] = { stageIdx: 0, nextReview: addDaysStr(1), reviews: 1 };
+              }
+            });
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+          return migrated;
+        } catch {
+          // 이전 키 파싱 실패 시 무시
+        }
+      }
+      return null;
+    }
+
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaultState();
-        const parsed = { ...defaultState(), ...JSON.parse(raw) };
+        let raw = localStorage.getItem(STORAGE_KEY);
+        let parsed;
+        if (!raw) {
+          parsed = migrateLegacyIfNeeded(defaultState()) || defaultState();
+        } else {
+          parsed = { ...defaultState(), ...JSON.parse(raw) };
+        }
         parsed.skillStats = { ...defaultState().skillStats, ...(parsed.skillStats || {}) };
         if (parsed.dailyDate !== getTodayStr()) {
           parsed.dailyDate = getTodayStr();
@@ -1212,13 +1434,19 @@
     function getLevelInfo(xp) {
       let lv = 1;
       let needed = 100;
-      let rem = xp;
+      let rem = Math.max(0, Number(xp) || 0);
       while (rem >= needed) {
         rem -= needed;
         lv++;
         needed = 100 + (lv - 1) * 40;
       }
-      return { lv, current: rem, needed, pct: Math.min(100, Math.round((rem / needed) * 100)) };
+      return {
+        lv,
+        current: rem,
+        needed,
+        remainingToNext: needed - rem,
+        pct: Math.min(100, Math.round((rem / needed) * 100))
+      };
     }
 
     function markStudiedToday() {
@@ -1257,13 +1485,20 @@
     // =========================================================================
     function updateHeader() {
       const lv = getLevelInfo(state.xp);
+      const doneToday = Math.min(3, state.dailyCompleted);
+      const remainToday = Math.max(0, 3 - state.dailyCompleted);
+
       document.getElementById('topStreak').textContent = `🔥 ${state.streak}일`;
       document.getElementById('topXP').textContent = `⚡ ${state.xp} XP`;
       document.getElementById('topLv').textContent = `Lv. ${lv.lv}`;
-      document.getElementById('dailyGoalText').textContent = `오늘 학습 ${Math.min(3, state.dailyCompleted)} / 3 레슨`;
-      document.getElementById('levelProgressText').textContent = `다음 레벨까지 ${lv.needed - lv.current} XP`;
+
+      document.getElementById('dailyGoalText').textContent = `오늘 완료 ${doneToday} / 3 레슨`;
+      document.getElementById('dailyRemainText').textContent = `남은 학습 ${remainToday} 레슨`;
+      document.getElementById('dailyGoalBadge').textContent = remainToday === 0 ? '✓ 목표 달성' : '목표 진행 중';
       document.getElementById('dailyProgressFill').style.width = `${Math.min(100, (state.dailyCompleted / 3) * 100)}%`;
-      document.getElementById('mistakeCountTab').textContent = state.mistakes.length;
+
+      document.getElementById('mistakeCountTab').textContent = `${state.mistakes.length}`;
+      document.getElementById('mistakeBadgeCount').textContent = `오답 ${state.mistakes.length}개`;
     }
 
     function switchView(name, btn) {
@@ -1302,57 +1537,63 @@
       document.getElementById('todayCourseBox').innerHTML = `
         <div class="course-item">
           <div>
-            <div style="font-size:0.74rem; font-weight:900; color:var(--primary-dark);">NEW · 신규 레슨 1개</div>
-            <div style="font-weight:900; font-size:0.92rem; margin-top:2px;">${nextLesson.code}. ${nextLesson.title}</div>
+            <div style="font-size:0.72rem; font-weight:900; color:var(--primary);">NEW · 다음 레슨</div>
+            <div style="font-weight:900; font-size:0.9rem; margin-top:2px;">${nextLesson.code}. ${nextLesson.title}</div>
           </div>
-          <button class="btn btn-primary btn-sm" onclick="openLesson(${nextLesson.id})">학습 시작</button>
+          <button class="btn btn-primary btn-sm btn-block" onclick="openLesson(${nextLesson.id})">레슨 시작</button>
         </div>
         <div class="course-item">
           <div>
-            <div style="font-size:0.74rem; font-weight:900; color:var(--secondary-dark);">SRS · 단어 복습</div>
-            <div style="font-weight:900; font-size:0.92rem; margin-top:2px;">복습 예정 ${dueVocabCount}개 / 전체 ${VOCAB_DATA.length}개</div>
+            <div style="font-size:0.72rem; font-weight:900; color:var(--secondary-dark);">SRS · 단어 복습</div>
+            <div class="nowrap-unit" style="font-weight:900; font-size:0.9rem; margin-top:2px;">복습 예정 ${dueVocabCount}개</div>
           </div>
-          <button class="btn btn-secondary btn-sm" onclick="jumpToVocab()">단어장 열기</button>
+          <button class="btn btn-secondary btn-sm btn-block" onclick="jumpToVocab()">단어장 열기</button>
         </div>
-        <div class="course-item">
+        <div class="course-item review-box">
           <div>
-            <div style="font-size:0.74rem; font-weight:900; color:#b45309;">REVIEW · 오답 복습</div>
-            <div style="font-weight:900; font-size:0.92rem; margin-top:2px;">남은 오답 ${state.mistakes.length}문제</div>
+            <div style="font-size:0.72rem; font-weight:900; color:var(--primary);">REVIEW · 오답 복습</div>
+            <div class="nowrap-unit" style="font-weight:900; font-size:0.9rem; margin-top:2px;">오답 ${state.mistakes.length}문제</div>
           </div>
-          <button class="btn btn-outline btn-sm" onclick="startMistakeReview()">복습하기</button>
+          <button class="btn btn-primary btn-sm btn-block" onclick="startMistakeReview()">오답 복습</button>
         </div>
       `;
 
-      const container = document.getElementById('journeyContent');
-      container.innerHTML = STAGES.map(stage => {
+      document.getElementById('journeyContent').innerHTML = STAGES.map(stage => {
         const lessons = LESSONS.filter(l => l.stageId === stage.id);
         const doneCount = lessons.filter(l => state.completedLessons.includes(l.id)).length;
+        const pct = Math.round((doneCount / lessons.length) * 100);
+
         return `
           <div class="stage-header">
-            <div>
-              <div class="stage-badge">${stage.badge} · ${doneCount}/${lessons.length} 완료</div>
+            <div style="min-width:0; flex:1;">
+              <div class="stage-badge">${stage.badge}</div>
               <div class="stage-title">${stage.title}</div>
               <div class="stage-goal">${stage.goal}</div>
             </div>
+            <span class="status-tag active nowrap-unit">${doneCount}/${lessons.length} (${pct}%)</span>
           </div>
           <div class="lesson-grid">
             ${lessons.map(l => {
               const unlocked = isLessonUnlocked(l.id);
               const completed = state.completedLessons.includes(l.id);
               const cls = completed ? 'completed' : (unlocked ? 'available' : 'locked');
+              const badgeHtml = completed
+                ? '<span class="status-tag done nowrap-unit">✓ 완료</span>'
+                : (l.isUnitTest ? '<span class="status-tag test nowrap-unit">단원 평가 80%</span>' : (unlocked ? '<span class="status-tag active nowrap-unit">진행 중</span>' : ''));
+              const btnCls = completed ? 'btn-gold' : (unlocked ? 'btn-primary' : 'btn-outline');
+              const btnTxt = !unlocked ? '🔒 잠김' : (completed ? '✓ 다시 학습' : '학습하기');
+
               return `
                 <div class="lesson-card ${cls}">
                   <div>
                     <div class="lesson-top">
                       <span class="lesson-num">LESSON ${l.code}</span>
-                      ${l.isUnitTest ? '<span class="test-pill">80% 통과 평가</span>' : ''}
+                      ${badgeHtml}
                     </div>
                     <div class="lesson-name">${l.title}</div>
-                    <div class="lesson-meta">${completed ? '★ 완료 (재학습 가능)' : (unlocked ? '학습 가능' : '이전 레슨 완료 필요')}</div>
+                    <div class="lesson-meta">${completed ? '완료됨 · 재학습 가능' : (unlocked ? '현재 열림' : '이전 레슨 완료 후 개방')}</div>
                   </div>
-                  <button class="btn ${completed ? 'btn-outline' : (unlocked ? 'btn-primary' : 'btn-outline')} btn-sm btn-block" onclick="openLesson(${l.id})">
-                    ${!unlocked ? '🔒 잠김' : (completed ? '다시 학습하기' : '레슨 시작')}
-                  </button>
+                  <button class="btn ${btnCls} btn-sm btn-block" onclick="openLesson(${l.id})">${btnTxt}</button>
                 </div>
               `;
             }).join('')}
@@ -1390,20 +1631,20 @@
         const srs = state.vocabSrs[v.id];
         const statusText = srs
           ? `복습 ${srs.reviews}회 · 다음 복습: ${srs.nextReview}`
-          : '아직 복습 전 (클릭 시 1일 후 복습 예약)';
+          : '복습 전 · 체크 시 1일 후 복습 예약';
         return `
           <div class="vocab-item">
             <div class="vocab-head">
-              <div>
+              <div style="min-width:0;">
                 <div class="vocab-word jp">${v.jp} <span style="font-size:0.74rem; color:var(--text-muted); font-weight:700;">· ${v.category} · ${v.pos}</span></div>
                 <div class="vocab-read">${v.read}</div>
                 <div class="vocab-mean">${v.mean}</div>
-                <div class="jp" style="font-size:0.84rem; color:#475569; margin-top:4px;">예문: ${v.ex}</div>
+                <div class="jp" style="font-size:0.84rem; color:var(--text-muted); margin-top:4px;">예문: ${v.ex}</div>
               </div>
-              <div style="display:flex; gap:6px;">
-                <button class="audio-btn" onclick="speakJP('${v.speak}')">🔊</button>
-                <button class="btn ${srs ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="reviewVocabItem('${v.id}')">
-                  ${srs ? '다음 간격 복습' : '학습 완료'}
+              <div class="vocab-actions">
+                <button class="audio-btn" onclick="speakJP('${v.speak}')" aria-label="발음 듣기">🔊</button>
+                <button class="btn ${srs ? 'btn-gold' : 'btn-outline'} btn-sm" onclick="reviewVocabItem('${v.id}')">
+                  ${srs ? '✓ 복습됨' : '복습 체크'}
                 </button>
               </div>
             </div>
@@ -1431,7 +1672,7 @@
       markStudiedToday();
       saveState();
       renderVocab();
-      showToast(`${days}일 뒤 복습으로 예약되었습니다! +3 XP`);
+      showToast(`${days}일 뒤 복습 예약 완료 · +3 XP`);
     }
 
     function renderMistakes() {
@@ -1442,13 +1683,13 @@
       }
       list.innerHTML = state.mistakes.map(m => `
         <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <span class="q-type-badge">오답 기록</span>
-            <span style="font-size:0.78rem; font-weight:900; color:var(--danger-dark);">틀린 횟수: ${m.wrongCount || 1}회</span>
+            <span class="nowrap-unit" style="font-size:0.78rem; font-weight:900; color:var(--primary);">오답 ${m.wrongCount || 1}회</span>
           </div>
           <div style="font-weight:900; margin:4px 0;">${m.prompt}</div>
           ${m.target ? `<div class="jp" style="font-weight:800; color:var(--secondary-dark); margin-bottom:4px;">${m.target}</div>` : ''}
-          <div style="font-size:0.86rem; font-weight:800; color:var(--primary-dark);">정답: ${Array.isArray(m.answer) ? m.answer.join(' ') : m.answer}</div>
+          <div style="font-size:0.86rem; font-weight:800; color:var(--text);">정답: ${Array.isArray(m.answer) ? m.answer.join(' ') : m.answer}</div>
           <div style="font-size:0.82rem; color:var(--text-muted); margin-top:3px;">${m.explain}</div>
         </div>
       `).join('');
@@ -1462,17 +1703,17 @@
       document.getElementById('grammarList').innerHTML = filtered.map(g => `
         <div class="card">
           <span class="grammar-tag">${g.tag}</span>
-          <h3 style="margin:0 0 6px; font-size:1.04rem;">${g.title}</h3>
-          <p style="margin:0; font-size:0.88rem; color:var(--text-muted); line-height:1.5;">${g.desc}</p>
+          <h3 style="margin:0 0 6px; font-size:1.02rem; font-weight:900;">${g.title}</h3>
+          <p style="margin:0; font-size:0.88rem; color:var(--text-muted);">${g.desc}</p>
           <div class="link-pills">
             ${g.related.map(r => `<span class="link-pill">연결: ${r}</span>`).join('')}
           </div>
           <div class="example-box">
-            <div>
+            <div style="min-width:0;">
               <div class="jp" style="font-weight:900;">${g.ex}</div>
               <div style="font-size:0.8rem; color:var(--text-muted);">${g.exMean}</div>
             </div>
-            <button class="audio-btn" onclick="speakJP('${g.ex}')">🔊</button>
+            <button class="audio-btn" onclick="speakJP('${g.ex}')" aria-label="예문 듣기">🔊</button>
           </div>
         </div>
       `).join('');
@@ -1481,15 +1722,15 @@
     function renderConvo() {
       document.getElementById('convoList').innerHTML = CONVO_DATA.map(c => `
         <div class="card">
-          <h3 style="margin:0 0 10px; font-size:1.04rem;">💬 ${c.title}</h3>
+          <h3 style="margin:0 0 10px; font-size:1.02rem; font-weight:900;">💬 ${c.title}</h3>
           ${c.lines.map(l => `
             <div class="example-box" style="margin-bottom:8px;">
-              <div>
-                <div style="font-size:0.74rem; font-weight:900; color:${l.spk === 'A' ? 'var(--primary-dark)' : 'var(--secondary-dark)'};">${l.spk}</div>
+              <div style="min-width:0;">
+                <div style="font-size:0.74rem; font-weight:900; color:${l.spk === 'A' ? 'var(--primary)' : 'var(--secondary-dark)'};">${l.spk}</div>
                 <div class="jp" style="font-weight:800;">${l.jp}</div>
                 <div style="font-size:0.8rem; color:var(--text-muted);">${l.mean}</div>
               </div>
-              <button class="audio-btn" onclick="speakJP('${l.jp}')">🔊</button>
+              <button class="audio-btn" onclick="speakJP('${l.jp}')" aria-label="대화 듣기">🔊</button>
             </div>
           `).join('')}
         </div>
@@ -1497,7 +1738,7 @@
     }
 
     function renderAchievements() {
-      document.getElementById('streakBig').textContent = `🔥 ${state.streak}일 연속`;
+      document.getElementById('streakBig').textContent = `🔥 ${state.streak}일`;
       document.getElementById('streakMax').textContent = `${state.maxStreak}일`;
 
       const labels = ['일','월','화','수','목','금','토'];
@@ -1506,7 +1747,7 @@
         d.setDate(d.getDate() - (6 - i));
         const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         const done = state.studyDates.includes(key);
-        return `<div class="day-chip ${done ? 'done' : ''}">${labels[d.getDay()]}<br>${done ? '🔥' : '·'}</div>`;
+        return `<div class="day-chip ${done ? 'done' : ''}">${labels[d.getDay()]}<br>${done ? '✓' : '·'}</div>`;
       }).join('');
 
       document.getElementById('badgeGrid').innerHTML = ACHIEVEMENTS.map(a => {
@@ -1532,35 +1773,36 @@
       const acc = state.totalAnswered === 0 ? 0 : Math.round((state.totalCorrect / state.totalAnswered) * 100);
       document.getElementById('statsGrid').innerHTML = `
         <div class="stat-box"><div class="stat-box-val">${state.completedLessons.length}/${LESSONS.length}</div><div class="stat-box-lbl">완료 레슨</div></div>
-        <div class="stat-box"><div class="stat-box-val">${acc}%</div><div class="stat-box-lbl">전체 정답률</div></div>
+        <div class="stat-box"><div class="stat-box-val">${acc}%</div><div class="stat-box-lbl">정답률</div></div>
         <div class="stat-box"><div class="stat-box-val">${Object.keys(state.vocabSrs).length}/${VOCAB_DATA.length}</div><div class="stat-box-lbl">복습 추적 단어</div></div>
         <div class="stat-box"><div class="stat-box-val">${state.mistakes.length}개</div><div class="stat-box-lbl">오답 노트</div></div>
       `;
 
       const skills = [
-        ['kana', '문자(히라가나·가타카나)'],
-        ['vocab', '어휘'],
-        ['grammar', '문법'],
-        ['speaking', '회화·표현'],
-        ['reading', '독해·종합']
+        ['kana', '문자(히라가나·가타카나)', ''],
+        ['vocab', '어휘 숙련도', 'blue'],
+        ['grammar', '문법 숙련도', ''],
+        ['speaking', '회화·표현 숙련도', 'blue'],
+        ['reading', '독해·종합 숙련도', 'yellow']
       ];
-      document.getElementById('proficiencyBox').innerHTML = skills.map(([k, lbl]) => {
+      document.getElementById('proficiencyBox').innerHTML = skills.map(([k, lbl, colorCls]) => {
         const pct = calcSkillPct(k);
         return `
           <div class="skill-row">
-            <div class="skill-top"><span>${lbl}</span><span>${pct}%</span></div>
-            <div class="progress-bar dark"><div class="progress-fill" style="width:${pct}%;"></div></div>
+            <div class="skill-top"><span>${lbl}</span><span class="nowrap-unit">${pct}%</span></div>
+            <div class="progress-bar"><div class="progress-fill ${colorCls}" style="width:${pct}%;"></div></div>
           </div>
         `;
       }).join('');
 
-      document.getElementById('statLvLabel').textContent = `Lv. ${lv.lv}`;
+      document.getElementById('statLvLabel').textContent = `현재 Lv. ${lv.lv}`;
       document.getElementById('statXpLabel').textContent = `${lv.current} / ${lv.needed} XP`;
+      document.getElementById('statNextXpText').textContent = `다음 레벨까지 ${lv.remainingToNext} XP 남음`;
       document.getElementById('statXpFill').style.width = `${lv.pct}%`;
     }
 
     // =========================================================================
-    // 4. 레슨 및 퀴즈 엔진 (80% 통과 기준 + 재학습 허용 + 숙련도 기록)
+    // 4. 레슨 및 퀴즈 엔진
     // =========================================================================
     let session = null;
 
@@ -1573,7 +1815,7 @@
       session = {
         mode: 'lesson',
         lesson,
-        step: -1, // -1: 개념·단어·예문 학습
+        step: -1,
         questions: [...lesson.questions],
         selected: null,
         builtWords: [],
@@ -1622,18 +1864,17 @@
       document.getElementById('lessonProgressFill').style.width = `${pct}%`;
       document.getElementById('lessonStepText').textContent = session.step < 0 ? '개념 학습' : `${session.step + 1} / ${total}`;
 
-      // 개념 + 단어 + 예문 화면
       if (session.step === -1) {
         const l = session.lesson;
         const linkedVocab = VOCAB_DATA.filter(v => (l.vocabIds || []).includes(v.id));
         body.innerHTML = `
-          <span class="q-type-badge">LESSON ${l.code} · 개념·어휘·예문</span>
-          <h2 style="margin:0 0 6px;">${l.title}</h2>
-          <p style="margin:0 0 12px; color:var(--text-muted); font-size:0.9rem; line-height:1.5;">${l.conceptDesc}</p>
+          <span class="q-type-badge">LESSON ${l.code} · 개념·단어·예문</span>
+          <h2 style="margin:0 0 6px; font-weight:900;">${l.title}</h2>
+          <p style="margin:0 0 12px; color:var(--text-muted); font-size:0.9rem;">${l.conceptDesc}</p>
           <div class="concept-grid">
             ${l.cards.map(c => `
               <div class="kana-cell" onclick="speakJP('${c.ch}')">
-                <div class="kana-char jp" style="font-size:1.15rem;">${c.ch}</div>
+                <div class="kana-char jp" style="font-size:1.1rem;">${c.ch}</div>
                 <div class="kana-romaji">${c.ro}</div>
                 <div class="kana-mean">${c.ex}</div>
               </div>
@@ -1641,27 +1882,26 @@
           </div>
           ${linkedVocab.length ? `
             <div style="margin-top:12px;">
-              <div style="font-size:0.84rem; font-weight:900; margin-bottom:6px;">이 레슨의 주요 단어</div>
+              <div style="font-size:0.84rem; font-weight:900; margin-bottom:6px;">연계 어휘</div>
               ${linkedVocab.map(v => `
                 <div class="example-box" style="margin-bottom:6px;">
-                  <div>
+                  <div style="min-width:0;">
                     <span class="jp" style="font-weight:900;">${v.jp}</span>
-                    <span style="font-size:0.84rem; color:var(--text-muted); margin-left:6px;">${v.mean}</span>
+                    <span style="font-size:0.82rem; color:var(--text-muted); margin-left:6px;">${v.mean}</span>
                   </div>
-                  <button class="audio-btn" onclick="speakJP('${v.speak}')">🔊</button>
+                  <button class="audio-btn" onclick="speakJP('${v.speak}')" aria-label="단어 발음">🔊</button>
                 </div>
               `).join('')}
             </div>
           ` : ''}
-          <div class="card" style="background:#f8fafc; margin-top:12px; font-size:0.86rem; font-weight:700;">
+          <div class="card" style="background:var(--bg); margin-top:12px; font-size:0.84rem; font-weight:700;">
             ${l.note}
           </div>
         `;
-        footerInner.innerHTML = `<button class="btn btn-primary btn-block" onclick="nextStep()">연습 문제 풀기</button>`;
+        footerInner.innerHTML = `<button class="btn btn-primary btn-block" onclick="nextStep()">연습 문제 시작</button>`;
         return;
       }
 
-      // 결과 화면
       if (session.step >= total) {
         const scorePct = total === 0 ? 100 : Math.round((session.correctCount / total) * 100);
         const passed = !session.lesson.isUnitTest || scorePct >= 80;
@@ -1685,7 +1925,7 @@
             if (state.dailyCompleted === 3) {
               state.xp += 30;
               xpGain += 30;
-              showToast('일일 학습 목표 달성! +30 XP 추가');
+              showToast('오늘의 목표 달성 · +30 XP 추가');
             }
           }
         }
@@ -1693,11 +1933,12 @@
 
         body.innerHTML = `
           <div style="text-align:center; padding:26px 10px;">
-            <div style="font-size:3.2rem; margin-bottom:8px;">${passed ? '🎉' : '📘'}</div>
-            <h2 style="margin:0 0 6px;">${passed ? '레슨 완료!' : '단원 테스트 재도전 필요 (80% 기준)'}</h2>
-            <p style="color:var(--text-muted); margin-bottom:18px;">
-              정답 ${session.correctCount} / ${total} (${scorePct}%) · ${passed ? `+${xpGain} XP 획득` : '정답률 80% 이상 달성 시 단원 통과'}
+            <div style="font-size:2.8rem; margin-bottom:8px;">${passed ? '🏆' : '📘'}</div>
+            <h2 style="margin:0 0 6px; font-weight:900;">${passed ? '레슨 완료!' : '단원 평가 80% 미달'}</h2>
+            <p style="color:var(--text-muted); margin-bottom:14px;">
+              정답 ${session.correctCount} / ${total} (${scorePct}%)
             </p>
+            ${passed ? `<div class="stat-pill lv nowrap-unit" style="font-size:0.95rem; padding:7px 14px;">⚡ +${xpGain} XP 획득</div>` : ''}
           </div>
         `;
         footerInner.innerHTML = passed
@@ -1707,7 +1948,6 @@
         return;
       }
 
-      // 문제 화면
       const q = session.questions[session.step];
       session.selected = null;
       session.builtWords = [];
@@ -1717,7 +1957,7 @@
       if (q.type === 'listen') {
         html += `<div class="q-target"><button class="btn btn-secondary" onclick="speakJP('${q.audio}')">🔊 일본어 음성 재생</button></div>`;
       } else if (q.target) {
-        html += `<div class="q-target jp">${q.target} ${q.audio ? `<button class="audio-btn" style="vertical-align:middle;" onclick="speakJP('${q.audio}')">🔊</button>` : ''}</div>`;
+        html += `<div class="q-target jp">${q.target} ${q.audio ? `<button class="audio-btn" style="vertical-align:middle;" onclick="speakJP('${q.audio}')" aria-label="음성 재생">🔊</button>` : ''}</div>`;
       }
 
       if (q.type === 'mcq' || q.type === 'listen') {
@@ -1791,13 +2031,13 @@
         }
         footer.className = 'lesson-footer correct';
         footerInner.innerHTML = `
-          <div class="feedback-title correct">정답입니다! +5 XP</div>
+          <div class="feedback-title correct">✓ 정답입니다 · +5 XP</div>
           <div class="feedback-desc">${q.explain}</div>
-          <button class="btn btn-primary btn-block" onclick="nextStep()">계속하기</button>
+          <button class="btn btn-gold btn-block" onclick="nextStep()">계속하기</button>
         `;
       } else {
         document.getElementById('lessonBody').classList.add('shake');
-        setTimeout(() => document.getElementById('lessonBody').classList.remove('shake'), 400);
+        setTimeout(() => document.getElementById('lessonBody').classList.remove('shake'), 350);
 
         const existing = state.mistakes.find(m => m.prompt === q.prompt);
         if (existing) {
@@ -1808,9 +2048,9 @@
         const ansStr = Array.isArray(q.answer) ? q.answer.join(' ') : q.answer;
         footer.className = 'lesson-footer wrong';
         footerInner.innerHTML = `
-          <div class="feedback-title wrong">정답: ${ansStr}</div>
+          <div class="feedback-title wrong">✕ 오답 · 정답: ${ansStr}</div>
           <div class="feedback-desc">${q.explain}</div>
-          <button class="btn btn-danger btn-block" onclick="nextStep()">다음 문제로</button>
+          <button class="btn btn-primary btn-block" onclick="nextStep()">다음 문제</button>
         `;
       }
       saveState();
