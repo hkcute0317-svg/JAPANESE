@@ -83,7 +83,7 @@ export function createInfiniteRandomQueue(items, direction = 'jpToKo') {
  * 진행 중인 세션은 유지하고, 새 목표는 다음 묶음부터 적용
  */
 export function setDailyGoal(state, goalCount) {
-  const safeGoal = Math.max(1, Math.min(100, Number(goalCount) || 10));
+  const safeGoal = Math.max(10, Math.min(50, Number(goalCount) || 10));
   state.dailyGoal = safeGoal;
   saveVocabState(state);
   return safeGoal;
