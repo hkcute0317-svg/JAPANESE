@@ -26,6 +26,8 @@ const VOCAB_DATA = [
   { id: 'v28', category: '형용사', jp: 'おいしい', speak: 'おいしい', read: '오이시이', mean: '맛있다', pos: 'い형용사', ex: 'この パンは おいしいです。', exMean: '이 빵은 맛있습니다.', lessonId: 31 }
 ];
 
+window.NJ_VOCAB_DATA = VOCAB_DATA;
+
 const GRAMMAR_DATA = [
   {
     id: 'g1', tag: '문장 기본', title: 'Nは Nです (~은/는 ~입니다)',
@@ -435,7 +437,7 @@ function switchView(name, btn) {
   if (btn) btn.classList.add('active');
 
   if (name === 'journey') renderJourney();
-  if (name === 'vocab') renderVocab();
+  if (name === 'vocab') window.NJMountVocabHub?.();
   if (name === 'tools') {
     renderGrammar();
     renderConvo();
@@ -568,7 +570,7 @@ function toggleStage(id) {
 
 function openReview() {
   switchView('vocab', document.querySelectorAll('.nav-btn')[1]);
-  if (state.mistakes.length) switchVocabTab('mistakes', document.querySelectorAll('#view-vocab .tab-btn')[1]);
+  window.NJOpenWrongTab?.();
 }
 
 function switchVocabTab(tab, btn) {
@@ -598,6 +600,8 @@ function selectVocabFilter(flt) {
 }
 
 function renderVocab() {
+  if (document.getElementById('vocab-hub-root')) return;
+
   const dueCount = Object.values(state.vocabSrs).filter(v => v.nextReview <= getTodayStr()).length;
   const dueSummary = document.getElementById('dueVocabSummary');
   if (dueSummary) {
