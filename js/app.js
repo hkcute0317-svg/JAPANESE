@@ -1471,23 +1471,26 @@ function renderVirtualKeyboard() {
   const keys = vkScriptMode === 'hira' ? VK_HIRAGANA : VK_KATAKANA;
   const yoon = vkScriptMode === 'hira' ? ['ゃ', 'ゅ', 'ょ'] : ['ャ', 'ュ', 'ョ'];
   box.innerHTML = `
-    <div class="jp-vk-toolbar">
-      <button type="button" class="filter-chip ${vkScriptMode === 'hira' ? 'active' : ''}" onclick="switchVkScript('hira')">히라가나</button>
-      <button type="button" class="filter-chip ${vkScriptMode === 'kata' ? 'active' : ''}" onclick="switchVkScript('kata')">가타카나</button>
-      <button type="button" class="filter-chip" onclick="applyVkTransform('dakuten')">탁음(゛)</button>
-      <button type="button" class="filter-chip" onclick="applyVkTransform('handakuten')">반탁음(゜)</button>
-      ${yoon.map(y => `<button type="button" class="filter-chip jp" onclick="appendVkChar('${y}')">${y}</button>`).join('')}
-      <button type="button" class="filter-chip" onclick="applyVkTransform('sokuon')">작은 っ</button>
-      <button type="button" class="filter-chip" onclick="applyVkTransform('choon')">장음(ー)</button>
-      <button type="button" class="filter-chip" onclick="applyVkTransform('space')">공백</button>
-      <button type="button" class="filter-chip" onclick="applyVkTransform('backspace')">삭제</button>
-      <button type="button" class="filter-chip" onclick="applyVkTransform('clear')">초기화</button>
-    </div>
-    <div class="jp-vk-grid">
-      ${keys.map(k => `<button type="button" class="jp-vk-key jp" onclick="appendVkChar('${k}')">${k}</button>`).join('')}
+    <div class="jp-vk-box">
+      <div class="jp-vk-toolbar">
+        <button type="button" class="filter-chip ${vkScriptMode === 'hira' ? 'active' : ''}" onclick="switchVkScript('hira')">히라가나</button>
+        <button type="button" class="filter-chip ${vkScriptMode === 'kata' ? 'active' : ''}" onclick="switchVkScript('kata')">가타카나</button>
+        <button type="button" class="filter-chip" onclick="applyVkTransform('dakuten')">탁음(゛)</button>
+        <button type="button" class="filter-chip" onclick="applyVkTransform('handakuten')">반탁음(゜)</button>
+        ${yoon.map(y => `<button type="button" class="filter-chip jp" onclick="appendVkChar('${y}')">${y}</button>`).join('')}
+        <button type="button" class="filter-chip" onclick="applyVkTransform('sokuon')">작은 っ</button>
+        <button type="button" class="filter-chip" onclick="applyVkTransform('choon')">장음(ー)</button>
+        <button type="button" class="filter-chip" onclick="applyVkTransform('space')">공백</button>
+        <button type="button" class="filter-chip" onclick="applyVkTransform('backspace')">삭제</button>
+        <button type="button" class="filter-chip" onclick="applyVkTransform('clear')">초기화</button>
+      </div>
+      <div class="jp-vk-grid">
+        ${keys.map(k => `<button type="button" class="jp-vk-key jp" onclick="appendVkChar('${k}')">${k}</button>`).join('')}
+      </div>
     </div>
   `;
 }
+
 
 function normalizeJpAnswer(str) {
   return String(str || '').replace(/[\s\u3000]+/g, '').trim();
