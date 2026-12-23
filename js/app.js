@@ -1,220 +1,7 @@
 // =========================================================================
-// 1. 커리큘럼 데이터 (8 스테이지 · 48 레슨 체계, 기존 콘텐츠 보존)
+// 1. 커리큘럼은 js/curriculum.js
 // =========================================================================
-const STAGES = [
-  { id: 1, badge: 'STAGE 01 · 완전 기초', title: '일본어 문자 입문 (히라가나)', goal: '히라가나 읽기와 기본 발음 구분', unlockCond: '첫 단계 바로 시작 가능' },
-  { id: 2, badge: 'STAGE 02 · 문자 완성', title: '가타카나와 발음', goal: '가타카나 구분 및 외래어 읽기', unlockCond: 'STAGE 01 레슨 완료 후 개방' },
-  { id: 3, badge: 'STAGE 03 · 기초 문법', title: '일본어 첫 문장', goal: '자기소개와 명사 문장(です·じゃありません·か)', unlockCond: 'STAGE 02 레슨 완료 후 개방' },
-  { id: 4, badge: 'STAGE 04 · 기초 확장', title: '명사와 생활 표현', goal: '숫자·날짜·시간·지시어·장소·소유 표현', unlockCond: 'STAGE 03 레슨 완료 후 개방' },
-  { id: 5, badge: 'STAGE 05 · 초급 문법', title: '동사와 행동 표현', goal: 'ます형·부정·과거 및 조사 を·に·で', unlockCond: 'STAGE 04 레슨 완료 후 개방' },
-  { id: 6, badge: 'STAGE 06 · 초급 문법', title: '형용사와 감정 표현', goal: 'い형용사·な형용사·선호·비교 표현', unlockCond: 'STAGE 05 레슨 완료 후 개방' },
-  { id: 7, badge: 'STAGE 07 · 응용 학습', title: '문장 확장과 응용', goal: 'て형 기초·부탁·허락·금지·희망 표현', unlockCond: 'STAGE 06 레슨 완료 후 개방' },
-  { id: 8, badge: 'STAGE 08 · 초급 마무리', title: '종합 복습과 평가', goal: '기초 어휘·문법·한자·독해·듣기 종합 점검', unlockCond: 'STAGE 07 레슨 완료 후 개방' }
-];
-
-const LESSON_TITLES_BY_STAGE = {
-  1: ['일본어의 문자 체계 이해', '히라가나 あ행~な행', '히라가나 は행~わ행', '히라가나 탁음과 반탁음', '요음, 촉음, 장음', '히라가나 종합 테스트'],
-  2: ['가타카나 あ행~な행', '가타카나 は행~わ행', '가타카나 탁음과 반탁음', '가타카나 요음과 장음', '외래어 읽기', '문자 종합 테스트'],
-  3: ['인사와 기본 표현', '명사와 です', 'は와 が의 기초', 'じゃありません', '의문문과 か', '자기소개 만들기'],
-  4: ['숫자와 개수', '날짜와 요일', '시간 표현', '이것·그것·저것', '장소와 위치', '물건과 소유 표현'],
-  5: ['일본어 동사의 기초', 'ます형', 'ません 부정형', 'ました 과거형', 'ませんでした', '조사 を・に・で'],
-  6: ['い형용사', 'な형용사', '형용사 부정형', '형용사 과거형', '좋아하는 것과 싫어하는 것', '비교와 정도 표현'],
-  7: ['て형의 기초', 'てください', 'てもいいです', 'てはいけません', '〜たいです', '이유와 연결 표현'],
-  8: ['기초 어휘 종합 복습', '기초 문법 종합 복습', '기초 한자', '짧은 문장 독해', '기초 듣기', '최종 종합 평가']
-};
-
-const RICH_LESSONS = {
-  1: {
-    skill: 'kana',
-    typeLabel: '문자 학습',
-    minutes: 5,
-    conceptDesc: '일본어는 히라가나(기본·조사·어미), 가타카나(외래어·의성어), 한자(뜻 중심 문자)를 함께 사용합니다. 숫자·요일 한자도 초반부터 단어와 함께 조금씩 익히는 것이 좋습니다.',
-    note: '주의: 한자를 뒤로만 미루지 말고 水(물), 日(날/해)처럼 기초 단어와 함께 보세요.',
-    cards: [
-      { ch: 'ひらがな', ro: '히라가나', ex: '기본 문자' },
-      { ch: 'カタカナ', ro: '가타카나', ex: '외래어 표기' },
-      { ch: '漢字', ro: '한자', ex: '뜻 중심 문자' },
-      { ch: '水(みず)', ro: '미즈', ex: '물(기초 한자)' }
-    ],
-    vocabIds: ['v1', 'v14'],
-    questions: [
-      { type: 'mcq', prompt: '외래어(커피, 빵 등)를 적을 때 주로 쓰는 문자는?', options: ['가타카나', '히라가나', '로마자만 사용', '한자만 사용'], answer: '가타카나', explain: '외래어나 의성어는 가타카나로 표기합니다.' },
-      { type: 'mcq', prompt: '「물」을 뜻하는 단어와 읽기가 바른 것은?', target: '水 / みず', audio: 'みず', options: ['みず (mizu)', 'あさ (asa)', 'いぬ (inu)', 'うみ (umi)'], answer: 'みず (mizu)', explain: '水(みず)는 「물」을 뜻합니다.' },
-      { type: 'listen', prompt: '들리는 인사말의 뜻을 고르세요.', audio: 'おはよう', options: ['좋은 아침', '안녕하세요', '고마워요', '죄송해요'], answer: '좋은 아침', explain: 'おはよう는 아침 인사입니다.' }
-    ]
-  },
-  2: {
-    skill: 'kana',
-    typeLabel: '문자 학습',
-    minutes: 6,
-    conceptDesc: 'あ·い·う·え·お 모음을 기준으로 か행[k], さ행[s], た행[t], な행[n]이 이어집니다. 글자를 눌러 소리를 확인해 보세요.',
-    note: '주의: し는 [시], ち는 [치], つ는 [쓰/츠]로 발음됩니다.',
-    cards: [
-      { ch: 'あ', ro: 'a', ex: 'あさ 아침' },
-      { ch: 'か', ro: 'ka', ex: 'かさ 우산' },
-      { ch: 'し', ro: 'shi', ex: 'しお 소금' },
-      { ch: 'た', ro: 'ta', ex: 'たべる 먹다' },
-      { ch: 'な', ro: 'na', ex: 'なまえ 이름' }
-    ],
-    vocabIds: ['v2', 'v5', 'v7'],
-    questions: [
-      { type: 'mcq', prompt: '「かさ」의 뜻은 무엇인가요?', target: 'かさ', audio: 'かさ', options: ['우산', '아침', '이름', '물'], answer: '우산', explain: 'かさ(카사)는 우산입니다.' },
-      { type: 'listen', prompt: '들리는 글자를 고르세요.', audio: 'な', options: ['な', 'た', 'か', 'あ'], answer: 'な', explain: '들린 소리는 な행의 な입니다.' },
-      { type: 'build', prompt: '「아침」을 뜻하는 히라가나를 순서대로 고르세요.', bank: ['あ', 'さ', 'か', 'な'], answer: ['あ', 'さ'], explain: '아침은 あさ입니다.' }
-    ]
-  },
-  3: {
-    skill: 'kana',
-    typeLabel: '문자 학습',
-    minutes: 6,
-    conceptDesc: 'は·ひ·ふ·へ·ほ 뒤로 ま행·や행·ら행·わ행 및 받침 「ん」이 이어집니다.',
-    note: '주의: ふ는 입술을 살짝 모아 가볍게 내며, ら행은 혀를 한 번 가볍게 튕깁니다.',
-    cards: [
-      { ch: 'は', ro: 'ha/wa', ex: 'はな 꽃' },
-      { ch: 'ふ', ro: 'fu', ex: 'ふね 배' },
-      { ch: 'ま', ro: 'ma', ex: 'まど 창문' },
-      { ch: 'や', ro: 'ya', ex: 'やま 산' },
-      { ch: 'わ', ro: 'wa', ex: 'わたし 나' }
-    ],
-    vocabIds: ['v8', 'v23'],
-    questions: [
-      { type: 'mcq', prompt: '「やま」의 뜻은 무엇인가요?', target: 'やま', audio: 'やま', options: ['산', '바다', '창문', '학교'], answer: '산', explain: 'やま(야마)는 「산」입니다.' },
-      { type: 'listen', prompt: '들리는 단어를 고르세요.', audio: 'わたし', options: ['わたし', 'やま', 'はな', 'ふね'], answer: 'わたし', explain: 'わたし는 「나/저」입니다.' },
-      { type: 'input', prompt: '「나/저」를 히라가나로 입력하세요.', target: 'watashi', answer: ['わたし'], explain: '나/저는 わたし로 적습니다.' }
-    ]
-  },
-  4: {
-    skill: 'kana',
-    typeLabel: '문자 학습',
-    minutes: 6,
-    conceptDesc: '글자 오른쪽 위에 점 두 개(゛)가 붙으면 탁음, 동그라미(゜)가 붙으면 반탁음이 됩니다.',
-    note: '주의: 반탁음 기호(゜)는 は행 글자에만 붙습니다.',
-    cards: [
-      { ch: 'が', ro: 'ga', ex: 'がっこう 학교' },
-      { ch: 'ぎ', ro: 'gi', ex: 'ぎんこう 은행' },
-      { ch: 'だ', ro: 'da', ex: 'だいがく 대학' },
-      { ch: 'ぱ', ro: 'pa', ex: 'ぱん' }
-    ],
-    vocabIds: ['v22', 'v24'],
-    questions: [
-      { type: 'mcq', prompt: '「がっこう」의 뜻은?', target: 'がっこう', audio: 'がっこう', options: ['학교', '은행', '병원', '역'], answer: '학교', explain: 'がっこう는 「학교」입니다.' },
-      { type: 'listen', prompt: '들리는 탁음 글자를 고르세요.', audio: 'ぎ', options: ['ぎ', 'き', 'び', 'ぴ'], answer: 'ぎ', explain: 'ぎ는 き에 탁점(゛)이 붙은 글자입니다.' },
-      { type: 'mcq', prompt: '반탁음 기호(゜)가 붙는 행은 어디인가요?', options: ['は행 → ぱ행', 'か행 → が행', 'さ행 → ざ행', 'た행 → だ행'], answer: 'は행 → ぱ행', explain: '반탁음(゜)은 は행 글자에만 붙습니다.' }
-    ]
-  },
-  5: {
-    skill: 'kana',
-    typeLabel: '듣기',
-    minutes: 7,
-    conceptDesc: '작은 や·ゆ·よ가 붙는 요음, 작은 っ로 한 박자 쉬는 촉음, 모음을 길게 늘이는 장음을 익힙니다.',
-    note: '주의: 촉음(っ)은 한 박자 숨을 고른 뒤 다음 자음을 발음합니다.',
-    cards: [
-      { ch: 'しゃ', ro: 'sha', ex: 'しゃしん 사진' },
-      { ch: 'きって', ro: 'kitte', ex: '우표(촉음)' },
-      { ch: 'おかあさん', ro: 'okaasan', ex: '어머니(장음)' },
-      { ch: 'きょう', ro: 'kyou', ex: '오늘(요음+장음)' }
-    ],
-    vocabIds: ['v25', 'v26'],
-    questions: [
-      { type: 'mcq', prompt: '「しゃしん」의 뜻은 무엇인가요?', target: 'しゃしん', audio: 'しゃしん', options: ['사진', '오늘', '우표', '음식'], answer: '사진', explain: 'しゃしん(샤신)은 「사진」입니다.' },
-      { type: 'listen', prompt: '들리는 단어를 고르세요.', audio: 'きょう', options: ['きょう', 'しゃしん', 'きって', 'みず'], answer: 'きょう', explain: 'きょう(쿄-)는 「오늘」을 뜻합니다.' },
-      { type: 'mcq', prompt: '작은 「っ」가 들어간 표기의 특징은?', options: ['한 박자 쉬고 다음 자음을 발음', '앞 글자를 길게 늘여 읽음', '받침 ㄴ으로 읽음', '무음 처리함'], answer: '한 박자 쉬고 다음 자음을 발음', explain: '촉음(っ)은 한 박자 간격을 두고 다음 소리를 냅니다.' }
-    ]
-  },
-  6: {
-    skill: 'kana',
-    typeLabel: '종합 평가',
-    minutes: 8,
-    isUnitTest: true,
-    conceptDesc: '히라가나 전범위 종합 테스트입니다. 단원 테스트는 정답률 80% 이상 달성 시 통과합니다.',
-    note: '주의: 80% 미만이어도 언제든 재도전하여 통과할 수 있습니다.',
-    cards: [
-      { ch: 'あ〜ん', ro: '히라가나 전범위', ex: '종합 점검' },
-      { ch: '80%+', ro: '통과 기준', ex: 'STAGE 02 진입' }
-    ],
-    vocabIds: ['v1', 'v5', 'v8', 'v22'],
-    questions: [
-      { type: 'mcq', prompt: '「なまえ」의 뜻은?', target: 'なまえ', audio: 'なまえ', options: ['이름', '학교', '산', '사진'], answer: '이름', explain: 'なまえ는 이름입니다.' },
-      { type: 'listen', prompt: '들리는 단어를 고르세요.', audio: 'がっこう', options: ['がっこう', 'わたし', 'やま', 'しゃしん'], answer: 'がっこう', explain: 'がっこう는 학교입니다.' },
-      { type: 'build', prompt: '「사진」을 뜻하는 글자를 조합하세요.', bank: ['しゃ', 'しん', 'きょう', 'うみ'], answer: ['しゃ', 'しん'], explain: '사진은 しゃしん입니다.' },
-      { type: 'mcq', prompt: '「わたし」의 올바른 뜻은?', target: 'わたし', audio: 'わたし', options: ['나 / 저', '너', '그것', '선생님'], answer: '나 / 저', explain: 'わたし는 나 또는 저를 뜻합니다.' },
-      { type: 'input', prompt: '「물」을 뜻하는 히라가나를 입력하세요.', target: 'mizu', answer: ['みず'], explain: '물은 みず입니다.' }
-    ]
-  }
-};
-
-function getDefaultTypeLabel(stageId, isTest) {
-  if (isTest) return '종합 평가';
-  if (stageId <= 2) return '문자 학습';
-  if (stageId === 3) return '문장 만들기';
-  if (stageId === 4) return '단어 학습';
-  if (stageId <= 7) return '문법 학습';
-  return '읽기';
-}
-
-const LESSONS = [];
-let lessonIdSeq = 1;
-STAGES.forEach(stage => {
-  const titles = LESSON_TITLES_BY_STAGE[stage.id] || [];
-  titles.forEach((title, idx) => {
-    const id = lessonIdSeq++;
-    const extra = window.EXTRA_LESSONS[id];
-    const base = RICH_LESSONS[id];
-    const rich = base
-      ? { ...base,
-          cards: window.EXTRA_CARDS[id] || base.cards,
-          questions: window.EXTRA_QUESTIONS[id] ? [...base.questions, window.EXTRA_QUESTIONS[id]] : base.questions }
-      : extra;
-    const isTest = rich?.isUnitTest || idx === titles.length - 1;
-    const defaultSkill = stage.id <= 2 ? 'kana' : (stage.id <= 4 ? 'vocab' : (stage.id <= 7 ? 'grammar' : 'reading'));
-
-    LESSONS.push({
-      id,
-      code: String(id).padStart(2, '0'),
-      stageId: stage.id,
-      title,
-      isUnitTest: isTest,
-      skill: rich?.skill || defaultSkill,
-      typeLabel: rich?.typeLabel || getDefaultTypeLabel(stage.id, isTest),
-      minutes: rich?.minutes || (isTest ? 8 : 6),
-      conceptDesc: rich?.conceptDesc || `${stage.title}의 「${title}」 단원입니다. 핵심 표현과 예문을 읽고 단계별 문제로 연습해 보세요.`,
-      note: rich?.note || '주의: 문장 전체를 소리 내어 읽으며 어순과 조사·활용 형태를 함께 익히세요.',
-      cards: rich?.cards || [
-        { ch: title.slice(0, 6), ro: '핵심 개념', ex: stage.badge },
-        { ch: 'わたしは 学生です。', ro: '와타시와 가쿠세이데스', ex: '저는 학생입니다.' },
-        { ch: 'これを ください。', ro: '코레오 쿠다사이', ex: '이것 주세요.' }
-      ],
-      vocabIds: rich?.vocabIds || ['v8', 'v9', 'v15'],
-      questions: rich?.questions || [
-        {
-          type: 'mcq',
-          prompt: `[${title}] 「こんにちは」의 뜻으로 알맞은 것은?`,
-          target: 'こんにちは',
-          audio: 'こんにちは',
-          options: ['안녕하세요', '고마워요', '죄송해요', '잘 자요'],
-          answer: '안녕하세요',
-          explain: 'こんにちは는 낮에 쓰는 기본 인사 표현입니다.'
-        },
-        {
-          type: 'build',
-          prompt: `[${title}] 「저는 학생입니다.」를 올바른 순서로 배열하세요.`,
-          bank: ['わたし', 'は', 'がくせい', 'です'],
-          answer: ['わたし', 'は', 'がくせい', 'です'],
-          explain: '주제(わたし) + は + 명사(がくせい) + です 순서입니다.'
-        },
-        {
-          type: 'mcq',
-          prompt: `[${title}] 「ありがとう」의 뜻은 무엇인가요?`,
-          target: 'ありがとう',
-          audio: 'ありがとう',
-          options: ['고마워요', '안녕히 계세요', '실례합니다', '네'],
-          answer: '고마워요',
-          explain: 'ありがとう는 감사를 전하는 표현입니다.'
-        }
-      ]
-    });
-  });
-});
+const { STAGES, LESSONS } = CUR;
 
 const VOCAB_CATEGORIES = ['전체', '인사', '사람', '학교', '숫자', '음식', '장소', '일상', '형용사', '기타'];
 
@@ -312,7 +99,7 @@ const CONVO_DATA = [
 
 const ACHIEVEMENTS = [
   { id: 'a1', icon: 'sprout', title: '첫걸음', desc: '첫 레슨 완료', check: s => s.completedLessons.length >= 1 },
-  { id: 'a2', icon: 'type', title: '히라가나 완주', desc: 'STAGE 01 레슨 완료', check: s => [1,2,3,4,5,6].every(id => s.completedLessons.includes(id)) },
+  { id: 'a2', icon: 'type', title: '히라가나 완주', desc: 'STAGE 01 레슨 완료', check: s => LESSONS.filter(l => l.stageId === 1).every(l => s.completedLessons.includes(l.id)) },
   { id: 'a3', icon: 'cards', title: '어휘 수집가', desc: '단어 5개 이상 학습', check: s => Object.keys(s.vocabSrs).length >= 5 },
   { id: 'a4', icon: 'flame', title: '꾸준함의 시작', desc: '3일 연속 학습', check: s => s.streak >= 3 || s.maxStreak >= 3 },
   { id: 'a5', icon: 'bolt', title: '경험치 성장', desc: '누적 150 XP 달성', check: s => s.xp >= 150 },
@@ -393,6 +180,9 @@ function defaultState() {
     dailyCompleted: 0,
     dailyLessons: [],
     solved: [],
+    curriculum: 2,
+    items: {},
+    studySec: 0,
     dailyDate: getTodayStr()
   };
 }
@@ -401,6 +191,7 @@ let state = loadState();
 let selectedVocabCategory = '전체';
 let selectedVocabFilter = 'all';
 let previewedLessonId = null;
+let openStages = null;
 let vkScriptMode = 'hira';
 
 function migrateLegacyIfNeeded(base) {
@@ -449,9 +240,13 @@ function loadState() {
     let raw = localStorage.getItem(STORAGE_KEY);
     let parsed;
     if (!raw) {
-      parsed = migrateLegacyIfNeeded(defaultState()) || defaultState();
+      const legacy = migrateLegacyIfNeeded(defaultState());
+      parsed = legacy ? { ...defaultState(), ...migrateCurriculum({ ...legacy, curriculum: 1 }) } : defaultState();
     } else {
-      parsed = { ...defaultState(), ...JSON.parse(raw) };
+      const saved = JSON.parse(raw);
+      // 커리큘럼 변경 전 기록은 따로 보관
+      if (saved.curriculum !== 2) localStorage.setItem('nihongo_journey_backup_48', raw);
+      parsed = { ...defaultState(), ...migrateCurriculum(saved) };
     }
     parsed.skillStats = { ...defaultState().skillStats, ...(parsed.skillStats || {}) };
     parsed.favorites = Array.isArray(parsed.favorites) ? parsed.favorites : [];
@@ -669,7 +464,7 @@ function getNextLessonId() {
 
 function isLessonUnlocked(lessonId) {
   const idx = LESSONS.findIndex(l => l.id === lessonId);
-  if (idx <= 0) return true;
+  if (idx <= 0 || state.completedLessons.includes(lessonId)) return true;
   return state.completedLessons.includes(LESSONS[idx - 1].id);
 }
 
@@ -698,9 +493,9 @@ function renderLessonPreviewCard() {
       <button class="btn btn-outline btn-sm" onclick="previewLessonNode(${lesson.id})">닫기</button>
     </div>
     <h3 style="margin:0 0 4px; font-size:1.0625rem; font-weight:900;">LESSON ${lesson.code} · ${lesson.title}</h3>
-    <p style="margin:0 0 8px; font-size:0.9375rem; color:var(--text-muted);">${lesson.conceptDesc}</p>
+    <p style="margin:0 0 8px; font-size:0.9375rem; color:var(--text-muted);">${lesson.concept}</p>
     <div style="font-size:0.875rem; font-weight:800; margin-bottom:10px;">
-      예상 시간 약 ${lesson.minutes}분 · 문제 ${lesson.questions.length}문항 · ${stage.badge}
+      예상 시간 약 ${lesson.minutes}분 · 문제 ${lesson.count}문항 · ${stage.badge}
     </div>
     ${unlocked
       ? `<button class="btn ${completed ? 'btn-gold' : 'btn-primary'} btn-block" onclick="openLesson(${lesson.id})">${completed ? '레슨 복습하기 →' : '이 레슨 시작하기 →'}</button>`
@@ -724,43 +519,51 @@ function renderJourney() {
   document.getElementById('nextLessonHeroCard').innerHTML = `
     <div class="next-label">${nextStage.badge} · 진행률 ${stagePct}%</div>
     <h1 class="next-title">LESSON ${nextLesson.code} · ${nextLesson.title}</h1>
-    <p class="summary-sub">${nextLesson.typeLabel} · 약 ${nextLesson.minutes}분 · ${nextLesson.questions.length}문항</p>
+    <p class="summary-sub">${nextLesson.typeLabel} · 약 ${nextLesson.minutes}분 · ${nextLesson.count}문항</p>
     <button class="btn btn-primary btn-block next-btn" onclick="openLesson(${nextLesson.id})">${state.completedLessons.length ? '이어서 학습하기' : '학습 시작하기'}</button>
   `;
-  document.getElementById('reviewNotice').innerHTML = (state.mistakes.length || dueVocabCount)
-    ? `<button class="review-link" onclick="openReview()">${ICON.repeat}<span>${reviewHint}</span></button>`
-    : '';
+  const dueItems = learnedItems().filter(it => isDueItem(it.key)).length;
+  document.getElementById('reviewNotice').innerHTML =
+    (learnedItems().length ? `<button class="review-link" onclick="startSmartReview()">${ICON.repeat}<span>오늘의 복습 ${dueItems ? `${dueItems}개 대기` : '· 자유 복습'}</span></button>` : '') +
+    ((state.mistakes.length || dueVocabCount) ? `<button class="review-link" onclick="openReview()">${ICON.repeat}<span>${reviewHint}</span></button>` : '');
 
   renderLessonPreviewCard();
 
   const OFFSETS = [0, 46, 0, -46];
+  if (!openStages) openStages = new Set([nextStage.id]);
   document.getElementById('journeyContent').innerHTML = STAGES.map(stage => {
     const lessons = LESSONS.filter(l => l.stageId === stage.id);
     const doneCount = lessons.filter(l => state.completedLessons.includes(l.id)).length;
     return `
-      <div class="stage-header">
-        <div class="stage-row"><span class="stage-badge">${stage.badge}</span><span class="stage-count">${doneCount}/${lessons.length}</span></div>
+      <button class="stage-header" aria-expanded="${openStages.has(stage.id)}" onclick="toggleStage(${stage.id})">
+        <div class="stage-row"><span class="stage-badge">${stage.badge}</span><span class="stage-count">${doneCount}/${lessons.length} ${openStages.has(stage.id) ? '▲' : '▼'}</span></div>
         <div class="stage-title">${stage.title}</div>
         <div class="stage-goal">${stage.goal}</div>
         <div class="progress-bar"><div class="progress-fill blue" style="width:${(doneCount / lessons.length) * 100}%;"></div></div>
-      </div>
+      </button>
       <div class="lesson-path">
-        ${lessons.map((l, idx) => {
+        ${(openStages.has(stage.id) ? lessons : []).map((l, idx) => {
           const unlocked = isLessonUnlocked(l.id);
           const completed = state.completedLessons.includes(l.id);
           const isCurrent = unlocked && !completed && l.id === nextId;
           const cls = completed ? 'completed' : (isCurrent ? 'current' : (unlocked ? 'available' : 'locked'));
           const icon = completed ? ICON.check : (!unlocked ? ICON.lock : (l.isUnitTest ? ICON.cap : getTypeIconSvg(l.typeLabel)));
-          const stateText = completed ? '완료' : (isCurrent ? '현재 학습' : (unlocked ? '학습 가능' : '잠김'));
+          const due = completed && l.items.some(it => isDueItem(it.key));
+          const stateText = due ? '복습 필요' : completed ? '완료' : (isCurrent ? '현재 학습' : (unlocked ? '학습 가능' : '잠김'));
           return `
             <button class="path-node ${cls}" id="lesson-node-${l.id}" style="--x:${OFFSETS[idx % 4]}px" onclick="previewLessonNode(${l.id})" aria-label="레슨 ${l.code} ${l.title}, ${stateText}">
               <span class="node-circle">${icon}</span>
-              <span class="node-label">${l.code} · ${l.title}</span>
+              <span class="node-label">${l.code} · ${l.title}</span>${due ? '<span class="status-tag test">복습 필요</span>' : ''}
             </button>`;
         }).join('')}
       </div>
     `;
   }).join('');
+}
+
+function toggleStage(id) {
+  openStages.has(id) ? openStages.delete(id) : openStages.add(id);
+  renderJourney();
 }
 
 function openReview() {
@@ -932,8 +735,7 @@ function startWeakVocabDrill() {
     checked: false,
     correctCount: 0,
     comboCount: 0,
-    newVocabCount: 0,
-    reviewedVocabCount: pool.length
+    reviewCount: pool.length, newCount: 0, startedAt: Date.now(), wrongKeys: new Set()
   };
   document.getElementById('lessonModal').classList.add('open');
   if (window.MascotController) {
@@ -1045,13 +847,31 @@ function calcSkillPct(key) {
   return Math.round((s.right / s.total) * 100);
 }
 
+function learnedCount(test) {
+  return Object.keys(state.items).filter(k => CUR.ITEMS[k] && test(CUR.ITEMS[k])).length;
+}
+
+function renderMastery() {
+  const all = Object.keys(CUR.ITEMS);
+  const count = {};
+  all.forEach(k => { const st = itemStatus(k); count[st] = (count[st] || 0) + 1; });
+  const weak = Object.entries(state.items).filter(([k, r]) => CUR.ITEMS[k] && r.wrong).sort((a, b) => b[1].wrong - a[1].wrong).slice(0, 8);
+  document.getElementById('masteryBox').innerHTML =
+    ['신규', '학습 중', '복습 필요', '익숙함', '숙달'].map(st => `<div class="meta-row"><span>${st}</span><span>${count[st] || 0}</span></div>`).join('') +
+    (weak.length ? `<strong>자주 틀리는 항목</strong><div class="link-pills">${weak.map(([k, r]) => `<span class="link-pill jp">${CUR.ITEMS[k].jp} · ${r.wrong}회</span>`).join('')}</div>` : '');
+}
+
 function renderStats() {
   const lv = getLevelInfo(state.xp);
   const acc = state.totalAnswered === 0 ? 0 : Math.round((state.totalCorrect / state.totalAnswered) * 100);
   document.getElementById('statsGrid').innerHTML = `
     <div class="stat-box"><div class="stat-box-val">${state.completedLessons.length}/${LESSONS.length}</div><div class="stat-box-lbl">완료 레슨</div></div>
     <div class="stat-box"><div class="stat-box-val">${acc}%</div><div class="stat-box-lbl">정답률</div></div>
-    <div class="stat-box"><div class="stat-box-val">${Object.keys(state.vocabSrs).length}/${VOCAB_DATA.length}</div><div class="stat-box-lbl">복습 추적 단어</div></div>
+    <div class="stat-box"><div class="stat-box-val">${Math.round(state.studySec / 60)}분</div><div class="stat-box-lbl">누적 학습 시간</div></div>
+    <div class="stat-box"><div class="stat-box-val">${learnedCount(i => i.kind === 'char')}</div><div class="stat-box-lbl">학습한 문자</div></div>
+    <div class="stat-box"><div class="stat-box-val">${learnedCount(i => i.kind === 'word') + Object.keys(state.vocabSrs).length}</div><div class="stat-box-lbl">학습한 단어</div></div>
+    <div class="stat-box"><div class="stat-box-val">${learnedCount(i => i.grammar)}</div><div class="stat-box-lbl">학습한 문법 문장</div></div>
+    <div class="stat-box"><div class="stat-box-val">${learnedCount(i => isDueItem(i.key))}</div><div class="stat-box-lbl">복습 예정 항목</div></div>
     <div class="stat-box"><div class="stat-box-val">${state.mistakes.length}개</div><div class="stat-box-lbl">오답 노트</div></div>
   `;
 
@@ -1072,6 +892,7 @@ function renderStats() {
     `;
   }).join('');
 
+  renderMastery();
   document.getElementById('statLvLabel').textContent = `현재 Lv. ${lv.lv}`;
   document.getElementById('statXpLabel').textContent = `${lv.current} / ${lv.needed} XP`;
   document.getElementById('statNextXpText').textContent = `다음 레벨까지 ${lv.remainingToNext} XP 남음`;
@@ -1083,34 +904,34 @@ function renderStats() {
 // =========================================================================
 let session = null;
 
-function openLesson(lessonId) {
-  if (!isLessonUnlocked(lessonId)) {
-    showToast('이전 레슨을 먼저 완료해 주세요.');
-    return;
-  }
+function startSession(mode, lesson, questions, step = 0) {
   previewedLessonId = null;
   renderLessonPreviewCard();
-  const lesson = LESSONS.find(l => l.id === lessonId);
-  const newVocabCount = (lesson.vocabIds || []).filter(vid => !state.vocabSrs[vid]).length;
   session = {
-    mode: 'lesson',
-    lesson,
-    step: -1,
-    questions: [...lesson.questions],
-    selected: null,
-    builtWords: [],
-    checked: false,
-    correctCount: 0,
-    comboCount: 0,
-    newVocabCount,
-    reviewedVocabCount: (lesson.vocabIds || []).length
+    mode, lesson, step, questions,
+    selected: null, builtWords: [], checked: false, correctCount: 0, comboCount: 0,
+    startedAt: Date.now(), wrongKeys: new Set(),
+    newCount: (lesson.items || []).filter(it => !state.items[it.key]).length,
+    reviewCount: 0
   };
+  const own = new Set((lesson.items || []).map(it => it.key));
+  session.reviewCount = new Set(questions.flatMap(q => q.keys || [q.key]).filter(k => k && !own.has(k))).size;
   document.getElementById('lessonModal').classList.add('open');
+  document.getElementById('lessonModal').scrollTop = 0;
   if (window.MascotController) {
     window.MascotController.refreshSlots();
     window.MascotController.onLessonStart();
   }
   renderStep();
+}
+
+function openLesson(lessonId) {
+  if (!isLessonUnlocked(lessonId)) {
+    showToast('이전 레슨을 먼저 완료해 주세요.');
+    return;
+  }
+  const lesson = LESSONS.find(l => l.id === lessonId);
+  startSession('lesson', lesson, buildLesson(lesson), -1);
 }
 
 function startMistakeReview() {
@@ -1129,8 +950,7 @@ function startMistakeReview() {
     checked: false,
     correctCount: 0,
     comboCount: 0,
-    newVocabCount: 0,
-    reviewedVocabCount: prioritized.length
+    reviewCount: prioritized.length, newCount: 0, startedAt: Date.now(), wrongKeys: new Set()
   };
   document.getElementById('lessonModal').classList.add('open');
   if (window.MascotController) {
@@ -1242,37 +1062,31 @@ function renderStep() {
 
   if (session.step === -1) {
     const l = session.lesson;
-    const linkedVocab = VOCAB_DATA.filter(v => (l.vocabIds || []).includes(v.id));
+    const cells = l.items.filter(i => i.kind !== 'sent');
+    const sents = l.items.filter(i => i.kind === 'sent');
     body.innerHTML = `
       <span class="q-type-badge">LESSON ${l.code} · ${l.typeLabel}</span>
       <h2 style="margin:6px 0 6px; font-size:1.35rem; font-weight:900;">${l.title}</h2>
-      <p style="margin:0 0 12px; color:var(--text-muted); font-size:0.96875rem;">${l.conceptDesc}</p>
+      <p style="margin:0 0 12px; color:var(--text-muted); font-size:0.96875rem;">${l.concept}</p>
       <div class="concept-grid">
-        ${l.cards.map(c => `
-          <div class="kana-cell" onclick="speakJP('${c.ch}')">
-            <div class="kana-char jp">${c.ch}</div>
-            <div class="kana-romaji">${c.ro}</div>
-            <div class="kana-mean">${c.ex}</div>
+        ${cells.map(c => `
+          <div class="kana-cell" onclick="speakJP('${c.read}')">
+            <div class="kana-char jp">${c.jp}</div>
+            ${c.read !== c.jp ? `<div class="kana-romaji">${c.read}</div>` : ''}
+            <div class="${c.kind === 'char' ? 'kana-romaji' : 'kana-mean'}">${c.ko}</div>
           </div>
         `).join('')}
       </div>
-      ${linkedVocab.length ? `
-        <div style="margin-top:12px;">
-          <div style="font-size:0.875rem; font-weight:900; margin-bottom:6px;">연계 어휘</div>
-          ${linkedVocab.map(v => `
-            <div class="example-box" style="margin-bottom:6px;">
-              <div style="min-width:0;">
-                <span class="jp" style="font-size:1.125rem; font-weight:900;">${v.jp}</span>
-                <span style="font-size:0.875rem; color:var(--text-muted); margin-left:6px;">${v.mean}</span>
-              </div>
-              <button class="audio-btn" onclick="speakJP('${v.speak}')" aria-label="단어 발음">${ICON.sound}</button>
-            </div>
-          `).join('')}
+      ${sents.map(v => `
+        <div class="example-box" style="margin-bottom:8px;">
+          <div style="min-width:0;">
+            <div class="jp" style="font-size:1.2rem; font-weight:800;">${v.jp}</div>
+            <div style="font-size:0.875rem; color:var(--text-muted);">${v.ko}</div>
+          </div>
+          <button class="audio-btn" onclick="speakJP('${v.jp.replace(/ /g, '')}')" aria-label="문장 듣기">${ICON.sound}</button>
         </div>
-      ` : ''}
-      <div class="card" style="background:var(--bg); margin-top:12px; font-size:0.9375rem; font-weight:700;">
-        ${l.note}
-      </div>
+      `).join('')}
+      ${l.items.length ? '' : '<div class="card" style="background:var(--bg);">개념 설명 없이 바로 문제로 점검합니다.</div>'}
     `;
     footerInner.innerHTML = `<button class="btn btn-primary btn-block" onclick="nextStep()">연습 문제 시작</button>`;
     return;
@@ -1282,6 +1096,10 @@ function renderStep() {
     const scorePct = total === 0 ? 100 : Math.round((session.correctCount / total) * 100);
     const passLine = session.lesson.isUnitTest ? 80 : 70;
     const passed = session.mode !== 'lesson' || scorePct >= passLine;
+    if (session.startedAt) {
+      state.studySec += Math.min(1800, Math.round((Date.now() - session.startedAt) / 1000));
+      session.startedAt = null;
+    }
     const prevLv = getLevelInfo(state.xp).lv;
     let xpGain = 0;
     let streakIncreased = false;
@@ -1297,7 +1115,6 @@ function renderStep() {
 
       if (session.mode === 'lesson') {
         if (firstClear) state.completedLessons.push(session.lesson.id);
-        (session.lesson.vocabIds || []).forEach(advanceSrs);
         if (!state.dailyLessons.includes(session.lesson.id)) {
           state.dailyLessons.push(session.lesson.id);
           state.dailyCompleted += 1;
@@ -1323,7 +1140,7 @@ function renderStep() {
     body.innerHTML = `
       <div style="text-align:center; padding:16px 8px;">
         <div id="mascotSlotResult" class="mascot-slot" style="justify-content:center; margin-bottom:10px;"></div>
-        <h2 style="margin:0 0 6px; font-size:1.4rem; font-weight:900;">${passed ? (leveledUp ? '레벨 상승 & 레슨 완료!' : '레슨 완료!') : `통과 기준 ${passLine}% 미달`}</h2>
+        <h2 style="margin:0 0 6px; font-size:1.4rem; font-weight:900;">${passed ? (session.mode !== 'lesson' ? '복습 완료!' : leveledUp ? '레벨 상승 & 레슨 완료!' : '레슨 완료!') : `통과 기준 ${passLine}% 미달`}</h2>
         <p style="color:var(--text-muted); margin:0 0 14px; font-size:0.9375rem;">
           ${passed ? '다음 레슨으로 자연스럽게 이어가 보세요.' : `정답률 ${passLine}% 이상이면 다음 레슨이 열립니다. 다시 도전해 보세요.`}
         </p>
@@ -1335,11 +1152,12 @@ function renderStep() {
             <div class="stat-box-lbl">정답률 · 맞힌 문제 수</div>
           </div>
           <div class="stat-box" style="padding:11px;">
-            <div class="stat-box-val" style="font-size:1.15rem; color:var(--secondary-dark);">+${session.newVocabCount || 0} / ${session.reviewedVocabCount || 0}</div>
-            <div class="stat-box-lbl">새 단어 / 복습 단어</div>
+            <div class="stat-box-val" style="font-size:1.15rem; color:var(--secondary-dark);">+${session.newCount || 0} / ${session.reviewCount || 0}</div>
+            <div class="stat-box-lbl">새 항목 / 복습 항목</div>
           </div>
         </div>
 
+        ${session.wrongKeys.size ? `<div class="card" style="text-align:left;"><strong>더 연습할 항목</strong><div class="link-pills">${[...session.wrongKeys].map(k => `<span class="link-pill jp">${CUR.ITEMS[k].jp} · ${CUR.ITEMS[k].ko}</span>`).join('')}</div></div>` : ''}
         <div class="card" style="text-align:left; background:var(--bg); margin-bottom:0;">
           <div style="font-size:0.8125rem; font-weight:900; color:var(--primary-dark);">다음 학습 안내</div>
           <div style="font-size:1rem; font-weight:900; margin-top:2px;">LESSON ${upcomingLesson.code} · ${upcomingLesson.title}</div>
@@ -1356,7 +1174,9 @@ function renderStep() {
       }
     }
 
-    footerInner.innerHTML = passed
+    footerInner.innerHTML = session.mode !== 'lesson'
+      ? `<button class="btn btn-primary btn-block" onclick="closeLesson()">마치기</button>`
+      : passed
       ? `<button class="btn btn-primary btn-block" onclick="openNextLessonFromResult()">다음 레슨 바로 시작하기 →</button>`
       : `<button class="btn btn-secondary btn-block" onclick="openLesson(${session.lesson.id})">다시 도전하기</button>`;
     document.getElementById('lessonProgressFill').style.width = '100%';
@@ -1374,7 +1194,7 @@ function renderStep() {
 
   let html = `
     <div class="q-top-bar">
-      <span class="q-type-badge">문제 ${session.step + 1} / ${total} · ${q.type.toUpperCase()}</span>
+      <span class="q-type-badge">문제 ${session.step + 1} / ${total} · ${q.label || '연습'}</span>
       <div id="mascotSlotQuiz" class="mascot-slot"></div>
     </div>
     <h2 class="q-prompt">${q.prompt}</h2>
@@ -1386,7 +1206,12 @@ function renderStep() {
     html += `<div class="q-target jp">${q.target} ${q.audio ? `<button class="audio-btn" style="vertical-align:middle;" onclick="speakJP('${q.audio}')" aria-label="음성 재생">${ICON.sound}</button>` : ''}</div>`;
   }
 
-  if (q.type === 'mcq' || q.type === 'listen') {
+  if (q.type === 'match') {
+    session.matched = {};
+    session.matchLeft = null;
+    session.matchRight = shuffle(q.pairs.map(p => p[1]));
+    html += '<div id="matchBox"></div>';
+  } else if (q.type === 'mcq' || q.type === 'listen') {
     html += `<div class="options-grid">${shuffle(q.options).map(o => `<button class="opt-btn jp" onclick="pickOpt(this, '${o.replace(/'/g, "\\'")}')">${o}</button>`).join('')}</div>`;
   } else if (q.type === 'build') {
     html += `<div class="build-zone" id="buildZone"></div><div class="word-bank">${shuffleBank(q).map((w, i) => `<button class="word-chip jp" id="wb-${i}" onclick="pickWord('${w}', ${i})">${w}</button>`).join('')}</div>`;
@@ -1398,6 +1223,8 @@ function renderStep() {
   }
 
   body.innerHTML = html;
+  document.getElementById('lessonModal').scrollTop = 0;
+  if (q.type === 'match') renderMatch();
   if (q.type === 'input') {
     renderVirtualKeyboard();
   }
@@ -1405,6 +1232,32 @@ function renderStep() {
     window.MascotController.refreshSlots();
   }
   footerInner.innerHTML = `<button class="btn btn-primary btn-block" onclick="submitAnswer()">정답 확인</button>`;
+}
+
+function renderMatch() {
+  const q = session.questions[session.step];
+  const used = Object.values(session.matched);
+  const nums = Object.keys(session.matched);
+  const cell = (side, i, text, n, active) =>
+    `<button class="opt-btn jp ${active || n >= 0 ? 'selected' : ''}" onclick="pickMatch('${side}', ${i})">${text}${n >= 0 ? ` <span class="match-no">${n + 1}</span>` : ''}</button>`;
+  document.getElementById('matchBox').innerHTML = `<div class="match-grid">${q.pairs.map((p, i) =>
+    cell('l', i, p[0], nums.indexOf(String(i)), session.matchLeft === i) +
+    cell('r', i, session.matchRight[i], used.indexOf(session.matchRight[i]) >= 0 ? nums.findIndex(k => session.matched[k] === session.matchRight[i]) : -1, false)
+  ).join('')}</div>`;
+}
+
+function pickMatch(side, i) {
+  if (session.checked) return;
+  if (side === 'l') {
+    delete session.matched[i];
+    session.matchLeft = i;
+  } else if (session.matchLeft !== null) {
+    const value = session.matchRight[i];
+    Object.keys(session.matched).forEach(k => { if (session.matched[k] === value) delete session.matched[k]; });
+    session.matched[session.matchLeft] = value;
+    session.matchLeft = null;
+  }
+  renderMatch();
 }
 
 function shuffleBank(q) {
@@ -1442,7 +1295,10 @@ function submitAnswer() {
   const q = session.questions[session.step];
   let ok = false;
 
-  if (q.type === 'build') {
+  if (q.type === 'match') {
+    if (Object.keys(session.matched).length < q.pairs.length) { showToast('모두 연결해 주세요.'); return; }
+    ok = q.pairs.every((p, i) => session.matched[i] === p[1]);
+  } else if (q.type === 'build') {
     if (!session.builtWords.length) { showToast('단어 카드를 선택해 주세요.'); return; }
     ok = normalizeJpAnswer(session.builtWords.map(x => x.word).join('')) === normalizeJpAnswer(q.answer.join(''));
   } else if (q.type === 'input') {
@@ -1458,7 +1314,16 @@ function submitAnswer() {
   session.checked = true;
   state.totalAnswered += 1;
 
-  const sk = (session.mode === 'review' && q.skill) || session.lesson.skill || 'vocab';
+  const stageOfItem = CUR.ITEMS[q.key] && CUR.LESSONS.find(l => l.id === CUR.ITEMS[q.key].lesson);
+  const sk = (session.mode === 'review' && q.skill) || session.lesson.skill || (stageOfItem && stageOfItem.skill) || 'vocab';
+
+  // 항목별 복습 일정 갱신
+  const results = q.type === 'match' ? q.keys.map((k, i) => [k, session.matched[i] === q.pairs[i][1]]) : [[q.key, ok]];
+  results.forEach(([k, right]) => {
+    if (!CUR.ITEMS[k]) return;
+    if (updateItem(k, right, q.label)) session.srsAdvanced = true;
+    if (!right) session.wrongKeys.add(k);
+  });
   if (!state.skillStats[sk]) state.skillStats[sk] = { right: 0, total: 0 };
   state.skillStats[sk].total += 1;
 
@@ -1497,7 +1362,10 @@ function submitAnswer() {
     }
 
     if (session.mode === 'review') {
-      state.mistakes = state.mistakes.filter(m => questionKey(m) !== questionKey(q));
+      // 두 번 맞혀야 오답 노트에서 삭제
+      const m = state.mistakes.find(x => questionKey(x) === questionKey(q));
+      if (m) m.clears = (m.clears || 0) + 1;
+      state.mistakes = state.mistakes.filter(x => (x.clears || 0) < 2);
     }
     if (window.MascotController) {
       window.MascotController.onAnswerCorrect(session.comboCount);
@@ -1532,6 +1400,7 @@ function submitAnswer() {
     const existing = state.mistakes.find(m => questionKey(m) === questionKey(q));
     if (existing) {
       existing.wrongCount = (existing.wrongCount || 1) + 1;
+      existing.clears = 0;
     } else {
       state.mistakes.push({ ...q, skill: sk, wrongCount: 1 });
     }
@@ -1574,7 +1443,8 @@ function importData(e) {
   const reader = new FileReader();
   reader.onload = ev => {
     try {
-      state = { ...defaultState(), ...JSON.parse(ev.target.result) };
+      state = { ...defaultState(), ...migrateCurriculum(JSON.parse(ev.target.result)) };
+      openStages = null;
       saveState();
       renderJourney();
       renderStats();
@@ -1589,6 +1459,7 @@ function importData(e) {
 function resetAllData() {
   if (!confirm('모든 학습 기록과 오답 노트를 초기화할까요?')) return;
   state = defaultState();
+  openStages = null;
   saveState();
   renderJourney();
   renderStats();
