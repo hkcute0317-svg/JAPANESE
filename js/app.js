@@ -311,12 +311,12 @@ const CONVO_DATA = [
 ];
 
 const ACHIEVEMENTS = [
-  { id: 'a1', icon: '🌱', title: '첫걸음', desc: '첫 레슨 완료', check: s => s.completedLessons.length >= 1 },
-  { id: 'a2', icon: '🔤', title: '히라가나 완주', desc: 'STAGE 01 레슨 완료', check: s => [1,2,3,4,5,6].every(id => s.completedLessons.includes(id)) },
-  { id: 'a3', icon: '📘', title: '어휘 수집가', desc: '단어 5개 이상 학습', check: s => Object.keys(s.vocabSrs).length >= 5 },
-  { id: 'a4', icon: '🔥', title: '꾸준함의 시작', desc: '3일 연속 학습', check: s => s.streak >= 3 || s.maxStreak >= 3 },
-  { id: 'a5', icon: '⚡', title: '경험치 성장', desc: '누적 150 XP 달성', check: s => s.xp >= 150 },
-  { id: 'a6', icon: '🎓', title: '여정 개척자', desc: '레슨 10개 이상 완료', check: s => s.completedLessons.length >= 10 }
+  { id: 'a1', icon: 'sprout', title: '첫걸음', desc: '첫 레슨 완료', check: s => s.completedLessons.length >= 1 },
+  { id: 'a2', icon: 'type', title: '히라가나 완주', desc: 'STAGE 01 레슨 완료', check: s => [1,2,3,4,5,6].every(id => s.completedLessons.includes(id)) },
+  { id: 'a3', icon: 'cards', title: '어휘 수집가', desc: '단어 5개 이상 학습', check: s => Object.keys(s.vocabSrs).length >= 5 },
+  { id: 'a4', icon: 'flame', title: '꾸준함의 시작', desc: '3일 연속 학습', check: s => s.streak >= 3 || s.maxStreak >= 3 },
+  { id: 'a5', icon: 'bolt', title: '경험치 성장', desc: '누적 150 XP 달성', check: s => s.xp >= 150 },
+  { id: 'a6', icon: 'cap', title: '여정 개척자', desc: '레슨 10개 이상 완료', check: s => s.completedLessons.length >= 10 }
 ];
 
 // =========================================================================
@@ -547,6 +547,26 @@ function speakJP(text) {
   window.speechSynthesis.speak(utter);
 }
 
+const ICON = {
+  home: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>',
+  cards: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+  book: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>',
+  user: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  flame: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 1 3 2 3 1-2 1-5 1-8z"/></svg>',
+  bolt: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+  sound: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+  star: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg>',
+  check: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
+  lock: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  play: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>',
+  repeat: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>',
+  chat: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  sprout: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 13C12 8 9 6 4 6c0 5 3 7 8 7zM12 11c0-5 3-7 8-7 0 5-3 7-8 7z"/></svg>',
+  type: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h16v3M12 4v16M8 20h8"/></svg>',
+  cap: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 3 9 3 12 0v-5M22 9v6"/></svg>',
+  close: '<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+};
+
 function getTypeIconSvg(typeLabel) {
   if (typeLabel.includes('문자')) {
     return `<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h16v3"/><path d="M12 4v16"/><path d="M8 20h8"/></svg>`;
@@ -589,8 +609,8 @@ function updateHeader(highlightCls = '') {
   const xpEl = document.getElementById('topXP');
   const lvEl = document.getElementById('topLv');
 
-  streakEl.textContent = `🔥 ${state.streak}일`;
-  xpEl.textContent = `⚡ ${state.xp} XP`;
+  streakEl.innerHTML = `${ICON.flame} ${state.streak}일`;
+  xpEl.innerHTML = `${ICON.bolt} ${state.xp} XP`;
   lvEl.textContent = `Lv. ${lv.lv}`;
 
   if (highlightCls === 'streak') pulsePill(streakEl);
@@ -614,6 +634,8 @@ function updateHeader(highlightCls = '') {
 function switchView(name, btn) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById(`view-${name}`).classList.add('active');
+  previewedLessonId = null;
+  renderLessonPreviewCard();
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
 
@@ -682,7 +704,7 @@ function renderLessonPreviewCard() {
     </div>
     ${unlocked
       ? `<button class="btn ${completed ? 'btn-gold' : 'btn-primary'} btn-block" onclick="openLesson(${lesson.id})">${completed ? '레슨 복습하기 →' : '이 레슨 시작하기 →'}</button>`
-      : `<div style="font-size:0.875rem; font-weight:800; color:var(--text-muted);">이전 레슨을 완료하면 이 레슨을 시작할 수 있습니다.</div>`
+      : `<div style="font-size:0.875rem; font-weight:800; color:var(--text-muted);">이전 레슨을 완료하면 이 레슨을 시작할 수 있습니다. (${stage.unlockCond})</div>`
     }
   `;
 }
@@ -700,85 +722,50 @@ function renderJourney() {
     : (dueVocabCount > 0 ? `복습 예정 단어 ${dueVocabCount}개` : '현재 복습 대기 항목 없음');
 
   document.getElementById('nextLessonHeroCard').innerHTML = `
-    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
-      <div style="min-width:0; flex:1;">
-        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
-          <span class="status-tag active nowrap-unit">현재 단계 · ${nextStage.badge}</span>
-          <span class="status-tag test nowrap-unit">${getTypeIconSvg(nextLesson.typeLabel)}<span>${nextLesson.typeLabel}</span></span>
-          <span style="font-size:0.8125rem; color:var(--text-muted); font-weight:700;">스테이지 진행률 ${stagePct}% · ${reviewHint}</span>
-        </div>
-        <h2 style="margin:0; font-size:1.125rem; font-weight:900;">LESSON ${nextLesson.code} · ${nextLesson.title}</h2>
-        <p style="margin:3px 0 0; font-size:0.875rem; color:var(--text-muted);">약 ${nextLesson.minutes}분 · ${nextLesson.questions.length}문항 · ${nextStage.goal}</p>
-      </div>
-      <button class="btn btn-primary" onclick="openLesson(${nextLesson.id})">학습 시작하기 →</button>
-    </div>
+    <div class="next-label">${nextStage.badge} · 진행률 ${stagePct}%</div>
+    <h1 class="next-title">LESSON ${nextLesson.code} · ${nextLesson.title}</h1>
+    <p class="summary-sub">${nextLesson.typeLabel} · 약 ${nextLesson.minutes}분 · ${nextLesson.questions.length}문항</p>
+    <button class="btn btn-primary btn-block next-btn" onclick="openLesson(${nextLesson.id})">${state.completedLessons.length ? '이어서 학습하기' : '학습 시작하기'}</button>
   `;
+  document.getElementById('reviewNotice').innerHTML = (state.mistakes.length || dueVocabCount)
+    ? `<button class="review-link" onclick="openReview()">${ICON.repeat}<span>${reviewHint}</span></button>`
+    : '';
 
   renderLessonPreviewCard();
 
+  const OFFSETS = [0, 46, 0, -46];
   document.getElementById('journeyContent').innerHTML = STAGES.map(stage => {
     const lessons = LESSONS.filter(l => l.stageId === stage.id);
     const doneCount = lessons.filter(l => state.completedLessons.includes(l.id)).length;
-    const pct = Math.round((doneCount / lessons.length) * 100);
-    const hasActiveLesson = lessons.some(l => isLessonUnlocked(l.id) && !state.completedLessons.includes(l.id));
-    const isAllDone = doneCount === lessons.length;
-
-    const stageAnchorHtml = hasActiveLesson
-      ? `<div class="stage-anchor-row"><span class="status-tag active nowrap-unit">현재 진행 중</span><span style="font-size:0.875rem; font-weight:700;">이 스테이지에서 다음 레슨을 이어갈 수 있어요.</span></div>`
-      : (isAllDone ? `<div class="stage-anchor-row" style="background:var(--warning-soft); border-color:#F3DC94;"><span class="status-tag done nowrap-unit">✓ 체크포인트 완료</span><span style="font-size:0.875rem; font-weight:700;">스테이지 체크포인트와 레슨을 모두 완료했습니다.</span></div>` : '');
-
     return `
       <div class="stage-header">
-        <div style="min-width:0; flex:1;">
-          <div class="stage-badge">${stage.badge}</div>
-          <div class="stage-title">${stage.title}</div>
-          <div class="stage-goal">학습 목표: ${stage.goal}</div>
-          <div class="stage-gate">체크포인트: 마지막 레슨(80%+) · 해금 조건: ${stage.unlockCond}</div>
-        </div>
-        <span class="status-tag active nowrap-unit">${doneCount}/${lessons.length} 완료 (${pct}%)</span>
+        <div class="stage-row"><span class="stage-badge">${stage.badge}</span><span class="stage-count">${doneCount}/${lessons.length}</span></div>
+        <div class="stage-title">${stage.title}</div>
+        <div class="stage-goal">${stage.goal}</div>
+        <div class="progress-bar"><div class="progress-fill blue" style="width:${(doneCount / lessons.length) * 100}%;"></div></div>
       </div>
-      ${stageAnchorHtml}
-      <div class="lesson-grid">
+      <div class="lesson-path">
         ${lessons.map((l, idx) => {
           const unlocked = isLessonUnlocked(l.id);
           const completed = state.completedLessons.includes(l.id);
           const isCurrent = unlocked && !completed && l.id === nextId;
-          const isNextPossible = unlocked && !completed && l.id > nextId;
-          const cls = completed ? 'completed' : (isCurrent ? 'available current-focus' : (unlocked ? 'available' : 'locked'));
-          const zigzagAlign = idx % 2 === 0 ? 'flex-start' : 'flex-end';
-
-          const stateIcon = completed ? '✓' : (isCurrent ? '▶' : (unlocked ? '○' : '🔒'));
-          const stateText = completed ? '완료됨' : (isCurrent ? '현재 진행할 레슨' : (isNextPossible ? '다음 학습 가능 레슨' : '잠긴 레슨'));
-          const tagCls = completed ? 'done' : (isCurrent || unlocked ? 'active' : 'locked-tag');
-          const btnCls = completed ? 'btn-gold' : (isCurrent ? 'btn-primary' : (unlocked ? 'btn-secondary' : 'btn-outline'));
-          const btnTxt = !unlocked ? '잠김 (안내 보기)' : (completed ? '다시 학습' : '학습 시작');
-
+          const cls = completed ? 'completed' : (isCurrent ? 'current' : (unlocked ? 'available' : 'locked'));
+          const icon = completed ? ICON.check : (!unlocked ? ICON.lock : (l.isUnitTest ? ICON.cap : getTypeIconSvg(l.typeLabel)));
+          const stateText = completed ? '완료' : (isCurrent ? '현재 학습' : (unlocked ? '학습 가능' : '잠김'));
           return `
-            <div style="display:flex; justify-content:${zigzagAlign}; width:100%;">
-              <div class="lesson-card ${cls}" id="lesson-node-${l.id}" style="width:min(100%, 430px);" onclick="previewLessonNode(${l.id})">
-                <div>
-                  <div class="lesson-top">
-                    <span class="lesson-num">${stateIcon} LESSON ${l.code} · <span class="nowrap-unit">${getTypeIconSvg(l.typeLabel)}<span>${l.typeLabel}</span></span></span>
-                    <span class="status-tag ${tagCls} nowrap-unit">${l.isUnitTest ? '체크포인트 · ' : ''}${stateText}</span>
-                  </div>
-                  <div class="lesson-name" style="${isCurrent ? 'font-size:1.1rem;' : ''}">${l.title}</div>
-                  <div class="lesson-meta">약 ${l.minutes}분 · ${l.questions.length}문항 · 탭하여 상세 안내</div>
-                </div>
-                <button class="btn ${btnCls} btn-sm btn-block" onclick="event.stopPropagation(); ${unlocked ? `openLesson(${l.id})` : `previewLessonNode(${l.id})`}">${btnTxt}</button>
-              </div>
-            </div>
-          `;
+            <button class="path-node ${cls}" id="lesson-node-${l.id}" style="--x:${OFFSETS[idx % 4]}px" onclick="previewLessonNode(${l.id})" aria-label="레슨 ${l.code} ${l.title}, ${stateText}">
+              <span class="node-circle">${icon}</span>
+              <span class="node-label">${l.code} · ${l.title}</span>
+            </button>`;
         }).join('')}
       </div>
     `;
   }).join('');
+}
 
-  const currentNode = document.getElementById(`lesson-node-${nextId}`);
-  if (currentNode && state.completedLessons.length > 0) {
-    requestAnimationFrame(() => {
-      currentNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-  }
+function openReview() {
+  switchView('vocab', document.querySelectorAll('.nav-btn')[1]);
+  if (state.mistakes.length) switchVocabTab('mistakes', document.querySelectorAll('#view-vocab .tab-btn')[1]);
 }
 
 function switchVocabTab(tab, btn) {
@@ -873,12 +860,12 @@ function renderVocab() {
                 <div class="jp" style="font-size:1.0625rem; font-weight:800;">${v.ex}</div>
                 <div style="font-size:0.875rem; color:var(--text-muted); margin-top:2px;">${v.exMean}</div>
               </div>
-              <button class="audio-btn" onclick="speakJP('${v.ex}')" aria-label="예문 듣기">🔊</button>
+              <button class="audio-btn" onclick="speakJP('${v.ex}')" aria-label="예문 듣기">${ICON.sound}</button>
             </div>
           </div>
           <div class="vocab-actions">
-            <button class="audio-btn" onclick="speakJP('${v.speak}')" aria-label="발음 듣기">🔊</button>
-            <button class="btn ${isFav ? 'btn-secondary' : 'btn-outline'} btn-sm" onclick="toggleFavoriteVocab('${v.id}')">${isFav ? '★' : '☆'}</button>
+            <button class="audio-btn" onclick="speakJP('${v.speak}')" aria-label="발음 듣기">${ICON.sound}</button>
+            <button class="btn ${isFav ? 'btn-secondary' : 'btn-outline'} btn-sm" aria-label="즐겨찾기" aria-pressed="${isFav}" onclick="toggleFavoriteVocab('${v.id}')">${ICON.star}</button>
             <button class="btn ${srs ? 'btn-gold' : 'btn-outline'} btn-sm" onclick="reviewVocabItem('${v.id}')">
               ${srs ? '✓ 완료' : '복습 체크'}
             </button>
@@ -986,8 +973,8 @@ function renderGrammar() {
     <div class="card">
       <span class="grammar-tag">${g.tag}</span>
       <h3 style="margin:0 0 8px; font-size:1.125rem; font-weight:900;">${g.title}</h3>
-      <div style="font-size:0.9375rem; margin-bottom:6px;"><strong>의미:</strong> ${g.meaning}</div>
-      <div style="font-size:0.9375rem; margin-bottom:6px;"><strong>접속 규칙:</strong> ${g.connection}</div>
+      <div class="g-row"><strong>의미</strong> ${g.meaning}</div>
+      <div class="g-row"><strong>접속 규칙</strong> ${g.connection}</div>
       <p style="margin:0 0 8px; font-size:0.9375rem; color:var(--text-muted);"><strong>활용 방법:</strong> ${g.usage}</p>
       <div style="font-size:0.875rem; color:var(--primary-dark); font-weight:700; margin-bottom:8px;"><strong>주의할 점:</strong> ${g.caution}</div>
       <div class="link-pills">
@@ -998,7 +985,7 @@ function renderGrammar() {
           <div class="jp" style="font-size:1.25rem; font-weight:900;">${g.ex}</div>
           <div style="font-size:0.875rem; color:var(--text-muted); margin-top:2px;">한국어 해석: ${g.exMean}</div>
         </div>
-        <button class="audio-btn" onclick="speakJP('${g.ex}')" aria-label="예문 듣기">🔊</button>
+        <button class="audio-btn" onclick="speakJP('${g.ex}')" aria-label="예문 듣기">${ICON.sound}</button>
       </div>
     </div>
   `).join('');
@@ -1007,20 +994,20 @@ function renderGrammar() {
 function renderConvo() {
   document.getElementById('convoList').innerHTML = CONVO_DATA.map(c => `
     <div class="card">
-      <h3 style="margin:0 0 4px; font-size:1.125rem; font-weight:900;">💬 ${c.title}</h3>
+      <h3 style="margin:0 0 4px; font-size:1.125rem; font-weight:900;">${ICON.chat} ${c.title}</h3>
       <div style="font-size:0.875rem; color:var(--text-muted); margin-bottom:8px;"><strong>사용 상황:</strong> ${c.situation}</div>
       <div class="link-pills" style="margin-bottom:10px;">
         ${c.keyWords.map(w => `<span class="link-pill">주요 표현: ${w}</span>`).join('')}
       </div>
       ${c.lines.map(l => `
-        <div class="example-box" style="margin-bottom:8px;">
+        <div class="talk ${l.spk === 'A' ? 'left' : 'right'}">
           <div style="min-width:0;">
             <div style="font-size:0.8125rem; font-weight:900; color:${l.spk === 'A' ? 'var(--primary-dark)' : 'var(--secondary-dark)'};">${l.spk}</div>
             <div class="jp" style="font-size:1.25rem; font-weight:800;">${l.jp}</div>
             <div style="font-size:0.875rem; color:var(--secondary-dark); font-weight:700;">읽기: ${l.read}</div>
             <div style="font-size:0.875rem; color:var(--text-muted);">해석: ${l.mean}</div>
           </div>
-          <button class="audio-btn" onclick="speakJP('${l.jp}')" aria-label="대화 듣기">🔊</button>
+          <button class="audio-btn" onclick="speakJP('${l.jp}')" aria-label="대화 듣기">${ICON.sound}</button>
         </div>
       `).join('')}
     </div>
@@ -1028,7 +1015,7 @@ function renderConvo() {
 }
 
 function renderAchievements() {
-  document.getElementById('streakBig').textContent = `🔥 ${state.streak}일`;
+  document.getElementById('streakBig').innerHTML = `${ICON.flame} ${state.streak}일`;
   document.getElementById('streakMax').textContent = `${state.maxStreak}일`;
 
   const labels = ['일','월','화','수','목','금','토'];
@@ -1044,7 +1031,7 @@ function renderAchievements() {
     const unlocked = a.check(state);
     return `
       <div class="badge-card ${unlocked ? 'unlocked' : ''}">
-        <div class="badge-icon">${a.icon}</div>
+        <div class="badge-icon">${ICON[a.icon]}</div>
         <div class="badge-title">${a.title}</div>
         <div class="badge-desc">${a.desc}</div>
       </div>
@@ -1101,6 +1088,8 @@ function openLesson(lessonId) {
     showToast('이전 레슨을 먼저 완료해 주세요.');
     return;
   }
+  previewedLessonId = null;
+  renderLessonPreviewCard();
   const lesson = LESSONS.find(l => l.id === lessonId);
   const newVocabCount = (lesson.vocabIds || []).filter(vid => !state.vocabSrs[vid]).length;
   session = {
@@ -1276,7 +1265,7 @@ function renderStep() {
                 <span class="jp" style="font-size:1.125rem; font-weight:900;">${v.jp}</span>
                 <span style="font-size:0.875rem; color:var(--text-muted); margin-left:6px;">${v.mean}</span>
               </div>
-              <button class="audio-btn" onclick="speakJP('${v.speak}')" aria-label="단어 발음">🔊</button>
+              <button class="audio-btn" onclick="speakJP('${v.speak}')" aria-label="단어 발음">${ICON.sound}</button>
             </div>
           `).join('')}
         </div>
@@ -1338,7 +1327,7 @@ function renderStep() {
         <p style="color:var(--text-muted); margin:0 0 14px; font-size:0.9375rem;">
           ${passed ? '다음 레슨으로 자연스럽게 이어가 보세요.' : `정답률 ${passLine}% 이상이면 다음 레슨이 열립니다. 다시 도전해 보세요.`}
         </p>
-        ${passed ? `<div class="stat-pill lv nowrap-unit" style="font-size:0.95rem; padding:7px 14px; margin-bottom:14px;">⚡ +${xpGain} XP 획득</div>` : ''}
+        ${passed ? `<div class="stat-pill lv nowrap-unit" style="font-size:0.95rem; padding:7px 14px; margin-bottom:14px;">${ICON.bolt} +${xpGain} XP 획득</div>` : ''}
 
         <div class="stats-grid" style="text-align:left; margin-bottom:12px;">
           <div class="stat-box" style="padding:11px;">
@@ -1392,9 +1381,9 @@ function renderStep() {
   `;
 
   if (q.type === 'listen') {
-    html += `<div class="q-target"><button class="btn btn-secondary" onclick="speakJP('${q.audio}')">🔊 일본어 음성 재생</button></div>`;
+    html += `<div class="q-target"><button class="btn btn-secondary" onclick="speakJP('${q.audio}')">${ICON.sound} 일본어 음성 재생</button></div>`;
   } else if (q.target) {
-    html += `<div class="q-target jp">${q.target} ${q.audio ? `<button class="audio-btn" style="vertical-align:middle;" onclick="speakJP('${q.audio}')" aria-label="음성 재생">🔊</button>` : ''}</div>`;
+    html += `<div class="q-target jp">${q.target} ${q.audio ? `<button class="audio-btn" style="vertical-align:middle;" onclick="speakJP('${q.audio}')" aria-label="음성 재생">${ICON.sound}</button>` : ''}</div>`;
   }
 
   if (q.type === 'mcq' || q.type === 'listen') {
