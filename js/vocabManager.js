@@ -1,25 +1,7 @@
 const VOCAB_STORAGE_KEY = 'nj_vocab_hub_v1';
 
 const DEFAULT_STATE = {
-  items: [
-    {
-      id: 'vocab_seed_1',
-      kanji: '勉強',
-      reading: 'べんきょう',
-      meaningKo: '공부',
-      pos: '명사·자동사/타동사',
-      exampleJp: '日本語を勉強します。',
-      exampleKo: '일본어를 공부합니다.',
-      category: '일상',
-      isFavorite: true,
-      testedCount: 20,
-      correctCount: 17,
-      wrongCount: 3,
-      lastTestedAt: null,
-      createdAt: Date.now(),
-      updatedAt: Date.now()
-    }
-  ],
+  items: [],
   dailyGoal: 10,
   autoSpeak: true,
   dailySession: null, // 진행 중인 3단계 하루 학습 묶음
@@ -41,21 +23,41 @@ export function getTodayKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
-export function loadVocabState() {
+export function loadVocabState(seedItems = []) {
   try {
     const raw = localStorage.getItem(VOCAB_STORAGE_KEY);
+
     if (!raw) {
       const initial = structuredClone(DEFAULT_STATE);
+
+      initial.items = seedItems.map((item) => ({
+        ...item,
+        testedCount: 0,
+        correctCount: 0,
+        wrongCount: 0,
+        lastTestedAt: null,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      }));
+
       saveVocabState(initial);
       return initial;
     }
+
     const parsed = JSON.parse(raw);
+
     return {
       ...structuredClone(DEFAULT_STATE),
       ...parsed,
       items: Array.isArray(parsed.items) ? parsed.items : [],
-      historyByDate: parsed.historyByDate && typeof parsed.historyByDate === 'object' ? parsed.historyByDate : {},
-      recentTests: Array.isArray(parsed.recentTests) ? parsed.recentTests : []
+      historyByDate:
+        parsed.historyByDate &&
+        typeof parsed.historyByDate === 'object'
+          ? parsed.historyByDate
+          : {},
+      recentTests: Array.isArray(parsed.recentTests)
+        ? parsed.recentTests
+        : []
     };
   } catch (err) {
     console.error('단어장 상태 로드 실패:', err);
