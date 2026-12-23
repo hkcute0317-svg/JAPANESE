@@ -1027,11 +1027,6 @@ body {
 }
 
 
-.mascot-bubble.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
 .mascot-container[data-mascot-expr="happy"] #beak-open,
 .mascot-container[data-mascot-expr="celebrate"] #beak-open { opacity: 1; }
 .mascot-container[data-mascot-expr="surprised"] #eye-left,
