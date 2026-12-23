@@ -3,6 +3,7 @@ import {
   getMasteryLabel,
   getTodayKey,
   addVocabItem,
+  updateVocabItem,
   deleteVocabItem,
   toggleFavoriteVocab,
   queryVocabItems,
@@ -85,6 +86,8 @@ export function buildVocabStats(state) {
 
 export function mountVocabHub(containerEl, state) {
   let activeTab = 'list';
+  let editingId = null;
+  let dailyRevealAnswer = false;
   let filter = { keyword: '', category: 'ALL', onlyFavorite: false, sortBy: 'recent' };
   let randomDirection = 'jpToKo';
   let randomQueue = createInfiniteRandomQueue(state.items, randomDirection);
@@ -177,7 +180,12 @@ export function mountVocabHub(containerEl, state) {
                     <div class="nj-vh-actions">
                       <button type="button" data-speak="${item.kanji || item.reading}" class="nj-vh-icon-btn">🔊</button>
                       <button type="button" data-fav="${item.id}" class="nj-vh-icon-btn">${item.isFavorite ? '★' : '☆'}</button>
-                      <button type="button" data-del="${item.id}" class="nj-vh-icon-btn nj-vh-btn-soft-red">삭제</button>
+                      <button type="button" data-edit="${item.id}" class="nj-vh-icon-btn">
+                        수정
+                      </button>
+                      <button type="button" data-del="${item.id}" class="nj-vh-icon-btn nj-vh-btn-soft-red">
+                        삭제
+                      </button>
                     </div>
                   </div>
                   ${item.exampleJp ? `<div class="nj-vh-example">${item.exampleJp}<br/><span class="nj-vh-sub">${item.exampleKo || ''}</span></div>` : ''}
@@ -244,7 +252,7 @@ export function mountVocabHub(containerEl, state) {
         <div class="nj-vh-quiz-head">
           <label class="nj-vh-meta" style="margin:0;font-size:14px;">
             <b>하루 학습 단어 수</b>
-            <input id="daily-goal-input" type="number" min="1" max="100" value="${state.dailyGoal || 10}" class="nj-vh-input" style="width:74px;padding:6px 8px;" />
+            <input id="daily-goal-input" type="number" min="10" max="50" step="1" value="${state.dailyGoal || 10}" class="nj-vh-input" style="width:74px;padding:6px 8px;" />
             <span>개</span>
           </label>
           <button id="start-daily-btn" type="button" class="nj-vh-btn nj-vh-btn-red">
@@ -268,11 +276,32 @@ export function mountVocabHub(containerEl, state) {
                   ? `
                   <div class="nj-vh-quiz-stage">
                     <div class="nj-vh-prompt">${currentWord.kanji || currentWord.reading}</div>
-                    <div class="nj-vh-sub" style="margin-top:6px;">${currentWord.reading} · ${currentWord.meaningKo}</div>
-                    <div class="nj-vh-grade-grid">
-                      <button id="daily-wrong" type="button" class="nj-vh-btn nj-vh-btn-soft-red">틀림</button>
-                      <button id="daily-correct" type="button" class="nj-vh-btn nj-vh-btn-soft-blue">맞힘</button>
-                    </div>
+                    <button
+                      id="reveal-daily"
+                      type="button"
+                      class="nj-vh-btn nj-vh-btn-soft-blue"
+                      style="margin-top:14px;"
+                    >
+                      정답 확인
+                    </button>
+
+                    ${dailyRevealAnswer ? `
+                      <div class="nj-vh-answer-reveal">
+                        ${currentWord.reading} · ${currentWord.meaningKo}
+                      </div>
+
+                      <div class="nj-vh-grade-grid">
+                        <button id="daily-wrong" type="button"
+                          class="nj-vh-btn nj-vh-btn-soft-red">
+                          틀림
+                        </button>
+
+                        <button id="daily-correct" type="button"
+                          class="nj-vh-btn nj-vh-btn-soft-blue">
+                          맞힘
+                        </button>
+                      </div>
+                    ` : ''}
                   </div>`
                   : ''
               }
@@ -424,6 +453,62 @@ export function mountVocabHub(containerEl, state) {
         render();
       });
     });
+    containerEl.querySelectorAll('[data-edit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = state.items.find((v) => v.id === btn.dataset.edit);
+        if (!item) return;
+
+        editingId = item.id;
+
+        const kanji = prompt('일본어', item.kanji || '');
+        if (kanji === null) {
+          editingId = null;
+          return;
+        }
+
+        const reading = prompt('읽기', item.reading || '');
+        if (reading === null) {
+          editingId = null;
+          return;
+        }
+
+        const meaningKo = prompt('뜻', item.meaningKo || '');
+        if (meaningKo === null) {
+          editingId = null;
+          return;
+        }
+
+        const category = prompt('카테고리', item.category || '');
+        if (category === null) {
+          editingId = null;
+          return;
+        }
+
+        const exampleJp = prompt('예문', item.exampleJp || '');
+        if (exampleJp === null) {
+          editingId = null;
+          return;
+        }
+
+        const exampleKo = prompt('예문 해석', item.exampleKo || '');
+        if (exampleKo === null) {
+          editingId = null;
+          return;
+        }
+
+        updateVocabItem(state, item.id, {
+          kanji,
+          reading,
+          meaningKo,
+          category,
+          exampleJp,
+          exampleKo
+        });
+
+        editingId = null;
+        render();
+      });
+    });
     containerEl.querySelectorAll('[data-del]').forEach((btn) => {
       btn.addEventListener('click', () => {
         deleteVocabItem(state, btn.dataset.del);
@@ -464,16 +549,23 @@ export function mountVocabHub(containerEl, state) {
       setDailyGoal(state, e.target.value);
     });
     containerEl.querySelector('#start-daily-btn')?.addEventListener('click', () => {
+      dailyRevealAnswer = false;
       startDailySession(state);
+      render();
+    });
+    containerEl.querySelector('#reveal-daily')?.addEventListener('click', () => {
+      dailyRevealAnswer = true;
       render();
     });
     const session = state.dailySession;
     const currentId = session && !session.finished ? session.queueIds[session.currentPos] : null;
     containerEl.querySelector('#daily-correct')?.addEventListener('click', () => {
+      dailyRevealAnswer = false;
       answerDailySessionItem(state, currentId, true);
       render();
     });
     containerEl.querySelector('#daily-wrong')?.addEventListener('click', () => {
+      dailyRevealAnswer = false;
       answerDailySessionItem(state, currentId, false);
       render();
     });
@@ -503,4 +595,11 @@ export function mountVocabHub(containerEl, state) {
   }
 
   render();
+
+  return {
+    openTab(tab) {
+      activeTab = tab;
+      render();
+    }
+  };
 }
