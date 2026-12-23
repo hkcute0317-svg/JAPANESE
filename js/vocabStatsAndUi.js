@@ -3,7 +3,6 @@ import {
   getMasteryLabel,
   getTodayKey,
   addVocabItem,
-  updateVocabItem,
   deleteVocabItem,
   toggleFavoriteVocab,
   queryVocabItems,
@@ -38,7 +37,6 @@ export function buildVocabStats(state) {
     else learningCount++;
   }
 
-  // 날짜별 학습량 (최근 7일)
   const last7Days = [];
   for (let offset = 6; offset >= 0; offset--) {
     const dt = new Date();
@@ -54,7 +52,6 @@ export function buildVocabStats(state) {
     });
   }
 
-  // 카테고리별 정답률
   const categoryMap = {};
   for (const item of items) {
     const cat = item.category || '기본';
@@ -68,7 +65,6 @@ export function buildVocabStats(state) {
     accuracy: c.tested > 0 ? Math.round((c.correct / c.tested) * 100) : 0
   }));
 
-  // 가장 많이 틀린 단어 TOP 5
   const mostWrong = [...items]
     .filter((i) => Number(i.wrongCount || 0) > 0)
     .sort((a, b) => Number(b.wrongCount || 0) - Number(a.wrongCount || 0))
@@ -88,7 +84,7 @@ export function buildVocabStats(state) {
 }
 
 export function mountVocabHub(containerEl, state) {
-  let activeTab = 'list'; // list | random | daily | wrong | stats | settings
+  let activeTab = 'list';
   let filter = { keyword: '', category: 'ALL', onlyFavorite: false, sortBy: 'recent' };
   let randomDirection = 'jpToKo';
   let randomQueue = createInfiniteRandomQueue(state.items, randomDirection);
@@ -103,41 +99,37 @@ export function mountVocabHub(containerEl, state) {
     const wrongItems = state.items.filter((i) => Number(i.wrongCount || 0) > 0);
 
     containerEl.innerHTML = `
-      <section style="font-family:sans-serif;max-width:680px;margin:0 auto;padding:12px;">
-        <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;border-bottom:2px solid #e5e7eb;">
-          ${[
-            ['list', '단어 목록'],
-            ['random', '랜덤 시험'],
-            ['daily', '하루 학습'],
-            ['wrong', `오답 노트 (${wrongItems.length})`],
-            ['stats', '학습 통계'],
-            ['settings', '단어장 설정']
-          ]
-            .map(
-              ([key, label]) => `
-              <button data-tab="${key}" style="padding:8px 12px;border:none;border-radius:8px;cursor:pointer;white-space:nowrap;font-weight:700;background:${
-                activeTab === key ? '#dc2626' : '#f3f4f6'
-              };color:${activeTab === key ? '#fff' : '#111827'};">${label}</button>`
-            )
-            .join('')}
-        </div>
+      <div class="nj-vh-tabs">
+        ${[
+          ['list', '단어 목록'],
+          ['random', '랜덤 시험'],
+          ['daily', '하루 학습'],
+          ['wrong', `오답 노트 (${wrongItems.length})`],
+          ['stats', '학습 통계'],
+          ['settings', '단어장 설정']
+        ]
+          .map(
+            ([key, label]) => `
+            <button type="button" data-tab="${key}" class="nj-vh-tab ${activeTab === key ? 'is-active' : ''}">${label}</button>`
+          )
+          .join('')}
+      </div>
 
-        <div style="margin-top:14px;">
-          ${
-            activeTab === 'list'
-              ? renderListTab(filteredItems, categories)
-              : activeTab === 'random'
-              ? renderRandomTab()
-              : activeTab === 'daily'
-              ? renderDailyTab()
-              : activeTab === 'wrong'
-              ? renderWrongTab(wrongItems)
-              : activeTab === 'stats'
-              ? renderStatsTab(stats)
-              : renderSettingsTab()
-          }
-        </div>
-      </section>
+      <div class="nj-vh-panel">
+        ${
+          activeTab === 'list'
+            ? renderListTab(filteredItems, categories)
+            : activeTab === 'random'
+            ? renderRandomTab()
+            : activeTab === 'daily'
+            ? renderDailyTab()
+            : activeTab === 'wrong'
+            ? renderWrongTab(wrongItems)
+            : activeTab === 'stats'
+            ? renderStatsTab(stats)
+            : renderSettingsTab()
+        }
+      </div>
     `;
 
     bindEvents();
@@ -145,66 +137,69 @@ export function mountVocabHub(containerEl, state) {
 
   function renderListTab(items, categories) {
     return `
-      <form id="add-vocab-form" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#eff6ff;padding:12px;border-radius:12px;margin-bottom:14px;">
-        <input name="kanji" placeholder="일본어 (예: 勉強)" required style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;" />
-        <input name="reading" placeholder="읽기 (예: べんきょう)" required style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;" />
-        <input name="meaningKo" placeholder="한글 뜻 (예: 공부)" required style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;" />
-        <input name="category" placeholder="카테고리 (예: 일상)" style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;" />
-        <input name="exampleJp" placeholder="예문 (예: 日本語を勉強します。)" style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;" />
-        <input name="exampleKo" placeholder="해석 (예: 일본어를 공부합니다.)" style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;" />
-        <button type="submit" style="grid-column:1 / -1;padding:10px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;">+ 단어 추가</button>
+      <form id="add-vocab-form" class="nj-vh-form">
+        <input name="kanji" class="nj-vh-input" placeholder="일본어 (예: 勉強)" required />
+        <input name="reading" class="nj-vh-input" placeholder="읽기 (예: べんきょう)" required />
+        <input name="meaningKo" class="nj-vh-input" placeholder="한글 뜻 (예: 공부)" required />
+        <input name="category" class="nj-vh-input" placeholder="카테고리 (예: 일상)" />
+        <input name="exampleJp" class="nj-vh-input" placeholder="예문 (예: 日本語を勉強します。)" />
+        <input name="exampleKo" class="nj-vh-input" placeholder="해석 (예: 일본어를 공부합니다.)" />
+        <button type="submit" class="nj-vh-btn nj-vh-btn-primary">+ 단어 추가</button>
       </form>
 
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-        <input id="vocab-search" value="${filter.keyword}" placeholder="검색 (단어·읽기·뜻·예문)" style="flex:1;min-width:180px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;" />
-        <select id="vocab-category" style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+      <div class="nj-vh-toolbar">
+        <input id="vocab-search" class="nj-vh-input" value="${filter.keyword}" placeholder="검색 (단어·읽기·뜻·예문)" />
+        <select id="vocab-category" class="nj-vh-select">
           ${categories.map((c) => `<option value="${c}" ${filter.category === c ? 'selected' : ''}>${c === 'ALL' ? '전체 카테고리' : c}</option>`).join('')}
         </select>
-        <select id="vocab-sort" style="padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+        <select id="vocab-sort" class="nj-vh-select">
           <option value="recent" ${filter.sortBy === 'recent' ? 'selected' : ''}>최신순</option>
           <option value="accuracyAsc" ${filter.sortBy === 'accuracyAsc' ? 'selected' : ''}>정답률 낮은순</option>
           <option value="wrongDesc" ${filter.sortBy === 'wrongDesc' ? 'selected' : ''}>오답 많은순</option>
           <option value="kanjiAsc" ${filter.sortBy === 'kanjiAsc' ? 'selected' : ''}>일본어순</option>
         </select>
-        <button id="toggle-fav-filter" type="button" style="padding:8px 10px;border-radius:8px;border:1px solid #f59e0b;background:${filter.onlyFavorite ? '#fef3c7' : '#fff'};cursor:pointer;">★ 즐겨찾기</button>
+        <button id="toggle-fav-filter" type="button" class="nj-vh-btn nj-vh-btn-outline nj-vh-btn-fav ${filter.onlyFavorite ? 'is-on' : ''}">★ 즐겨찾기</button>
       </div>
 
-      <div style="display:grid;gap:10px;">
-        ${items
-          .map((item) => {
-            const acc = calcAccuracy(item);
-            return `
-              <div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;background:#fff;">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                  <div>
-                    <strong style="font-size:18px;">${item.kanji || item.reading}</strong>
-                    <span style="color:#6b7280;margin-left:6px;">${item.reading} · ${item.meaningKo}</span>
+      <div class="nj-vh-list">
+        ${
+          items
+            .map((item) => {
+              const acc = calcAccuracy(item);
+              return `
+                <article class="nj-vh-card">
+                  <div class="nj-vh-item-top">
+                    <div>
+                      <span class="nj-vh-word">${item.kanji || item.reading}</span>
+                      <span class="nj-vh-sub">${item.reading} · ${item.meaningKo}</span>
+                      <span class="nj-vh-badge">${item.category || '기본'}</span>
+                    </div>
+                    <div class="nj-vh-actions">
+                      <button type="button" data-speak="${item.kanji || item.reading}" class="nj-vh-icon-btn">🔊</button>
+                      <button type="button" data-fav="${item.id}" class="nj-vh-icon-btn">${item.isFavorite ? '★' : '☆'}</button>
+                      <button type="button" data-del="${item.id}" class="nj-vh-icon-btn nj-vh-btn-soft-red">삭제</button>
+                    </div>
                   </div>
-                  <div style="display:flex;gap:6px;">
-                    <button data-speak="${item.kanji || item.reading}" type="button" style="padding:4px 8px;border-radius:6px;border:1px solid #d1d5db;background:#f9fafb;cursor:pointer;">🔊</button>
-                    <button data-fav="${item.id}" type="button" style="padding:4px 8px;border-radius:6px;border:1px solid #d1d5db;background:#f9fafb;cursor:pointer;">${item.isFavorite ? '★' : '☆'}</button>
-                    <button data-del="${item.id}" type="button" style="padding:4px 8px;border-radius:6px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;cursor:pointer;">삭제</button>
+                  ${item.exampleJp ? `<div class="nj-vh-example">${item.exampleJp}<br/><span class="nj-vh-sub">${item.exampleKo || ''}</span></div>` : ''}
+                  <div class="nj-vh-meta">
+                    <span>정답률 <b>${acc}%</b></span>
+                    <span>시험 <b>${item.testedCount}</b>회</span>
+                    <span>정답 <b>${item.correctCount}</b>회</span>
+                    <span>오답 <b>${item.wrongCount}</b>회</span>
+                    <span>상태 <b>${getMasteryLabel(item)}</b></span>
                   </div>
-                </div>
-                ${item.exampleJp ? `<div style="margin-top:6px;font-size:13px;color:#374151;">${item.exampleJp} <span style="color:#6b7280;">(${item.exampleKo || ''})</span></div>` : ''}
-                <div style="margin-top:8px;font-size:12px;color:#4b5563;display:flex;gap:12px;flex-wrap:wrap;">
-                  <span>정답률 <b>${acc}%</b></span>
-                  <span>시험 ${item.testedCount}회</span>
-                  <span>정답 ${item.correctCount}회</span>
-                  <span>오답 ${item.wrongCount}회</span>
-                  <span>[${getMasteryLabel(item)}]</span>
-                </div>
-              </div>
-            `;
-          })
-          .join('') || '<p style="color:#6b7280;">조건에 맞는 단어가 없습니다.</p>'}
+                </article>
+              `;
+            })
+            .join('') || '<div class="nj-vh-empty">조건에 맞는 단어가 없습니다.</div>'
+        }
       </div>
     `;
   }
 
   function renderRandomTab() {
     if (!currentRandomItem) {
-      return '<p>등록된 단어가 없습니다. 먼저 단어를 추가해 주세요.</p>';
+      return '<div class="nj-vh-card nj-vh-empty">등록된 단어가 없습니다. 먼저 단어를 추가해 주세요.</div>';
     }
     const promptText = randomDirection === 'jpToKo' ? currentRandomItem.kanji || currentRandomItem.reading : currentRandomItem.meaningKo;
     const answerText =
@@ -213,25 +208,27 @@ export function mountVocabHub(containerEl, state) {
         : `${currentRandomItem.kanji || currentRandomItem.reading} (${currentRandomItem.reading})`;
 
     return `
-      <div style="border:1px solid #e5e7eb;border-radius:14px;padding:18px;background:#fff;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <select id="random-dir" style="padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;">
+      <div class="nj-vh-card">
+        <div class="nj-vh-quiz-head">
+          <select id="random-dir" class="nj-vh-select" style="width:auto;">
             <option value="jpToKo" ${randomDirection === 'jpToKo' ? 'selected' : ''}>일본어 → 한국어</option>
             <option value="koToJp" ${randomDirection === 'koToJp' ? 'selected' : ''}>한국어 → 일본어</option>
           </select>
-          <button id="random-speak" type="button" style="padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#f9fafb;cursor:pointer;">🔊 발음 듣기</button>
+          <button id="random-speak" type="button" class="nj-vh-btn nj-vh-btn-outline">🔊 발음 듣기</button>
         </div>
-        <div style="text-align:center;padding:24px 10px;">
-          <div style="font-size:28px;font-weight:800;">${promptText}</div>
-          <input id="random-input" value="${randomUserInput}" placeholder="답안을 입력해 보세요" style="margin-top:14px;width:100%;max-width:320px;padding:10px;border-radius:8px;border:1px solid #cbd5e1;text-align:center;" />
+
+        <div class="nj-vh-quiz-stage">
+          <div class="nj-vh-prompt">${promptText}</div>
+          <input id="random-input" class="nj-vh-input" value="${randomUserInput}" placeholder="답안을 입력해 보세요" style="max-width:320px;margin-top:14px;text-align:center;" />
           <div style="margin-top:12px;">
-            <button id="reveal-random" type="button" style="padding:8px 14px;border-radius:8px;border:1px solid #2563eb;background:#eff6ff;color:#1d4ed8;font-weight:700;cursor:pointer;">정답 확인</button>
+            <button id="reveal-random" type="button" class="nj-vh-btn nj-vh-btn-soft-blue">정답 확인</button>
           </div>
-          ${revealRandomAnswer ? `<div style="margin-top:14px;font-size:18px;font-weight:700;color:#dc2626;">${answerText}</div>` : ''}
+          ${revealRandomAnswer ? `<div class="nj-vh-answer-reveal">${answerText}</div>` : ''}
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
-          <button id="random-wrong" type="button" style="padding:12px;border:none;border-radius:10px;background:#fee2e2;color:#b91c1c;font-weight:700;cursor:pointer;">오답 처리</button>
-          <button id="random-correct" type="button" style="padding:12px;border:none;border-radius:10px;background:#dbeafe;color:#1d4ed8;font-weight:700;cursor:pointer;">정답 처리</button>
+
+        <div class="nj-vh-grade-grid">
+          <button id="random-wrong" type="button" class="nj-vh-btn nj-vh-btn-soft-red">오답 처리</button>
+          <button id="random-correct" type="button" class="nj-vh-btn nj-vh-btn-soft-blue">정답 처리</button>
         </div>
       </div>
     `;
@@ -243,36 +240,38 @@ export function mountVocabHub(containerEl, state) {
     const currentWord = state.items.find((i) => i.id === currentId);
 
     return `
-      <div style="border:1px solid #e5e7eb;border-radius:14px;padding:16px;background:#fff;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-          <label style="font-weight:700;">
-            하루 학습 단어 수:
-            <input id="daily-goal-input" type="number" min="1" max="100" value="${state.dailyGoal || 10}" style="width:68px;padding:6px;border-radius:6px;border:1px solid #cbd5e1;margin-left:6px;" />개
+      <div class="nj-vh-card">
+        <div class="nj-vh-quiz-head">
+          <label class="nj-vh-meta" style="margin:0;font-size:14px;">
+            <b>하루 학습 단어 수</b>
+            <input id="daily-goal-input" type="number" min="1" max="100" value="${state.dailyGoal || 10}" class="nj-vh-input" style="width:74px;padding:6px 8px;" />
+            <span>개</span>
           </label>
-          <button id="start-daily-btn" type="button" style="padding:8px 14px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-weight:700;cursor:pointer;">
+          <button id="start-daily-btn" type="button" class="nj-vh-btn nj-vh-btn-red">
             ${session && !session.finished ? '새 묶음 다시 시작' : '하루 학습 시작'}
           </button>
         </div>
-        <p style="font-size:12px;color:#6b7280;margin-top:-6px;margin-bottom:14px;">※ 목표 수를 바꿔도 현재 진행 중인 학습 묶음은 유지되고, 다음 묶음부터 적용됩니다.</p>
+        <p class="nj-vh-sub" style="margin:0 0 12px 0;">목표 수를 변경해도 현재 진행 중인 묶음은 유지되고, 다음 묶음부터 적용됩니다.</p>
 
         ${
           !session
-            ? '<p style="color:#4b5563;">정답률이 낮고 오늘 아직 학습하지 않은 단어를 우선으로 뽑아 3단계 반복 학습을 시작합니다.</p>'
+            ? '<div class="nj-vh-empty">정답률이 낮고 오늘 아직 학습하지 않은 단어를 우선으로 3단계 반복을 시작합니다.</div>'
             : session.finished
-            ? `<div style="padding:16px;background:#eff6ff;border-radius:10px;font-weight:700;color:#1d4ed8;">오늘 선택한 ${session.completedIds.length}개 단어의 3단계 학습을 완료했습니다!</div>`
+            ? `<div class="nj-vh-answer-reveal" style="background:#dbeafe;color:#1d4ed8;">오늘 선택한 ${session.completedIds.length}개 단어의 3단계 학습을 완료했습니다!</div>`
             : `
-              <div style="font-size:13px;color:#374151;margin-bottom:10px;">
-                <b>${session.stage}단계</b> (${session.stage === 1 ? '전체 학습' : session.stage === 2 ? '오답 복습' : '최종 확인'}) · 진행 ${session.currentPos + 1} / ${session.queueIds.length}
+              <div class="nj-vh-meta" style="margin-bottom:10px;">
+                <span><b>${session.stage}단계</b> (${session.stage === 1 ? '전체 학습' : session.stage === 2 ? '오답 복습' : '최종 확인'})</span>
+                <span>진행 <b>${session.currentPos + 1} / ${session.queueIds.length}</b></span>
               </div>
               ${
                 currentWord
                   ? `
-                  <div style="text-align:center;padding:20px;border:1px dashed #cbd5e1;border-radius:12px;">
-                    <div style="font-size:26px;font-weight:800;">${currentWord.kanji || currentWord.reading}</div>
-                    <div style="color:#6b7280;margin-top:4px;">${currentWord.reading} · ${currentWord.meaningKo}</div>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;">
-                      <button id="daily-wrong" type="button" style="padding:10px;border:none;border-radius:8px;background:#fee2e2;color:#b91c1c;font-weight:700;cursor:pointer;">틀림</button>
-                      <button id="daily-correct" type="button" style="padding:10px;border:none;border-radius:8px;background:#dbeafe;color:#1d4ed8;font-weight:700;cursor:pointer;">맞힘</button>
+                  <div class="nj-vh-quiz-stage">
+                    <div class="nj-vh-prompt">${currentWord.kanji || currentWord.reading}</div>
+                    <div class="nj-vh-sub" style="margin-top:6px;">${currentWord.reading} · ${currentWord.meaningKo}</div>
+                    <div class="nj-vh-grade-grid">
+                      <button id="daily-wrong" type="button" class="nj-vh-btn nj-vh-btn-soft-red">틀림</button>
+                      <button id="daily-correct" type="button" class="nj-vh-btn nj-vh-btn-soft-blue">맞힘</button>
                     </div>
                   </div>`
                   : ''
@@ -285,21 +284,23 @@ export function mountVocabHub(containerEl, state) {
 
   function renderWrongTab(wrongItems) {
     return `
-      <div style="display:grid;gap:10px;">
+      <div class="nj-vh-list">
         ${
-          wrongItems.length
-            ? wrongItems
-                .map(
-                  (item) => `
-                  <div style="border:1px solid #fecaca;background:#fff;border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;">
-                    <div>
-                      <b>${item.kanji || item.reading}</b> (${item.reading}) — ${item.meaningKo}
-                    </div>
-                    <div style="font-size:13px;color:#dc2626;font-weight:700;">오답 ${item.wrongCount}회 · 정답률 ${calcAccuracy(item)}%</div>
-                  </div>`
-                )
-                .join('')
-            : '<p style="color:#6b7280;">누적 오답 단어가 없습니다.</p>'
+          wrongItems
+            .map(
+              (item) => `
+              <div class="nj-vh-card nj-vh-item-top" style="border-color:#fecaca;">
+                <div>
+                  <span class="nj-vh-word" style="font-size:18px;">${item.kanji || item.reading}</span>
+                  <span class="nj-vh-sub">${item.reading} · ${item.meaningKo}</span>
+                </div>
+                <div class="nj-vh-meta" style="margin:0;">
+                  <span style="color:#dc2626;font-weight:700;">오답 ${item.wrongCount}회</span>
+                  <span>정답률 <b>${calcAccuracy(item)}%</b></span>
+                </div>
+              </div>`
+            )
+            .join('') || '<div class="nj-vh-card nj-vh-empty">누적 오답 단어가 없습니다.</div>'
         }
       </div>
     `;
@@ -307,33 +308,51 @@ export function mountVocabHub(containerEl, state) {
 
   function renderStatsTab(stats) {
     return `
-      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px;">
-        <div style="padding:12px;border-radius:12px;background:#f9fafb;border:1px solid #e5e7eb;">등록 단어: <b>${stats.totalCount}</b></div>
-        <div style="padding:12px;border-radius:12px;background:#f9fafb;border:1px solid #e5e7eb;">전체 정답률: <b>${stats.overallAccuracy}%</b></div>
-        <div style="padding:12px;border-radius:12px;background:#f9fafb;border:1px solid #e5e7eb;">숙달 단어: <b>${stats.masteredCount}</b></div>
-        <div style="padding:12px;border-radius:12px;background:#f9fafb;border:1px solid #e5e7eb;">복습 필요: <b>${stats.reviewNeededCount}</b></div>
+      <div class="nj-vh-stats-grid">
+        <div class="nj-vh-stat-box">
+          <div class="nj-vh-stat-label">등록 단어</div>
+          <div class="nj-vh-stat-value">${stats.totalCount}</div>
+        </div>
+        <div class="nj-vh-stat-box">
+          <div class="nj-vh-stat-label">전체 정답률</div>
+          <div class="nj-vh-stat-value">${stats.overallAccuracy}%</div>
+        </div>
+        <div class="nj-vh-stat-box">
+          <div class="nj-vh-stat-label">숙달 단어</div>
+          <div class="nj-vh-stat-value">${stats.masteredCount}</div>
+        </div>
+        <div class="nj-vh-stat-box">
+          <div class="nj-vh-stat-label">복습 필요</div>
+          <div class="nj-vh-stat-value" style="color:#e11d48;">${stats.reviewNeededCount}</div>
+        </div>
       </div>
 
-      <div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;background:#fff;margin-bottom:12px;">
-        <div style="font-weight:700;margin-bottom:8px;">최근 7일 학습량 & 정답률</div>
+      <div class="nj-vh-card" style="margin-bottom:12px;">
+        <div class="nj-vh-stat-label" style="margin-bottom:10px;">최근 7일 학습량 & 정답률</div>
         ${stats.last7Days
           .map(
             (d) => `
-            <div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:6px;">
-              <span style="width:76px;">${d.date.slice(5)}</span>
-              <div style="flex:1;background:#f3f4f6;border-radius:6px;overflow:hidden;height:14px;">
-                <div style="width:${Math.min(100, d.testedCount * 5)}%;background:#2563eb;height:100%;"></div>
+            <div class="nj-vh-bar-row">
+              <span style="width:46px;font-weight:700;">${d.date.slice(5)}</span>
+              <div class="nj-vh-bar-track">
+                <div class="nj-vh-bar-fill" style="width:${Math.min(100, d.testedCount * 5)}%;"></div>
               </div>
-              <span>시험 ${d.testedCount} · 정답률 ${d.accuracy}%</span>
+              <span style="white-space:nowrap;">${d.testedCount}회 · ${d.accuracy}%</span>
             </div>`
           )
           .join('')}
       </div>
 
-      <div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;background:#fff;">
-        <div style="font-weight:700;margin-bottom:8px;">카테고리별 정답률</div>
+      <div class="nj-vh-card">
+        <div class="nj-vh-stat-label" style="margin-bottom:8px;">카테고리별 정답률</div>
         ${stats.byCategory
-          .map((c) => `<div style="font-size:13px;margin-bottom:4px;">${c.category}: <b>${c.accuracy}%</b> (${c.count}단어)</div>`)
+          .map(
+            (c) => `
+            <div class="nj-vh-meta" style="margin:0 0 6px 0;justify-content:space-between;">
+              <span><b>${c.category}</b> (${c.count}단어)</span>
+              <span>정답률 <b>${c.accuracy}%</b></span>
+            </div>`
+          )
           .join('')}
       </div>
     `;
@@ -341,14 +360,14 @@ export function mountVocabHub(containerEl, state) {
 
   function renderSettingsTab() {
     return `
-      <div style="border:1px solid #e5e7eb;border-radius:12px;padding:14px;background:#fff;display:grid;gap:12px;">
-        <label style="display:flex;align-items:center;gap:8px;font-weight:700;">
+      <div class="nj-vh-card" style="display:grid;gap:14px;">
+        <label class="nj-vh-meta" style="margin:0;font-size:14px;">
           <input id="auto-speak-toggle" type="checkbox" ${state.autoSpeak ? 'checked' : ''} />
-          시험 시 일본어 자동 발음 재생
+          <b>시험 시 일본어 자동 발음 재생</b>
         </label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="export-csv-btn" type="button" style="padding:8px 12px;border-radius:8px;border:1px solid #2563eb;background:#eff6ff;color:#1d4ed8;font-weight:700;cursor:pointer;">CSV 내보내기</button>
-          <label style="padding:8px 12px;border-radius:8px;border:1px solid #16a34a;background:#f0fdf4;color:#15803d;font-weight:700;cursor:pointer;">
+        <div class="nj-vh-toolbar" style="margin:0;">
+          <button id="export-csv-btn" type="button" class="nj-vh-btn nj-vh-btn-soft-blue">CSV 내보내기</button>
+          <label class="nj-vh-btn nj-vh-btn-outline" style="cursor:pointer;">
             CSV 가져오기
             <input id="import-csv-input" type="file" accept=".csv,text/csv" style="display:none;" />
           </label>
