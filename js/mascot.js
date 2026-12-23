@@ -20,6 +20,11 @@
   let bubbleTimer = null;
   const studyStartTime = Date.now();
   let longStudyShown = false;
+  let lastBubble = BUBBLES.welcome;
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-mascot-box]')) showBubble(lastBubble, 2400);
+  });
 
   function buildMacawMarkup(sizeClass) {
     return `
@@ -82,7 +87,7 @@
 
   function mountSlots() {
     const slots = [
-      { id: 'mascotSlotDashboard', size: 'size-lg' },
+      { id: 'mascotSlotDashboard', size: 'size-md' },
       { id: 'mascotSlotVocab', size: 'size-sm' },
       { id: 'mascotSlotGrammar', size: 'size-sm' },
       { id: 'mascotSlotQuiz', size: 'size-sm' },
@@ -114,6 +119,10 @@
       box.classList.add(`state-${currentState}`);
       box.setAttribute('data-mascot-expr', currentExpr);
     });
+  }
+
+  function hideBubbles() {
+    document.querySelectorAll('[data-mascot-bubble]').forEach(b => b.classList.remove('visible'));
   }
 
   function showBubble(text, durationMs = 2400) {
@@ -149,8 +158,13 @@
 
     applyVisuals(nextState, nextExpr);
 
+    // 학습 화면의 피드백만 자동 표시, 그 외에는 마스코트를 탭하면 표시
     if (bubbleText) {
-      showBubble(bubbleText, bubbleMs);
+      lastBubble = bubbleText;
+      hideBubbles();
+      if (document.getElementById('lessonModal').classList.contains('open') && (nextState === 'wrong' || nextState === 'happy')) {
+        showBubble(bubbleText, bubbleMs);
+      }
     }
 
     if (durationMs > 0) {
