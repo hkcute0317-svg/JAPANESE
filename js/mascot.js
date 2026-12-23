@@ -14,6 +14,27 @@
     longStudy: '잠깐 쉬어 가도 좋아!'
   };
 
+  const POKE_REACTIONS = [
+    {
+      state: 'happy',
+      expr: 'happy',
+      durationMs: 900,
+      bubble: '간지러워..~'
+    },
+    {
+      state: 'greeting',
+      expr: 'surprised',
+      durationMs: 950,
+      bubble: '으악.. '
+    },
+    {
+      state: 'wrong',
+      expr: 'disappointed',
+      durationMs: 750,
+      bubble: '아야!..'
+    }
+  ];
+
   let currentState = 'idle';
   let currentExpr = 'default';
   let stateTimer = null;
@@ -21,10 +42,112 @@
   const studyStartTime = Date.now();
   let longStudyShown = false;
   let lastBubble = BUBBLES.welcome;
+  let pokeIndex = 0;
+  let lastPokeAt = 0;
+  let activeAnchorBox = null;
+
+  function positionBubbleNearBox(bubbleEl, boxEl) {
+    if (!bubbleEl) return;
+    if (!boxEl || !document.body.contains(boxEl)) {
+      bubbleEl.style.left = '';
+      bubbleEl.style.top = '72px';
+      bubbleEl.style.right = '12px';
+      return;
+    }
+
+    const rect = boxEl.getBoundingClientRect();
+    bubbleEl.style.right = 'auto';
+    bubbleEl.style.left = '12px';
+    bubbleEl.style.top = '72px';
+
+    requestAnimationFrame(() => {
+      const bRect = bubbleEl.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const pad = 10;
+
+      // 우선 마스코트 위쪽에 배치, 위쪽 여백이 부족하면 아래쪽에 배치
+      let top = rect.top - bRect.height - 8;
+      if (top < 64) {
+        top = rect.bottom + 8;
+      }
+      if (top + bRect.height > vh - 76) {
+        top = Math.max(64, vh - 76 - bRect.height);
+      }
+
+      // 마스코트 중앙 기준으로 좌우 정렬 후 화면 경계 보정
+      let left = rect.left + rect.width / 2 - bRect.width / 2;
+      if (left < pad) left = pad;
+      if (left + bRect.width > vw - pad) {
+        left = Math.max(pad, vw - pad - bRect.width);
+      }
+
+      bubbleEl.style.left = `${Math.round(left)}px`;
+      bubbleEl.style.top = `${Math.round(top)}px`;
+    });
+  }
+
+  function findActiveAnchorBox() {
+    if (activeAnchorBox && document.body.contains(activeAnchorBox)) {
+      const visibleBox = Array.from(document.querySelectorAll('[data-mascot-box]')).find(box => {
+        const r = box.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      });
+      if (visibleBox) return visibleBox;
+    }
+    return Array.from(document.querySelectorAll('[data-mascot-box]')).find(box => {
+      const r = box.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    }) || null;
+  }
+
+  function handleMascotPoke(boxEl) {
+    const now = Date.now();
+    activeAnchorBox = boxEl;
+
+    // 1.2초 이내에 연속으로 탭하면 살짝 아파하는 반응으로 바로 전환
+    let reaction;
+    if (now - lastPokeAt < 1200) {
+      reaction = POKE_REACTIONS[2];
+    } else {
+      reaction = POKE_REACTIONS[pokeIndex % POKE_REACTIONS.length];
+      pokeIndex += 1;
+    }
+    lastPokeAt = now;
+
+    if (stateTimer) {
+      clearTimeout(stateTimer);
+      stateTimer = null;
+    }
+
+    const returnState = document.getElementById('lessonModal')?.classList.contains('open')
+      ? 'learning'
+      : 'idle';
+    const returnExpr = returnState === 'learning' ? 'confident' : 'default';
+
+    applyVisuals(reaction.state, reaction.expr);
+    lastBubble = reaction.bubble;
+    showBubble(reaction.bubble, 2400, boxEl);
+
+    stateTimer = setTimeout(() => {
+      applyVisuals(returnState, returnExpr);
+    }, reaction.durationMs);
+  }
 
   document.addEventListener('click', e => {
-    if (e.target.closest('[data-mascot-box]')) showBubble(lastBubble, 2400);
+    const box = e.target.closest('[data-mascot-box]');
+    if (box) {
+      e.stopPropagation();
+      handleMascotPoke(box);
+    }
   });
+
+  window.addEventListener('scroll', () => {
+    const visibleBubble = document.querySelector('[data-mascot-bubble].visible');
+    if (visibleBubble) {
+      positionBubbleNearBox(visibleBubble, findActiveAnchorBox());
+    }
+  }, { passive: true });
 
   function buildMacawMarkup(sizeClass) {
     return `
@@ -125,20 +248,29 @@
     document.querySelectorAll('[data-mascot-bubble]').forEach(b => b.classList.remove('visible'));
   }
 
-  function showBubble(text, durationMs = 2400) {
+  function showBubble(text, durationMs = 2400, anchorBox = null) {
     if (!text) return;
     if (bubbleTimer) {
       clearTimeout(bubbleTimer);
       bubbleTimer = null;
     }
+    const targetBox = anchorBox || findActiveAnchorBox();
+    activeAnchorBox = targetBox;
+
     document.querySelectorAll('[data-mascot-bubble]').forEach(b => {
-      b.textContent = text;
-      b.classList.add('visible');
+      b.classList.remove('visible');
     });
+
+    const slot = targetBox ? targetBox.closest('.mascot-slot') : null;
+    const bubble = slot ? slot.querySelector('[data-mascot-bubble]') : document.querySelector('[data-mascot-bubble]');
+    if (!bubble) return;
+
+    bubble.textContent = text;
+    positionBubbleNearBox(bubble, targetBox);
+    bubble.classList.add('visible');
+
     bubbleTimer = setTimeout(() => {
-      document.querySelectorAll('[data-mascot-bubble]').forEach(b => {
-        b.classList.remove('visible');
-      });
+      bubble.classList.remove('visible');
     }, durationMs);
   }
 
@@ -158,12 +290,12 @@
 
     applyVisuals(nextState, nextExpr);
 
-    // 학습 화면의 피드백만 자동 표시, 그 외에는 마스코트를 탭하면 표시
     if (bubbleText) {
       lastBubble = bubbleText;
       hideBubbles();
-      if (document.getElementById('lessonModal').classList.contains('open') && (nextState === 'wrong' || nextState === 'happy')) {
-        showBubble(bubbleText, bubbleMs);
+      if (document.getElementById('lessonModal')?.classList.contains('open') && (nextState === 'wrong' || nextState === 'happy')) {
+        const quizBox = document.querySelector('#mascotSlotQuiz [data-mascot-box]');
+        showBubble(bubbleText, bubbleMs, quizBox);
       }
     }
 
