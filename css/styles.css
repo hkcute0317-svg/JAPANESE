@@ -1000,9 +1000,10 @@ body {
 /* 말풍선: 기본 숨김, 콘텐츠 영역 너비를 줄이지 않도록 플로팅 제한 */
 .mascot-bubble {
   position: fixed;
-  top: 66px;
-  right: 12px;
-  z-index: 90;
+  top: 72px;
+  left: 12px;
+  right: auto;
+  z-index: 130;
   background: var(--surface);
   color: var(--text);
   border: 2px solid #E59898;
@@ -1013,12 +1014,18 @@ body {
   line-height: 1.35;
   max-width: min(230px, calc(100vw - 24px));
   word-break: keep-all;
-  box-shadow: 0 4px 12px rgba(34, 34, 34, 0.12);
+  box-shadow: 0 4px 12px rgba(34, 34, 34, 0.14);
   opacity: 0;
   transform: translateY(-4px);
   transition: opacity 0.2s ease, transform 0.2s ease;
   pointer-events: none;
 }
+
+.mascot-bubble.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 
 .mascot-bubble.visible {
   opacity: 1;
