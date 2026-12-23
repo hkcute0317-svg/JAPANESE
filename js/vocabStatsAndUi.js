@@ -405,55 +405,17 @@ export function mountVocabHub(containerEl, state) {
     `;
   }
 
-  function bindEvents() {
-    containerEl.querySelectorAll('[data-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeTab = btn.dataset.tab;
-        render();
-      });
-    });
-
-    const addForm = containerEl.querySelector('#add-vocab-form');
-    if (addForm) {
-      addForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const fd = new FormData(addForm);
-        try {
-          addVocabItem(state, Object.fromEntries(fd.entries()));
-          render();
-        } catch (err) {
-          alert(err.message);
-        }
-      });
-    }
-
-    containerEl.querySelector('#vocab-search')?.addEventListener('input', (e) => {
-      filter.keyword = e.target.value;
-      render();
-    });
-    containerEl.querySelector('#vocab-category')?.addEventListener('change', (e) => {
-      filter.category = e.target.value;
-      render();
-    });
-    containerEl.querySelector('#vocab-sort')?.addEventListener('change', (e) => {
-      filter.sortBy = e.target.value;
-      render();
-    });
-    containerEl.querySelector('#toggle-fav-filter')?.addEventListener('click', () => {
-      filter.onlyFavorite = !filter.onlyFavorite;
-      render();
-    });
-
-    containerEl.querySelectorAll('[data-speak]').forEach((btn) => {
+  function bindListEvents(root) {
+    root.querySelectorAll('[data-speak]').forEach((btn) => {
       btn.addEventListener('click', () => speakJapanese(btn.dataset.speak, true));
     });
-    containerEl.querySelectorAll('[data-fav]').forEach((btn) => {
+    root.querySelectorAll('[data-fav]').forEach((btn) => {
       btn.addEventListener('click', () => {
         toggleFavoriteVocab(state, btn.dataset.fav);
         render();
       });
     });
-    containerEl.querySelectorAll('[data-edit]').forEach((btn) => {
+    root.querySelectorAll('[data-edit]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const item = state.items.find((v) => v.id === btn.dataset.edit);
         if (!item) return;
@@ -509,12 +471,59 @@ export function mountVocabHub(containerEl, state) {
         render();
       });
     });
-    containerEl.querySelectorAll('[data-del]').forEach((btn) => {
+    root.querySelectorAll('[data-del]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (!confirm('이 단어를 삭제할까요?')) return;
         deleteVocabItem(state, btn.dataset.del);
         render();
       });
     });
+  }
+
+  function bindEvents() {
+    containerEl.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    const addForm = containerEl.querySelector('#add-vocab-form');
+    if (addForm) {
+      addForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(addForm);
+        try {
+          addVocabItem(state, Object.fromEntries(fd.entries()));
+          render();
+        } catch (err) {
+          alert(err.message);
+        }
+      });
+    }
+
+    containerEl.querySelector('#vocab-search')?.addEventListener('input', (e) => {
+      filter.keyword = e.target.value;
+      const next = document.createElement('div');
+      next.innerHTML = renderListTab(queryVocabItems(state.items, filter), []);
+      const list = containerEl.querySelector('.nj-vh-list');
+      list.innerHTML = next.querySelector('.nj-vh-list').innerHTML;
+      bindListEvents(list);
+    });
+    containerEl.querySelector('#vocab-category')?.addEventListener('change', (e) => {
+      filter.category = e.target.value;
+      render();
+    });
+    containerEl.querySelector('#vocab-sort')?.addEventListener('change', (e) => {
+      filter.sortBy = e.target.value;
+      render();
+    });
+    containerEl.querySelector('#toggle-fav-filter')?.addEventListener('click', () => {
+      filter.onlyFavorite = !filter.onlyFavorite;
+      render();
+    });
+
+    bindListEvents(containerEl);
 
     containerEl.querySelector('#random-dir')?.addEventListener('change', (e) => {
       randomDirection = e.target.value;
