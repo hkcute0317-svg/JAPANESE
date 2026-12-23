@@ -101,7 +101,7 @@ const CONVO_DATA = [
 
 const ACHIEVEMENTS = [
   { id: 'a1', icon: 'sprout', title: '첫걸음', desc: '첫 레슨 완료', check: s => s.completedLessons.length >= 1 },
-  { id: 'a2', icon: 'type', title: '히라가나 완주', desc: 'STAGE 01 레슨 완료', check: s => LESSONS.filter(l => l.stageId === 1).every(l => s.completedLessons.includes(l.id)) },
+  { id: 'a2', icon: 'type', title: '문자 완주', desc: '1단원 레슨 완료', check: s => LESSONS.filter(l => l.stageId === 1).every(l => s.completedLessons.includes(l.id)) },
   { id: 'a3', icon: 'cards', title: '어휘 수집가', desc: '단어 5개 이상 학습', check: s => Object.keys(s.vocabSrs).length >= 5 },
   { id: 'a4', icon: 'flame', title: '꾸준함의 시작', desc: '3일 연속 학습', check: s => s.streak >= 3 || s.maxStreak >= 3 },
   { id: 'a5', icon: 'bolt', title: '경험치 성장', desc: '누적 150 XP 달성', check: s => s.xp >= 150 },
@@ -182,7 +182,7 @@ function defaultState() {
     dailyCompleted: 0,
     dailyLessons: [],
     solved: [],
-    curriculum: 2,
+    curriculum: 3,
     items: {},
     studySec: 0,
     dailyDate: getTodayStr()
@@ -247,7 +247,7 @@ function loadState() {
     } else {
       const saved = JSON.parse(raw);
       // 커리큘럼 변경 전 기록은 따로 보관
-      if (saved.curriculum !== 2) localStorage.setItem('nihongo_journey_backup_48', raw);
+      if (saved.curriculum !== 3) localStorage.setItem('nihongo_journey_backup_old', raw);
       parsed = { ...defaultState(), ...migrateCurriculum(saved) };
     }
     parsed.skillStats = { ...defaultState().skillStats, ...(parsed.skillStats || {}) };
@@ -424,8 +424,6 @@ function updateHeader(highlightCls = '') {
   document.getElementById('dailyGoalBadge').textContent = remainToday === 0 ? '✓ 목표 달성' : '목표 진행 중';
   document.getElementById('dailyProgressFill').style.width = `${Math.min(100, (state.dailyCompleted / 3) * 100)}%`;
 
-  document.getElementById('mistakeCountTab').textContent = `${state.mistakes.length}`;
-  document.getElementById('mistakeBadgeCount').textContent = `오답 ${state.mistakes.length}개`;
 }
 
 function switchView(name, btn) {
@@ -513,10 +511,6 @@ function renderJourney() {
   const stageLessons = LESSONS.filter(l => l.stageId === nextStage.id);
   const stageDoneCount = stageLessons.filter(l => state.completedLessons.includes(l.id)).length;
   const stagePct = Math.round((stageDoneCount / stageLessons.length) * 100);
-  const dueVocabCount = Object.values(state.vocabSrs).filter(v => v.nextReview <= getTodayStr()).length;
-  const reviewHint = state.mistakes.length > 0
-    ? `오답 ${state.mistakes.length}문제 복습 가능`
-    : (dueVocabCount > 0 ? `복습 예정 단어 ${dueVocabCount}개` : '현재 복습 대기 항목 없음');
 
   document.getElementById('nextLessonHeroCard').innerHTML = `
     <div class="next-label">${nextStage.badge} · 진행률 ${stagePct}%</div>
@@ -527,7 +521,7 @@ function renderJourney() {
   const dueItems = learnedItems().filter(it => isDueItem(it.key)).length;
   document.getElementById('reviewNotice').innerHTML =
     (learnedItems().length ? `<button class="review-link" onclick="startSmartReview()">${ICON.repeat}<span>오늘의 복습 ${dueItems ? `${dueItems}개 대기` : '· 자유 복습'}</span></button>` : '') +
-    ((state.mistakes.length || dueVocabCount) ? `<button class="review-link" onclick="openReview()">${ICON.repeat}<span>${reviewHint}</span></button>` : '');
+    (state.mistakes.length ? `<button class="review-link" onclick="startMistakeReview()">${ICON.repeat}<span>레슨 오답 ${state.mistakes.length}개 다시 풀기</span></button>` : '');
 
   renderLessonPreviewCard();
 
@@ -1066,17 +1060,20 @@ function renderStep() {
 
   if (session.step === -1) {
     const l = session.lesson;
-    const cells = l.items.filter(i => i.kind !== 'sent');
-    const sents = l.items.filter(i => i.kind === 'sent');
+    const cells = (l.week === 8 || l.week === 32) ? [] : l.items.filter(i => i.kind !== 'sent');
+    const sents = (l.week === 8 || l.week === 32) ? [] : l.items.filter(i => i.kind === 'sent');
     body.innerHTML = `
       <span class="q-type-badge">LESSON ${l.code} · ${l.typeLabel}</span>
       <h2 style="margin:6px 0 6px; font-size:1.35rem; font-weight:900;">${l.title}</h2>
       <p style="margin:0 0 12px; color:var(--text-muted); font-size:0.96875rem;">${l.concept}</p>
+      ${l.points.length ? `<div class="card" style="background:var(--bg); font-size:0.9375rem;">${l.points.map(p => `<p style="margin:0 0 6px;">• ${p}</p>`).join('')}</div>` : ''}
+      ${l.passage ? `<div class="card jp" style="font-size:1.125rem; line-height:1.9;">${l.passage.text}</div>` : ''}
       <div class="concept-grid">
         ${cells.map(c => `
           <div class="kana-cell" onclick="speakJP('${c.read}')">
             <div class="kana-char jp">${c.jp}</div>
             ${c.read !== c.jp ? `<div class="kana-romaji">${c.read}</div>` : ''}
+            ${c.on ? `<div class="kana-romaji">음 ${c.on}</div>` : ''}
             <div class="${c.kind === 'char' ? 'kana-romaji' : 'kana-mean'}">${c.ko}</div>
           </div>
         `).join('')}
@@ -1090,7 +1087,7 @@ function renderStep() {
           <button class="audio-btn" onclick="speakJP('${v.jp.replace(/ /g, '')}')" aria-label="문장 듣기">${ICON.sound}</button>
         </div>
       `).join('')}
-      ${l.items.length ? '' : '<div class="card" style="background:var(--bg);">개념 설명 없이 바로 문제로 점검합니다.</div>'}
+      ${l.type !== 'final' ? '' : '<div class="card" style="background:var(--bg);">개념 설명 없이 바로 문제로 점검합니다.</div>'}
     `;
     footerInner.innerHTML = `<button class="btn btn-primary btn-block" onclick="nextStep()">연습 문제 시작</button>`;
     return;
