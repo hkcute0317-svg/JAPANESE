@@ -206,8 +206,8 @@ body {
 
 @media (max-width: 480px) {
   .dashboard-hero {
-    flex-direction: column;
-    align-items: stretch;
+    align-items: flex-start;
+    gap: 8px;
   }
 }
 
