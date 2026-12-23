@@ -158,7 +158,13 @@ STAGES.forEach(stage => {
   const titles = LESSON_TITLES_BY_STAGE[stage.id] || [];
   titles.forEach((title, idx) => {
     const id = lessonIdSeq++;
-    const rich = RICH_LESSONS[id];
+    const extra = window.EXTRA_LESSONS[id];
+    const base = RICH_LESSONS[id];
+    const rich = base
+      ? { ...base,
+          cards: window.EXTRA_CARDS[id] || base.cards,
+          questions: window.EXTRA_QUESTIONS[id] ? [...base.questions, window.EXTRA_QUESTIONS[id]] : base.questions }
+      : extra;
     const isTest = rich?.isUnitTest || idx === titles.length - 1;
     const defaultSkill = stage.id <= 2 ? 'kana' : (stage.id <= 4 ? 'vocab' : (stage.id <= 7 ? 'grammar' : 'reading'));
 
@@ -385,6 +391,8 @@ function defaultState() {
     totalAnswered: 0,
     totalCorrect: 0,
     dailyCompleted: 0,
+    dailyLessons: [],
+    solved: [],
     dailyDate: getTodayStr()
   };
 }
@@ -450,8 +458,11 @@ function loadState() {
     if (parsed.dailyDate !== getTodayStr()) {
       parsed.dailyDate = getTodayStr();
       parsed.dailyCompleted = 0;
+      parsed.dailyLessons = [];
       parsed.dailyGoalBonusClaimed = false;
     }
+    // 어제도 오늘도 학습하지 않았으면 연속 기록 종료
+    if (parsed.lastStudyDate !== getTodayStr() && parsed.lastStudyDate !== addDaysStr(-1)) parsed.streak = 0;
     return parsed;
   } catch {
     return defaultState();
@@ -491,6 +502,29 @@ function markStudiedToday() {
   if (state.streak > state.maxStreak) state.maxStreak = state.streak;
   state.lastStudyDate = today;
   return true;
+}
+
+// 복습 일정은 새 단어이거나 복습일이 된 경우에만 다음 단계로 이동
+function advanceSrs(vid) {
+  const prev = state.vocabSrs[vid];
+  if (prev && prev.nextReview > getTodayStr()) return 0;
+  const nextIdx = prev && prev.reviews ? Math.min(SRS_INTERVALS.length - 1, prev.stageIdx + 1) : 0;
+  const days = SRS_INTERVALS[nextIdx];
+  state.vocabSrs[vid] = { stageIdx: nextIdx, nextReview: addDaysStr(days), reviews: (prev ? prev.reviews : 0) + 1 };
+  return days;
+}
+
+function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function questionKey(q) {
+  return `${q.prompt}|${Array.isArray(q.answer) ? q.answer.join('') : q.answer}`;
 }
 
 function showToast(msg) {
@@ -862,14 +896,11 @@ function selectVocabCat(cat) {
 }
 
 function reviewVocabItem(id) {
-  const prev = state.vocabSrs[id] || { stageIdx: 0, reviews: 0 };
-  const nextIdx = Math.min(SRS_INTERVALS.length - 1, prev.reviews === 0 ? 0 : prev.stageIdx + 1);
-  const days = SRS_INTERVALS[nextIdx];
-  state.vocabSrs[id] = {
-    stageIdx: nextIdx,
-    nextReview: addDaysStr(days),
-    reviews: prev.reviews + 1
-  };
+  const days = advanceSrs(id);
+  if (!days) {
+    showToast(`이미 예약됨 · 다음 복습 ${state.vocabSrs[id].nextReview}`);
+    return;
+  }
   state.xp += 3;
   markStudiedToday();
   saveState('xp');
@@ -882,7 +913,9 @@ function startWeakVocabDrill() {
     const srs = state.vocabSrs[v.id];
     return !srs || srs.nextReview <= getTodayStr() || (srs.reviews || 0) < 2;
   });
-  const pool = (dueOrWeak.length ? dueOrWeak : VOCAB_DATA).slice(0, 6);
+  const isDue = v => state.vocabSrs[v.id] && state.vocabSrs[v.id].nextReview <= getTodayStr();
+  const candidates = shuffle(dueOrWeak.length ? dueOrWeak : VOCAB_DATA);
+  const pool = [...candidates.filter(isDue), ...candidates.filter(v => !isDue(v))].slice(0, 6);
   const questions = pool.map(v => {
     const distractors = VOCAB_DATA
       .filter(x => x.id !== v.id)
@@ -1145,7 +1178,7 @@ function applyVkTransform(fnType) {
   const inp = document.getElementById('qInput');
   if (!inp || session.checked) return;
   const val = inp.value;
-  if (!val) return;
+  if (!val && fnType !== 'sokuon') return;
   const lastChar = val.slice(-1);
   const head = val.slice(0, -1);
 
@@ -1154,8 +1187,7 @@ function applyVkTransform(fnType) {
   } else if (fnType === 'handakuten' && VK_HANDAKUTEN[lastChar]) {
     inp.value = head + VK_HANDAKUTEN[lastChar];
   } else if (fnType === 'sokuon') {
-    const smallTsu = /[ア-ン]/.test(lastChar) ? 'ッ' : 'っ';
-    inp.value = head + smallTsu + lastChar;
+    inp.value = val + (vkScriptMode === 'kata' ? 'ッ' : 'っ');
   } else if (fnType === 'choon') {
     inp.value = val + 'ー';
   } else if (fnType === 'space') {
@@ -1259,31 +1291,28 @@ function renderStep() {
 
   if (session.step >= total) {
     const scorePct = total === 0 ? 100 : Math.round((session.correctCount / total) * 100);
-    const passed = !session.lesson.isUnitTest || scorePct >= 80;
+    const passLine = session.lesson.isUnitTest ? 80 : 70;
+    const passed = session.mode !== 'lesson' || scorePct >= passLine;
     const prevLv = getLevelInfo(state.xp).lv;
     let xpGain = 0;
     let streakIncreased = false;
 
     if (passed && !session.rewardClaimed) {
       session.rewardClaimed = true;
-      xpGain = session.mode === 'lesson' ? (session.lesson.isUnitTest ? 40 : 20) : 15;
+      const firstClear = session.mode === 'lesson' && !state.completedLessons.includes(session.lesson.id);
+      if (session.mode === 'lesson') xpGain = firstClear ? (session.lesson.isUnitTest ? 40 : 20) : 0;
+      else if (session.mode === 'review') xpGain = 15;
+      else xpGain = session.srsAdvanced ? 15 : 0;
       state.xp += xpGain;
       streakIncreased = markStudiedToday();
 
       if (session.mode === 'lesson') {
-        if (!state.completedLessons.includes(session.lesson.id)) {
-          state.completedLessons.push(session.lesson.id);
+        if (firstClear) state.completedLessons.push(session.lesson.id);
+        (session.lesson.vocabIds || []).forEach(advanceSrs);
+        if (!state.dailyLessons.includes(session.lesson.id)) {
+          state.dailyLessons.push(session.lesson.id);
+          state.dailyCompleted += 1;
         }
-        (session.lesson.vocabIds || []).forEach(vid => {
-          const prev = state.vocabSrs[vid] || { stageIdx: 0, reviews: 0 };
-          const nextIdx = Math.min(SRS_INTERVALS.length - 1, prev.reviews === 0 ? 0 : prev.stageIdx + 1);
-          state.vocabSrs[vid] = {
-            stageIdx: nextIdx,
-            nextReview: addDaysStr(SRS_INTERVALS[nextIdx]),
-            reviews: prev.reviews + 1
-          };
-        });
-        state.dailyCompleted += 1;
         if (state.dailyCompleted >= 3 && !state.dailyGoalBonusClaimed) {
           state.dailyGoalBonusClaimed = true;
           state.xp += 20;
@@ -1305,9 +1334,9 @@ function renderStep() {
     body.innerHTML = `
       <div style="text-align:center; padding:16px 8px;">
         <div id="mascotSlotResult" class="mascot-slot" style="justify-content:center; margin-bottom:10px;"></div>
-        <h2 style="margin:0 0 6px; font-size:1.4rem; font-weight:900;">${passed ? (leveledUp ? '레벨 상승 & 레슨 완료!' : '레슨 완료!') : '단원 평가 80% 미달'}</h2>
+        <h2 style="margin:0 0 6px; font-size:1.4rem; font-weight:900;">${passed ? (leveledUp ? '레벨 상승 & 레슨 완료!' : '레슨 완료!') : `통과 기준 ${passLine}% 미달`}</h2>
         <p style="color:var(--text-muted); margin:0 0 14px; font-size:0.9375rem;">
-          ${passed ? '다음 레슨으로 자연스럽게 이어가 보세요.' : '정답률 80% 이상 달성 시 다음 스테이지가 열립니다.'}
+          ${passed ? '다음 레슨으로 자연스럽게 이어가 보세요.' : `정답률 ${passLine}% 이상이면 다음 레슨이 열립니다. 다시 도전해 보세요.`}
         </p>
         ${passed ? `<div class="stat-pill lv nowrap-unit" style="font-size:0.95rem; padding:7px 14px; margin-bottom:14px;">⚡ +${xpGain} XP 획득</div>` : ''}
 
@@ -1369,9 +1398,9 @@ function renderStep() {
   }
 
   if (q.type === 'mcq' || q.type === 'listen') {
-    html += `<div class="options-grid">${q.options.map(o => `<button class="opt-btn jp" onclick="pickOpt(this, '${o.replace(/'/g, "\\'")}')">${o}</button>`).join('')}</div>`;
+    html += `<div class="options-grid">${shuffle(q.options).map(o => `<button class="opt-btn jp" onclick="pickOpt(this, '${o.replace(/'/g, "\\'")}')">${o}</button>`).join('')}</div>`;
   } else if (q.type === 'build') {
-    html += `<div class="build-zone" id="buildZone"></div><div class="word-bank">${q.bank.map((w, i) => `<button class="word-chip jp" id="wb-${i}" onclick="pickWord('${w}', ${i})">${w}</button>`).join('')}</div>`;
+    html += `<div class="build-zone" id="buildZone"></div><div class="word-bank">${shuffleBank(q).map((w, i) => `<button class="word-chip jp" id="wb-${i}" onclick="pickWord('${w}', ${i})">${w}</button>`).join('')}</div>`;
   } else if (q.type === 'input') {
     html += `
       <input type="text" class="text-input-quiz jp" id="qInput" placeholder="일본어 IME 또는 아래 가상 키보드로 입력..." oninput="session.selected = this.value.trim()" />
@@ -1387,6 +1416,13 @@ function renderStep() {
     window.MascotController.refreshSlots();
   }
   footerInner.innerHTML = `<button class="btn btn-primary btn-block" onclick="submitAnswer()">정답 확인</button>`;
+}
+
+function shuffleBank(q) {
+  let bank = shuffle(q.bank);
+  // 정답 순서가 그대로 보이면 다시 섞기
+  for (let n = 0; n < 10 && q.answer.every((w, i) => bank[i] === w); n++) bank = shuffle(q.bank);
+  return bank;
 }
 
 function pickOpt(btn, val) {
@@ -1433,19 +1469,32 @@ function submitAnswer() {
   session.checked = true;
   state.totalAnswered += 1;
 
-  const sk = session.lesson.skill || 'vocab';
+  const sk = (session.mode === 'review' && q.skill) || session.lesson.skill || 'vocab';
   if (!state.skillStats[sk]) state.skillStats[sk] = { right: 0, total: 0 };
   state.skillStats[sk].total += 1;
 
   const footer = document.getElementById('lessonFooter');
   const footerInner = document.getElementById('lessonFooterInner');
 
+  // 단어 복습 결과를 복습 일정에 반영
+  if (session.mode === 'weak_vocab' && q.vocabId) {
+    if (ok) {
+      if (advanceSrs(q.vocabId)) session.srsAdvanced = true;
+    } else {
+      state.vocabSrs[q.vocabId] = { stageIdx: 0, nextReview: addDaysStr(1), reviews: 1 };
+      session.srsAdvanced = true;
+    }
+  }
+
   if (ok) {
     session.correctCount += 1;
     session.comboCount += 1;
     state.totalCorrect += 1;
     state.skillStats[sk].right += 1;
-    const bonusXp = session.comboCount >= 2 ? 10 : 5;
+    // 같은 문제의 XP는 한 번만 지급
+    const key = questionKey(q);
+    const bonusXp = state.solved.includes(key) ? 0 : (session.comboCount >= 2 ? 10 : 5);
+    if (bonusXp) state.solved.push(key);
     state.xp += bonusXp;
 
     if (q.type === 'mcq' || q.type === 'listen') {
@@ -1459,14 +1508,14 @@ function submitAnswer() {
     }
 
     if (session.mode === 'review') {
-      state.mistakes = state.mistakes.filter(m => m.prompt !== q.prompt);
+      state.mistakes = state.mistakes.filter(m => questionKey(m) !== questionKey(q));
     }
     if (window.MascotController) {
       window.MascotController.onAnswerCorrect(session.comboCount);
     }
     footer.className = 'lesson-footer correct';
     footerInner.innerHTML = `
-      <div class="feedback-title correct">✓ 잘했어요 · 정답입니다 (+${bonusXp} XP${session.comboCount >= 2 ? ' · 연속 정답 보너스' : ''})</div>
+      <div class="feedback-title correct">✓ 잘했어요 · 정답입니다${bonusXp ? ` (+${bonusXp} XP${session.comboCount >= 2 ? ' · 연속 정답 보너스' : ''})` : ''}</div>
       <div class="feedback-desc">${q.explain}</div>
       <button class="btn btn-gold btn-block" onclick="nextStep()">다음 문제 →</button>
     `;
@@ -1491,11 +1540,11 @@ function submitAnswer() {
       });
     }
 
-    const existing = state.mistakes.find(m => m.prompt === q.prompt);
+    const existing = state.mistakes.find(m => questionKey(m) === questionKey(q));
     if (existing) {
       existing.wrongCount = (existing.wrongCount || 1) + 1;
     } else {
-      state.mistakes.push({ ...q, wrongCount: 1 });
+      state.mistakes.push({ ...q, skill: sk, wrongCount: 1 });
     }
     if (window.MascotController) {
       window.MascotController.onAnswerWrong();
