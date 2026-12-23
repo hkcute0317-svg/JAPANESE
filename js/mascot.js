@@ -19,19 +19,19 @@
       state: 'happy',
       expr: 'happy',
       durationMs: 900,
-      bubble: '간지러워~ 간지러워! 깃털 건드리지 마!'
+      bubble: '간지러워..~' '
     },
     {
       state: 'greeting',
       expr: 'surprised',
       durationMs: 950,
-      bubble: '에헤헤, 갑자기 만지면 부끄럽잖아…'
+      bubble: '으악.. '
     },
     {
       state: 'wrong',
       expr: 'disappointed',
       durationMs: 750,
-      bubble: '아야야! 살살 건드려 줘~'
+      bubble: '아야!..'
     }
   ];
 
