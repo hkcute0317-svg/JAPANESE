@@ -57,45 +57,7 @@
 
     <!-- 2. 단어장 및 오답 복습 -->
     <section id="view-vocab" class="view">
-      <div class="card compact-mascot-banner">
-        <div id="mascotSlotVocab" class="mascot-slot"></div>
-        <div style="min-width:0; flex:1;">
-          <h1 class="page-heading">단어장 &amp; 복습</h1>
-          <p class="summary-sub">주제별 단어와 간격 반복(SRS) 복습, 틀린 문제 복습을 함께 진행합니다.</p>
-        </div>
-      </div>
-
-      <div class="tabs">
-        <button class="tab-btn active" onclick="switchVocabTab('all', this)">단어장</button>
-        <button class="tab-btn" onclick="switchVocabTab('mistakes', this)">오답 복습 <span class="nowrap-unit">(<span id="mistakeCountTab">0</span>)</span></button>
-      </div>
-
-      <div id="vocabAllPane">
-        <div class="card" style="padding:14px; margin-bottom:12px;">
-          <div class="meta-row" style="margin-bottom:8px;">
-            <span class="nowrap-unit" id="dueVocabSummary">복습 예정 단어 0개</span>
-            <button class="btn btn-secondary btn-sm" onclick="startWeakVocabDrill()">약한 단어 복습</button>
-          </div>
-          <div class="chip-row" id="vocabCategoryChips" style="margin-bottom:8px;"></div>
-          <div class="chip-row" id="vocabFilterChips" style="margin-bottom:0;"></div>
-        </div>
-        <input type="text" class="search-input" id="vocabSearch" placeholder="단어, 읽기, 뜻, 예문 검색..." oninput="renderVocab()" />
-        <div id="vocabList"></div>
-      </div>
-
-      <div id="vocabMistakesPane" style="display:none;">
-        <div class="card">
-          <div class="meta-row" style="margin-bottom:6px;">
-            <strong>오답 노트 &amp; 재도전</strong>
-            <span class="status-tag active nowrap-unit" id="mistakeBadgeCount">오답 0개</span>
-          </div>
-          <p style="margin:0 0 12px; font-size:0.9375rem; color:var(--text-muted);">
-            틀린 문제가 자동 수집되며 반복 오답 횟수가 기록됩니다. 복습 완료 시 +15 XP를 획득합니다.
-          </p>
-          <button class="btn btn-primary btn-block" onclick="startMistakeReview()">오답 복습 시작하기</button>
-        </div>
-        <div id="mistakeList"></div>
-      </div>
+      <div id="vocab-hub-root"></div>
     </section>
 
     <!-- 3. 학습 도구 (문법 & 회화) -->
@@ -217,5 +179,6 @@
   <script src="./js/curriculum.js"></script>
   <script src="./js/learning.js"></script>
   <script src="./js/app.js"></script>
+  <script type="module" src="./js/vocabHub.js"></script>
 </body>
 </html>
