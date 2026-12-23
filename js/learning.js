@@ -29,7 +29,7 @@ function itemStatus(key) {
   const r = itemRec(key);
   if (!r) return '신규';
   if (r.due <= getTodayStr() || r.wrong > r.right) return '복습 필요';
-  if (r.lv >= 5) return '숙달';
+  if (r.lv >= 5 && r.types.some(t => ['직접 입력', '작문', '글자 조합', '한국어 → 일본어'].includes(t))) return '숙달';
   if (r.lv >= 3 && r.types.length >= 2) return '익숙함';
   return '학습 중';
 }
@@ -60,48 +60,54 @@ function matchFrom(items) {
   return set.length >= 3 ? CUR.match(set) : null;
 }
 
-// 새 내용 약 70% + 이전 내용 약 30%
+// 주차 내용을 학습 단계별로 다른 방식으로 출제
+function passageQuestions(lesson) {
+  if (!lesson.passage) return [];
+  return lesson.passage.qs.map(([prompt, answer, ...wrong]) => ({
+    type: 'mcq', label: '독해', prompt, target: lesson.passage.text, audio: lesson.passage.text,
+    answer, options: [answer, ...wrong], explain: lesson.passage.text
+  }));
+}
+
+const PRODUCE = ['input', 'compose', 'order'];
+
 function buildLesson(lesson) {
-  if (!lesson.items.length) {
-    const stages = lesson.mix || [lesson.stageId];
-    let pool = Object.values(CUR.ITEMS).filter(it => stages.includes(it.stage));
-    if (!pool.length) pool = Object.values(CUR.ITEMS);
-    const chosen = shuffle(byNeed(pool).slice(0, lesson.count * 2)).slice(0, lesson.count - 1);
-    const qs = chosen.map(it => CUR.question(it, 2));
-    const m = matchFrom(shuffle(pool));
-    qs.splice(3, 0, m || CUR.question(shuffle(pool)[0], 2));
-    return qs;
+  if (lesson.type === 'final') {
+    const pool = lesson.pool();
+    const chosen = byNeed(pool).slice(0, lesson.mode === 'weak' ? lesson.count : lesson.count * 3);
+    const picked = shuffle(chosen).slice(0, lesson.count);
+    const qs = picked.map(it => (lesson.mode === 'write' ? CUR.MAKERS.write(it) : CUR.question(it, 2)));
+    const reading = lesson.mode === 'test' || lesson.code === 'F-4'
+      ? shuffle(LESSONS.filter(l => l.passage && l.type === 'test').flatMap(passageQuestions)).slice(0, 4) : [];
+    return [...qs.slice(0, lesson.count - reading.length), ...reading];
   }
 
-  const earlier = byNeed(learnedItems(lesson.id).filter(it => !lesson.items.includes(it)));
-  const review = earlier.slice(0, Math.min(4, earlier.length));
-  const newCount = lesson.count - review.length;
+  const { type, items, count } = lesson;
+  const kindsFirst = shuffle(items);
+  const half = Math.ceil(items.length / 2);
+  const part = type === 'concept' ? items.slice(0, half) : type === 'basic' ? items.slice(half) : kindsFirst;
+  const earlier = byNeed(learnedItems(lesson.id).filter(it => !items.includes(it)));
+  const review = earlier.slice(0, type === 'cumul' ? Math.ceil(count / 2) : type === 'test' ? 3 : 2);
+  const reading = ['deep', 'test', 'cumul'].includes(type) ? passageQuestions(lesson) : [];
+  const extra = [];
+  if (type === 'concept' || type === 'basic') { const m = matchFrom(shuffle(part)); if (m) extra.push(m); }
+  if (type === 'deep' || type === 'test') { const f = items.length >= 4 && CUR.findError(shuffle(items)); if (f) extra.push(f); }
 
-  let fresh = byNeed(lesson.items);
-  // 단어와 문장이 함께 있으면 번갈아 배치
-  const words = fresh.filter(i => i.kind !== 'sent'), sents = fresh.filter(i => i.kind === 'sent');
-  fresh = [];
-  for (let i = 0; i < Math.max(words.length, sents.length); i++) {
-    if (words[i]) fresh.push(words[i]);
-    if (sents[i]) fresh.push(sents[i]);
-  }
-  const at = i => fresh[i % fresh.length];
-
-  const easy = [], basic = [], applied = [];
-  const match = matchFrom(lesson.items);
-  if (match) easy.push(match);
-  const found = lesson.items.length >= 4 ? CUR.findError(lesson.items) : null;
-  const rest = newCount - (match ? 1 : 0) - (found ? 1 : 0);
-  for (let i = 0; i < rest; i++) {
-    const it = at(i);
-    if (i < rest / 3) easy.push(ask(it, ['meaning', 'interpret']));
-    else if (i < (rest * 2) / 3) basic.push(ask(it, ['reverse', 'listen', 'hear', 'readKanji']));
-    else applied.push(ask(it, levelOf(it) >= 1 || i >= rest - 2 ? ['input', 'compose', 'order', 'blank'] : ['compose', 'order', 'blank']));
-  }
-  if (found) applied.push(found);
-  const last = applied.pop();
-  const reviewQs = review.map(it => CUR.question(it, levelOf(it)));
-  return [...easy, ...basic, ...applied, ...reviewQs, ...(last ? [last] : [])];
+  const need = count - review.length - reading.length - extra.length;
+  const sents = shuffle(part.filter(i => i.kind === 'sent'));
+  const rest = shuffle(part.filter(i => i.kind !== 'sent'));
+  // 심화·응용·평가는 문장을 먼저, 나머지는 단어·글자를 먼저
+  const ordered = ['deep', 'apply', 'test'].includes(type) ? [...sents, ...rest] : [...rest.slice(0, need - Math.min(3, sents.length)), ...sents, ...rest];
+  const source = ordered.length ? ordered : shuffle(items);
+  const main = Array.from({ length: need }, (_, n) => {
+    const it = source[n % source.length];
+    if (type === 'concept') return ask(it, ['meaning', 'interpret']);
+    if (type === 'basic') return ask(it, ['reverse', 'listen', 'hear', 'readKanji', 'meaning']);
+    if (type === 'deep') return ask(it, ['blank', 'order', 'compose', 'interpret', 'readKanji']);
+    if (type === 'apply') return it.kind === 'sent' ? CUR.MAKERS[lesson.week >= 29 ? 'write' : 'order'](it) : ask(it, PRODUCE);
+    return CUR.question(it, 2);
+  });
+  return [...extra, ...main, ...reading, ...review.map(it => CUR.question(it, levelOf(it)))];
 }
 
 function startSmartReview() {
@@ -112,20 +118,24 @@ function startSmartReview() {
   startSession('srs', { id: 'srs', code: 'SRS', title: '오늘의 복습', skill: null }, items.map(it => CUR.question(it, Math.max(levelOf(it), 1))));
 }
 
-// ---------- 48레슨 기록 → 새 커리큘럼 ----------
+// ---------- 이전 커리큘럼 기록 → 32주 과정 ----------
+// 48레슨 기록: 주차별로 대응하는 옛 레슨 번호
+const WEEK_FROM_48 = [[1, 2], [3], [4], [5, 6], [7], [8], [9, 10, 11], [12], [13], [14, 16], [17], [22], [15], [24], [30], [19, 20, 21],
+  [31], [32], [33, 34], [36], [25, 26], [27], [28, 29], [44], [37], [38, 39, 40], [41], [23], [18], [46], [43], [48]];
+
 function migrateCurriculum(raw) {
-  if (!raw || raw.curriculum === 2) return raw;
+  if (!raw || raw.curriculum === 3) return raw;
   const done = new Set((raw.completedLessons || []).map(Number));
-  const need = {};
-  Object.entries(OLD_TO_NEW).forEach(([oldId, codes]) => codes.split(' ').forEach(code => (need[code] = need[code] || []).push(Number(oldId))));
-  const completed = [];
   const items = { ...(raw.items || {}) };
-  CUR.LESSONS.forEach(l => {
-    const [s, n] = l.code.split('-');
-    const olds = need[`${s}-${n}`];
-    if (!olds || !olds.every(id => done.has(id))) return;
-    completed.push(l.id);
-    l.items.forEach(it => { items[it.key] = items[it.key] || { lv: 1, due: getTodayStr(), right: 1, wrong: 0, types: [], up: '' }; });
+  const completed = [];
+  Object.entries(CUR.WEEK_ITEMS).forEach(([week, list]) => {
+    const olds = WEEK_FROM_48[week - 1] || [];
+    const passed = raw.curriculum === 2
+      ? list.length && list.filter(it => items[it.key] && items[it.key].right > 0).length >= list.length * 0.8
+      : olds.length && olds.every(id => done.has(id));
+    if (!passed) return;
+    CUR.LESSONS.filter(l => l.week === Number(week)).forEach(l => completed.push(l.id));
+    list.forEach(it => { items[it.key] = items[it.key] || { lv: 1, due: getTodayStr(), right: 1, wrong: 0, types: [], up: '' }; });
   });
-  return { ...raw, curriculum: 2, completedLessons: completed, items, dailyLessons: [] };
+  return { ...raw, curriculum: 3, completedLessons: completed, items, dailyLessons: [] };
 }
