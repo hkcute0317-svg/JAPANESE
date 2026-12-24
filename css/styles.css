@@ -1201,6 +1201,9 @@ button.stage-header { display: block; width: calc(100% - 8px); text-align: left;
 .intro-points { background: var(--bg); font-size: 0.9375rem; }
 .intro-points p { margin: 0 0 6px; word-break: keep-all; }
 .intro-list { padding-left: 20px; font-weight: 800; line-height: 2; }
+.today-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.today-chips .intro-chip { padding: 4px 10px; font-size: 1rem; }
+.today-flow { margin: 10px 0 0; font-size: 0.875rem; font-weight: 800; color: var(--secondary-dark); }
 .intro-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .intro-chip { padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--surface); font-size: 1.15rem; font-weight: 800; }
 .intro-chip.wide { width: 100%; font-size: 1rem; }
