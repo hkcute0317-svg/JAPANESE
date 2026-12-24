@@ -102,7 +102,9 @@ const CONVO_DATA = [
 const ACHIEVEMENTS = [
   { id: 'a1', icon: 'sprout', title: '첫걸음', desc: '첫 레슨 완료', check: s => s.completedLessons.length >= 1 },
   { id: 'a2', icon: 'type', title: '문자 완주', desc: '1단원 레슨 완료', check: s => LESSONS.filter(l => l.stageId === 1).every(l => s.completedLessons.includes(l.id)) },
-  { id: 'a3', icon: 'cards', title: '어휘 수집가', desc: '단어 5개 이상 학습', check: s => Object.keys(s.vocabSrs).length >= 5 },
+  { id: 'a3', icon: 'cards', title: '어휘 수집가', desc: '단어 30개 이상 학습', check: s => Object.keys(s.items).filter(k => k.startsWith('word:')).length >= 30 },
+  { id: 'a7', icon: 'type', title: '글자 숙달', desc: '글자 46개를 간격을 두고 3번 이상 맞히기', check: s => Object.entries(s.items).filter(([k, r]) => k.startsWith('char:') && r.lv >= 3).length >= 46 },
+  { id: 'a8', icon: 'cap', title: '동사 활용 완주', desc: '5·6단원 활용 연습 모두 완료', check: s => LESSONS.filter(l => l.type === 'drill').every(l => s.completedLessons.includes(l.id)) },
   { id: 'a4', icon: 'flame', title: '꾸준함의 시작', desc: '3일 연속 학습', check: s => s.streak >= 3 || s.maxStreak >= 3 },
   { id: 'a5', icon: 'bolt', title: '경험치 성장', desc: '누적 150 XP 달성', check: s => s.xp >= 150 },
   { id: 'a6', icon: 'cap', title: '여정 개척자', desc: '레슨 10개 이상 완료', check: s => s.completedLessons.length >= 10 }
@@ -182,7 +184,7 @@ function defaultState() {
     dailyCompleted: 0,
     dailyLessons: [],
     solved: [],
-    curriculum: 4,
+    curriculum: 5,
     items: {},
     studySec: 0,
     dailyDate: getTodayStr()
@@ -247,7 +249,7 @@ function loadState() {
     } else {
       const saved = JSON.parse(raw);
       // 커리큘럼 변경 전 기록은 따로 보관
-      if (saved.curriculum !== 4) localStorage.setItem('nihongo_journey_backup_old', raw);
+      if (saved.curriculum !== 5) localStorage.setItem('nihongo_journey_backup_old', raw);
       parsed = { ...defaultState(), ...migrateCurriculum(saved) };
     }
     parsed.skillStats = { ...defaultState().skillStats, ...(parsed.skillStats || {}) };
@@ -371,7 +373,7 @@ function getTypeIconSvg(typeLabel) {
   if (typeLabel.includes('단어') || typeLabel.includes('한자')) {
     return `<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`;
   }
-  if (typeLabel.includes('문법')) {
+  if (typeLabel.includes('문법') || typeLabel.includes('활용')) {
     return `<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
   }
   if (typeLabel.includes('문장')) {
@@ -504,6 +506,17 @@ function renderLessonPreviewCard() {
   `;
 }
 
+// 첫 화면: 이번 레슨에서 배울 내용과 순서
+function todayPreview(l) {
+  const names = l.cards ? l.cards.map(c => c[0]) : l.type === 'learn' ? l.items.map(i => i.jp) : [];
+  const review = learnedItems(l.id).filter(it => !l.items.includes(it)).length;
+  const steps = l.type === 'learn' || l.type === 'grammar'
+    ? [review ? '지난 내용 복습' : '', '하나씩 배우기', '바로 확인'] : l.type === 'drill' ? ['활용 연습'] : ['문제 풀기', '틀린 것 확인'];
+  return `
+    ${names.length ? `<div class="today-chips">${names.map(n => `<span class="intro-chip jp${n.length > 8 ? ' wide' : ''}">${n}</span>`).join('')}</div>` : ''}
+    <p class="today-flow">${steps.filter(Boolean).join(' → ')}</p>`;
+}
+
 function renderJourney() {
   const nextId = getNextLessonId();
   const nextLesson = LESSONS.find(l => l.id === nextId) || LESSONS[0];
@@ -516,6 +529,7 @@ function renderJourney() {
     <div class="next-label">${nextStage.badge} · 진행률 ${stagePct}%</div>
     <h1 class="next-title">LESSON ${nextLesson.code} · ${nextLesson.title}</h1>
     <p class="summary-sub">${nextLesson.typeLabel} · 약 ${nextLesson.minutes}분 · ${nextLesson.info || `${nextLesson.count}문항`}</p>
+    ${todayPreview(nextLesson)}
     <button class="btn btn-primary btn-block next-btn" onclick="openLesson(${nextLesson.id})">${state.completedLessons.length ? '이어서 학습하기' : '학습 시작하기'}</button>
   `;
   const dueItems = learnedItems().filter(it => isDueItem(it.key)).length;
@@ -1180,13 +1194,15 @@ function renderStep() {
 
   let html = `
     <div class="q-top-bar">
-      <span class="q-type-badge">${q.retry ? '다시 확인' : '확인'} · ${q.label || '연습'}</span>
+      <span class="q-type-badge">${q.warm ? '지난 내용 복습' : q.retry ? '다시 확인' : '확인'} · ${q.label || '연습'}</span>
       <div id="mascotSlotQuiz" class="mascot-slot"></div>
     </div>
     <h2 class="q-prompt">${q.prompt}</h2>
   `;
 
   if (q.type === 'listen') {
+    html += `<div class="q-target"><button class="btn btn-secondary" onclick="speakJP('${q.audio}')">${ICON.sound} 일본어 음성 재생</button></div>`;
+  } else if (q.listenOnly) {
     html += `<div class="q-target"><button class="btn btn-secondary" onclick="speakJP('${q.audio}')">${ICON.sound} 일본어 음성 재생</button></div>`;
   } else if (q.target) {
     html += `<div class="q-target jp">${q.target} ${q.audio ? `<button class="audio-btn" style="vertical-align:middle;" onclick="speakJP('${q.audio}')" aria-label="음성 재생">${ICON.sound}</button>` : ''}</div>`;
@@ -1406,9 +1422,7 @@ function submitAnswer() {
     state.skillStats[sk].right += 1;
     // 같은 문제의 XP는 한 번만 지급
     const key = questionKey(q);
-    const bonusXp = state.solved.includes(key) ? 0 : (session.comboCount >= 2 ? 10 : 5);
-    if (bonusXp) state.solved.push(key);
-    state.xp += bonusXp;
+    if (!state.solved.includes(key)) state.solved.push(key);
 
     if (q.type === 'mcq' || q.type === 'listen') {
       document.querySelectorAll('.opt-btn').forEach(btn => {
@@ -1431,11 +1445,11 @@ function submitAnswer() {
     }
     footer.className = 'lesson-footer correct';
     footerInner.innerHTML = `
-      <div class="feedback-title correct">✓ 잘했어요 · 정답입니다${bonusXp ? ` (+${bonusXp} XP${session.comboCount >= 2 ? ' · 연속 정답 보너스' : ''})` : ''}</div>
+      <div class="feedback-title correct">✓ 잘했어요 · 정답입니다${session.comboCount >= 2 ? ` · ${session.comboCount}연속` : ''}</div>
       <div class="feedback-desc">${q.explain}</div>
       <button class="btn btn-gold btn-block" onclick="nextStep()">다음 문제 →</button>
     `;
-    saveState('xp');
+    saveState();
   } else {
     session.comboCount = 0;
     document.getElementById('lessonBody').classList.add('shake');
