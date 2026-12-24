@@ -32,11 +32,11 @@ function getSeedWords() {
 
 // 커리큘럼의 단어를 한 번만 추가 (기존 단어와 시험 기록은 유지)
 function addCurriculumWords(state) {
-  if (state.curriculumSeeded === 3 || typeof CUR === 'undefined') return;
+  if (state.curriculumSeeded === 5 || typeof CUR === 'undefined') return;
   const have = new Set(state.items.map((i) => `${i.reading}|${i.meaningKo}`));
   const base = Date.now() - 100000;
   Object.values(CUR.ITEMS)
-    .filter((it) => it.kind === 'word' && !have.has(`${it.read}|${it.ko}`) && !state.items.some((i) => i.id === `cur_${it.jp}`))
+    .filter((it) => it.kind === 'word' && (state.curriculumSeeded !== 3 || (it.week >= 29 && it.week <= 32)) && !have.has(`${it.read}|${it.ko}`) && !state.items.some((i) => i.id === `cur_${it.jp}`))
     .forEach((it, n) => {
       state.items.push({
         id: `cur_${it.jp}`,
@@ -56,7 +56,7 @@ function addCurriculumWords(state) {
         updatedAt: base - n
       });
     });
-  state.curriculumSeeded = 3;
+  state.curriculumSeeded = 5;
   saveVocabState(state);
 }
 
