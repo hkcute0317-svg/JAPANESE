@@ -1194,3 +1194,32 @@ body {
 button.stage-header { display: block; width: calc(100% - 8px); text-align: left; background: none; border: 0; padding: 0; font-family: inherit; color: var(--text); cursor: pointer; }
 .match-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .match-no { display: inline-block; min-width: 20px; margin-left: 4px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 0.75rem; }
+
+/* 하나씩 배우는 학습 카드 */
+.intro-title { margin: 6px 0; font-size: 1.35rem; font-weight: 900; word-break: keep-all; }
+.intro-desc { margin: 0 0 12px; color: var(--text-muted); font-size: 0.96875rem; }
+.intro-points { background: var(--bg); font-size: 0.9375rem; }
+.intro-points p { margin: 0 0 6px; word-break: keep-all; }
+.intro-list { padding-left: 20px; font-weight: 800; line-height: 2; }
+.intro-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.intro-chip { padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--surface); font-size: 1.15rem; font-weight: 800; }
+.intro-chip.wide { width: 100%; font-size: 1rem; }
+.learn-card { text-align: center; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px 16px; word-break: keep-all; }
+.learn-big { font-size: 7rem; line-height: 1.15; font-weight: 700; }
+.learn-sound { font-size: 1.6rem; font-weight: 900; margin-bottom: 12px; }
+.learn-sound span { font-size: 1rem; color: var(--secondary-dark); margin-left: 6px; }
+.learn-word { font-size: 2.8rem; line-height: 1.3; font-weight: 800; }
+.learn-read { font-size: 1.15rem; color: var(--secondary-dark); font-weight: 700; }
+.learn-mean { font-size: 1.35rem; font-weight: 900; margin: 6px 0 14px; }
+.learn-sentence { font-size: 1.6rem; font-weight: 800; line-height: 1.6; }
+.learn-form { font-size: 1.6rem; font-weight: 900; color: var(--primary-dark); }
+.learn-desc { text-align: left; font-size: 1.0625rem; line-height: 1.7; margin: 14px 0; }
+.learn-speak { display: inline-flex; align-items: center; gap: 6px; }
+.learn-note { margin-top: 12px; font-size: 0.9375rem; color: var(--text-muted); }
+.learn-note b { color: var(--text); font-size: 1.15rem; margin-left: 4px; }
+.learn-example { margin-top: 16px; padding: 12px; border-radius: 14px; background: var(--bg); cursor: pointer; }
+.learn-label { font-size: 0.8125rem; font-weight: 800; color: var(--text-muted); }
+.learn-label .lucide-ico { width: 14px; height: 14px; vertical-align: -2px; }
+.learn-example-jp { font-size: 1.35rem; font-weight: 800; }
+.learn-example-jp mark { background: var(--warning-soft); color: var(--primary-dark); }
+.learn-example-ko { font-size: 0.9375rem; color: var(--text-muted); }
