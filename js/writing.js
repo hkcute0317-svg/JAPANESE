@@ -38,80 +38,140 @@ function strokeMatches(points, path) {
   return d(0) < 20 && d(23) < 22 && mean < 13;
 }
 
+// 정해진 횟수(reps)를 모두 써야 다음으로 넘어간다. 한 번 쓰면 자동으로 다음 번이 시작된다.
 function renderWriteStep(q) {
   const body = document.getElementById('lessonBody');
   const footerInner = document.getElementById('lessonFooterInner');
-  const strokes = STROKES[q.ch];
-  const run = { recall: Boolean(q.recall), at: 0, misses: 0, line: null, points: null, timer: 0 };
+  const chars = q.chars;
+  const reps = [...q.reps];
+  const word = chars.join('');
+  const run = { rep: 0, ci: 0, at: 0, misses: 0, total: 0, hinted: false, extra: false, done: false, locked: false, line: null, points: null, timer: 0 };
+  const recall = () => reps[run.rep] === 'recall';
 
   body.innerHTML = `
-    <div class="q-top-bar"><span class="q-type-badge">${run.recall ? '안 보고 쓰기' : '따라 쓰기'}</span><div id="mascotSlotQuiz" class="mascot-slot"></div></div>
+    <div class="q-top-bar"><span class="q-type-badge" id="writeBadge"></span></div>
     <div class="write-head">
-      <h2 class="q-prompt">${q.recall && q.hint ? `「${q.hint}」를 써 보세요` : `「<span class="jp">${q.ch}</span>」를 써 보세요`}</h2>
+      <h2 class="q-prompt" id="writePrompt"></h2>
       <button type="button" class="audio-btn" id="writeSound" aria-label="발음 듣기">${ICON.sound}</button>
     </div>
+    <div class="write-reps" id="writeReps" aria-hidden="true"></div>
+    ${chars.length > 1 ? '<div class="write-chars jp" id="writeChars"></div>' : ''}
     <p class="write-status" id="writeStatus" aria-live="polite"></p>
-    <div class="write-board"><svg id="writeSvg" viewBox="0 0 109 109" role="img" aria-label="글자 쓰기 칸"></svg></div>
+    <div class="write-board" id="writeBoard"><svg id="writeSvg" viewBox="0 0 109 109" role="img" aria-label="글자 쓰기 칸"></svg></div>
     <div class="write-tools">
       <button type="button" class="btn btn-outline btn-sm" id="writeDemo">획순 보기</button>
       <button type="button" class="btn btn-outline btn-sm" id="writeClear">다시 쓰기</button>
-      <button type="button" class="btn btn-outline btn-sm" id="writeMode"></button>
     </div>
     <p class="write-credit">획순 데이터: KanjiVG (CC BY-SA 3.0)</p>
   `;
   const svg = document.getElementById('writeSvg');
+  const board = document.getElementById('writeBoard');
   const status = document.getElementById('writeStatus');
-  svgEl('path', { d: 'M54.5 4V105M4 54.5H105', class: 'w-grid' }, svg);
-  const guide = svgEl('g', {}, svg);
-  const paths = strokes.map(d => svgEl('path', { d, class: 'w-guide' }, guide));
-  const marks = svgEl('g', {}, svg);
-  const demo = svgEl('g', {}, svg);
+  let paths = [], marks, demo;
 
-  const done = () => run.at >= paths.length;
   const footer = () => {
-    footerInner.innerHTML = `<button class="btn ${done() ? 'btn-primary' : 'btn-outline'} btn-block" onclick="nextStep()">${done() ? '다음 →' : '건너뛰기'}</button>`;
+    const left = reps.length - run.rep;
+    footerInner.innerHTML = run.done
+      ? '<button class="btn btn-primary btn-block" onclick="nextStep()">다음 →</button>'
+      : run.total >= 3
+        ? '<button class="btn btn-outline btn-block" onclick="nextStep()">건너뛰기</button>'
+        : `<button class="btn btn-outline btn-block" disabled>${left}번 더 쓰면 넘어가요</button>`;
   };
+
+  const header = () => {
+    document.getElementById('writeBadge').textContent = `${recall() ? '안 보고 쓰기' : '따라 쓰기'} · ${Math.min(run.rep + 1, reps.length)}/${reps.length}번째`;
+    document.getElementById('writePrompt').innerHTML = recall()
+      ? `「${q.hint}」를 기억해서 써 보세요`
+      : `「<span class="jp">${word}</span>」를 따라 써 보세요`;
+    document.getElementById('writeReps').innerHTML = reps.map((r, i) =>
+      `<span class="write-rep ${r} ${i < run.rep || run.done ? 'done' : i === run.rep ? 'now' : ''}">${r === 'recall' ? '안 보고' : '따라'}</span>`).join('');
+    const row = document.getElementById('writeChars');
+    if (row) row.innerHTML = chars.map((c, i) =>
+      `<span class="${i === run.ci && !run.done ? 'now' : ''}">${!recall() || i < run.ci || run.done ? c : '○'}</span>`).join('');
+  };
+
   const paint = (hint = false) => {
-    paths.forEach((p, i) => p.setAttribute('class', i < run.at ? 'w-done' : run.recall ? 'w-hidden' : 'w-guide'));
+    paths.forEach((p, i) => p.setAttribute('class', i < run.at ? 'w-done' : recall() ? 'w-hidden' : 'w-guide'));
     marks.replaceChildren();
-    document.getElementById('writeMode').textContent = run.recall ? '따라 쓰기' : '안 보고 쓰기';
-    if (done()) {
-      status.textContent = `잘 썼어요! ${paths.length}획을 모두 썼습니다.`;
-    } else {
-      status.textContent = `${paths.length}획 중 ${run.at + 1}번째 획`;
-      if (!run.recall || hint) {
-        const start = paths[run.at].getPointAtLength(0);
-        svgEl('path', { d: strokes[run.at], class: 'w-next' }, marks);
-        svgEl('circle', { cx: start.x, cy: start.y, r: 5.5, class: 'w-dot' }, marks);
-        svgEl('text', { x: start.x, y: start.y + 2.6, class: 'w-num' }, marks).textContent = run.at + 1;
-      }
-    }
-    footer();
+    if (run.at >= paths.length) return;
+    status.textContent = `${paths.length}획 중 ${run.at + 1}번째 획`;
+    if (recall() && !hint) return;
+    const d = STROKES[chars[run.ci]][run.at];
+    const start = paths[run.at].getPointAtLength(0);
+    svgEl('path', { d, class: 'w-next' }, marks);
+    svgEl('circle', { cx: start.x, cy: start.y, r: 5.5, class: 'w-dot' }, marks);
+    svgEl('text', { x: start.x, y: start.y + 2.6, class: 'w-num' }, marks).textContent = run.at + 1;
   };
 
   // 획을 순서대로 그려 보여 준다
   const play = () => {
     clearTimeout(run.timer);
     demo.replaceChildren();
+    const strokes = STROKES[chars[run.ci]];
     let i = 0;
     const step = () => {
       if (!svg.isConnected) return;
-      if (i >= strokes.length) { run.timer = setTimeout(() => { demo.replaceChildren(); paint(); }, 600); return; }
+      if (i >= strokes.length) { run.timer = setTimeout(() => { demo.replaceChildren(); paint(); }, 500); return; }
       const p = svgEl('path', { d: strokes[i], class: 'w-demo' }, demo);
       const len = p.getTotalLength();
       p.style.strokeDasharray = len;
       p.style.strokeDashoffset = len;
       p.getBoundingClientRect();
-      const ms = Math.max(350, len * 9);
+      const ms = Math.max(300, len * 8);
       p.style.transition = `stroke-dashoffset ${ms}ms linear`;
       p.style.strokeDashoffset = 0;
       i += 1;
-      run.timer = setTimeout(step, ms + 150);
+      run.timer = setTimeout(step, ms + 120);
     };
     marks.replaceChildren();
     step();
   };
-  const stopDemo = () => { clearTimeout(run.timer); if (demo.childNodes.length) { demo.replaceChildren(); paint(); } };
+  const stopDemo = () => { if (demo.childNodes.length) { clearTimeout(run.timer); demo.replaceChildren(); paint(); } };
+
+  // 현재 글자의 칸을 새로 준비
+  const setup = () => {
+    clearTimeout(run.timer);
+    run.at = 0;
+    run.misses = 0;
+    run.locked = false;
+    run.line = null;
+    svg.replaceChildren();
+    board.classList.remove('ok');
+    svgEl('path', { d: 'M54.5 4V105M4 54.5H105', class: 'w-grid' }, svg);
+    const guide = svgEl('g', {}, svg);
+    paths = STROKES[chars[run.ci]].map(d => svgEl('path', { d, class: 'w-guide' }, guide));
+    marks = svgEl('g', {}, svg);
+    demo = svgEl('g', {}, svg);
+    header();
+    paint();
+    footer();
+    if (run.rep === 0 && !recall()) play();
+  };
+
+  // 한 글자를 다 쓰면: 다음 글자 → 다음 번 → 완료
+  const finishChar = () => {
+    run.locked = true;
+    board.classList.add('ok');
+    if (run.ci < chars.length - 1) {
+      status.textContent = '좋아요! 다음 글자';
+      run.timer = setTimeout(() => { if (svg.isConnected) { run.ci += 1; setup(); } }, 550);
+      return;
+    }
+    speakJP(q.sound || word);
+    // 안 보고 쓰다가 도움을 받았으면 한 번 더
+    if (recall() && run.hinted && !run.extra) { run.extra = true; reps.push('recall'); }
+    if (run.rep < reps.length - 1) {
+      const next = reps[run.rep + 1] === 'recall' ? '이번엔 안 보고 써 보세요' : '한 번 더 따라 써요';
+      status.textContent = `좋아요! ${next}`;
+      run.timer = setTimeout(() => { if (svg.isConnected) { run.rep += 1; run.ci = 0; run.hinted = false; setup(); } }, 900);
+      return;
+    }
+    run.done = true;
+    header();
+    status.textContent = `${reps.length}번 모두 썼어요. 잘했어요!`;
+    footer();
+    window.MascotController?.onWriteDone();
+  };
 
   const toBoard = e => {
     const r = svg.getBoundingClientRect();
@@ -120,7 +180,7 @@ function renderWriteStep(q) {
   svg.addEventListener('pointerdown', e => {
     e.preventDefault();
     stopDemo();
-    if (done() || run.line) return;
+    if (run.done || run.locked || run.line) return;
     svg.setPointerCapture(e.pointerId);
     run.points = [toBoard(e)];
     run.line = svgEl('polyline', { class: 'w-ink' }, svg);
@@ -137,26 +197,28 @@ function renderWriteStep(q) {
     if (strokeMatches(run.points, paths[run.at])) {
       run.at += 1;
       run.misses = 0;
+      window.SFX?.stroke();
       paint();
-      if (done()) speakJP(q.sound || q.ch);
+      if (run.at >= paths.length) finishChar();
     } else {
       run.misses += 1;
+      run.total += 1;
+      if (run.misses >= 2) run.hinted = true;
       paint(run.misses >= 2);
+      footer();
       status.textContent = '획의 시작점과 방향을 확인하고 다시 그어 보세요.';
     }
   };
   svg.addEventListener('pointerup', lift);
   svg.addEventListener('pointercancel', () => { run.line?.remove(); run.line = null; });
 
-  document.getElementById('writeSound').onclick = () => speakJP(q.sound || q.ch);
-  document.getElementById('writeDemo').onclick = play;
-  document.getElementById('writeClear').onclick = () => { stopDemo(); run.at = 0; run.misses = 0; paint(); };
-  document.getElementById('writeMode').onclick = () => { stopDemo(); run.recall = !run.recall; run.at = 0; paint(); };
+  document.getElementById('writeSound').onclick = () => speakJP(q.sound || word);
+  document.getElementById('writeDemo').onclick = () => { if (!run.locked && !run.done) { if (recall()) run.hinted = true; play(); } };
+  document.getElementById('writeClear').onclick = () => { if (!run.locked && !run.done) setup(); };
 
   document.getElementById('lessonModal').scrollTop = 0;
-  if (window.MascotController) window.MascotController.refreshSlots();
-  paint();
-  if (!run.recall) play();
+  setup();
+  window.MascotController?.refreshSlots();
 }
 
 // ---------- 학습 도구: 글자 쓰기 연습장 ----------
@@ -181,5 +243,5 @@ function renderWritePane(set = 0) {
 function openWriting(key) {
   const it = CUR.ITEMS[key];
   startSession('write', { id: 'write', code: '쓰기', title: `${it.jp} 쓰기 연습`, skill: null },
-    [{ type: 'write', key, ch: it.jp, sound: it.read }]);
+    [{ type: 'write', key, chars: [...it.jp], sound: it.read, hint: it.on ? `${it.ko} (${it.read})` : `${CUR.SOUND_KO[it.ko] || it.ko} (${it.ko})`, reps: ['trace', 'trace', 'trace', 'recall', 'recall'] }]);
 }

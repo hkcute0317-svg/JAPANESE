@@ -18,7 +18,9 @@ function updateItem(key, ok, label) {
   }
   r.right += 1;
   if (label && !r.types.includes(label)) r.types.push(label);
-  if (r.due > today || r.up === today) return false;
+  if (r.due > today) return false;
+  // 오늘 틀렸던 항목을 다시 맞히면: 단계는 그대로 두고 내일 다시 (오늘의 복습에서는 빠진다)
+  if (r.up === today) { r.due = addDaysStr(1); return true; }
   r.lv = Math.min(ITEM_INTERVALS.length, r.lv + 1);
   r.due = addDaysStr(ITEM_INTERVALS[r.lv - 1]);
   r.up = today;
@@ -70,6 +72,7 @@ function passageQuestions(lesson) {
 }
 
 const PRODUCE = ['input', 'compose', 'order'];
+const MAKE_SOURCES = new Set(CUR.LESSONS.filter(l => l.type === 'make').map(l => l.src));
 
 // 배우는 단어 목록에 없는 글자의 예시 "글자:단어,읽기,뜻"
 const CHAR_EXAMPLES = {};
@@ -113,23 +116,41 @@ function firstCheck(it, n) {
   return CUR.MAKERS.meaning(it);
 }
 
+// 방금 본 것을 다시 떠올리는 문제(알아보기)와, 직접 만들어 내는 문제(써 보기)
+function revisit(it, n) {
+  if (it.kind === 'sent') return CUR.MAKERS[n % 2 ? 'hear' : 'blank'](it);
+  return CUR.MAKERS[it.on ? 'reverse' : 'listen'](it);
+}
+function produce(it) {
+  if (it.kind === 'sent') return CUR.MAKERS.order(it);
+  return ask(it, it.kind === 'char' ? ['input'] : ['input', 'compose']);
+}
+// 시간이 조금 지난 뒤: 글자·한자는 안 보고 다시 쓰고, 단어·문장은 직접 만든다
+function recallStep(it) {
+  if (it.kind === 'char' || it.on) {
+    const w = writeStep(it, ['recall']);
+    if (w) return w;
+  }
+  return produce(it);
+}
+
+// 한 항목을 배운 뒤에도 다른 항목을 사이에 두고 여러 번 돌아온다
 function learnSteps(list) {
   const steps = [];
+  const n = list.length;
   list.forEach((it, i) => {
     steps.push(teach(it), ...writeSteps(it), firstCheck(it, i));
-    if (i > 0 && it.kind !== 'sent') {
-      const before = CUR.sample(list.slice(0, i), 1)[0];
-      if (i % 2 === 0) steps.push(before.on ? CUR.MAKERS.reverse(before) : CUR.MAKERS.listen(before));
-    }
+    if (it.kind === 'sent') steps.push(CUR.MAKERS.order(it));
+    if (i >= 1) steps.push(revisit(list[i - 1], i));
+    if (i >= 2) steps.push(recallStep(list[i - 2]));
   });
-  // 마무리: 이번에 배운 것만 섞어서
+  if (n >= 2) steps.push(recallStep(list[n - 2]));
+  steps.push(revisit(list[n - 1], n));
   const m = matchFrom(shuffle(list));
   if (m) steps.push(m);
-  CUR.sample(list, Math.min(list.length, 4)).forEach((it, i) => {
-    if (it.kind === 'sent') steps.push(CUR.MAKERS.order(it));
-    else if (it.on) steps.push(CUR.MAKERS[i % 2 ? 'reverse' : 'readKanji'](it));
-    else steps.push(CUR.MAKERS[i % 2 ? 'listen' : 'reverse'](it));
-  });
+  if (n >= 2) steps.push(recallStep(list[n - 1]));
+  // 마무리: 배운 것 전부를 한 번씩 직접 만들어 보기
+  shuffle(list).forEach(it => steps.push(produce(it)));
   return steps;
 }
 
@@ -141,8 +162,23 @@ function warmUp(lesson) {
   return [...letter.map(it => ({ ...CUR.MAKERS.dictate(it), warm: true })), ...rest.map(it => ({ ...CUR.question(it, levelOf(it)), warm: true }))];
 }
 
-// 따라 쓰기 단계: 글자·한자 카드 뒤에 붙인다
-const writeSteps = it => (it.kind === 'char' || it.on ? [...it.jp].filter(c => STROKES[c]).map(c => ({ type: 'write', key: it.key, ch: c, sound: it.read })) : []);
+// 손으로 쓰기: 글자·한자는 2번 따라 쓰고 1번 안 보고, 짧은 단어는 1번씩
+function writeStep(it, reps) {
+  const chars = [...it.jp];
+  if (it.kind === 'sent' || chars.length > 4 || !chars.every(c => STROKES[c])) return null;
+  const kata = /^[ァ-ヺー]+$/.test(it.jp);
+  const hint = it.on ? `${it.ko} (${it.read})`
+    : it.kind === 'char' ? `${kata ? '가타카나' : '히라가나'} ${CUR.SOUND_KO[it.ko] || it.ko} (${it.ko})`
+    : it.ko;
+  return { type: 'write', key: it.key, chars, sound: it.read, hint, reps };
+}
+function writeSteps(it) {
+  const w = writeStep(it, it.kind === 'char' || it.on ? ['trace', 'trace', 'recall'] : ['trace', 'recall']);
+  return w ? [w] : [];
+}
+
+// 학습 레슨은 반복이 늘어난 만큼 예상 시간을 다시 계산
+CUR.LESSONS.forEach(l => { if (l.type === 'learn') l.minutes = Math.round(l.items.length * 1.6) + 2; });
 
 const plainRuby = t => t.replace(/\{([^|}]+)\|([^}]+)\}/g, '$2');
 const rubyHtml = t => t.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
@@ -174,9 +210,11 @@ function buildLesson(lesson) {
   const { type, items, count } = lesson;
   if (type === 'learn') return [...warmUp(lesson), ...learnSteps(items)];
   if (type === 'grammar') {
-    const steps = lesson.cards.flatMap(c => [teachGrammar(c), grammarCheck(c)]);
-    const review = CUR.sample(lesson.cards, 2).map(grammarCheck);
-    return [...warmUp(lesson), ...steps, ...review];
+    // 설명 → 확인, 이어서 앞 문법을 다시 → 문장 만들기 → 전체 다시
+    const steps = lesson.cards.flatMap((c, i) => [teachGrammar(c), grammarCheck(c), ...(i ? [grammarCheck(lesson.cards[i - 1])] : [])]);
+    const sentences = MAKE_SOURCES.has(lesson.src) ? CUR.makeSentences(lesson.src, 4) : [];
+    const review = shuffle(lesson.cards).map(grammarCheck);
+    return [...warmUp(lesson), ...steps, ...sentences, ...review];
   }
   if (type === 'drill') return CUR.drill(lesson.forms, lesson.week, count);
   if (type === 'make') return CUR.makeSentences(lesson.src, count);
@@ -196,7 +234,7 @@ function buildLesson(lesson) {
     });
     // 문자 통합 쓰기 연습에는 안 보고 쓰는 단계를 넣는다
     const pen = lesson.mode === 'write' ? CUR.sample(items.filter(i => i.kind === 'char' && i.jp.length === 1), 4)
-      .map(it => ({ type: 'write', key: it.key, ch: it.jp, sound: it.read, recall: true, hint: it.ko })) : [];
+      .map(it => writeStep(it, ['recall', 'recall'])).filter(Boolean) : [];
     return [...reading, ...pen, ...main];
   }
 
@@ -216,8 +254,13 @@ function startSmartReview() {
   let pool = learnedItems().filter(it => isDueItem(it.key));
   if (!pool.length) pool = learnedItems();
   if (!pool.length) { showToast('레슨을 먼저 학습하면 복습이 열립니다.'); return; }
-  const items = byNeed(pool).slice(0, 15);
-  startSession('srs', { id: 'srs', code: 'SRS', title: '오늘의 복습', skill: null }, items.map(it => CUR.question(it, Math.max(levelOf(it), 1))));
+  const items = byNeed(pool).slice(0, 20);
+  const questions = items.map(it => CUR.question(it, Math.max(levelOf(it), 1)));
+  // 글자·한자 몇 개는 손으로도 다시 써 본다
+  items.filter(it => it.kind === 'char' || it.on).slice(0, 4)
+    .map(it => writeStep(it, ['recall'])).filter(Boolean)
+    .forEach((w, i) => questions.splice(Math.min(questions.length, 3 + i * 4), 0, w));
+  startSession('srs', { id: 'srs', code: 'SRS', title: '오늘의 복습', skill: null }, questions);
 }
 
 // ---------- 이전 커리큘럼 기록 → 36주 과정 ----------

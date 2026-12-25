@@ -28,53 +28,6 @@ const VOCAB_DATA = [
 
 window.NJ_VOCAB_DATA = VOCAB_DATA;
 
-const GRAMMAR_DATA = [
-  {
-    id: 'g1', tag: '문장 기본', title: 'Nは Nです (~은/는 ~입니다)',
-    meaning: '~은/는 ~입니다 (정중한 명사 서술)',
-    connection: '명사 + は + 명사 + です',
-    usage: '화제를 꺼낼 때 は를 쓰고 문장 끝에 です를 붙여 공손하게 마무리합니다.',
-    caution: '조사 は는 [하]가 아니라 [와]로 발음합니다.',
-    related: ['Nじゃありません (부정)', 'Nですか (의문)'],
-    ex: 'わたしは 学生です。', exMean: '저는 학생입니다.'
-  },
-  {
-    id: 'g2', tag: '부정·의문', title: 'Nじゃありません / Nですか',
-    meaning: '~이 아닙니다 / ~입니까?',
-    connection: '명사 + じゃありません / 명사 + です + か',
-    usage: '명사 문장의 정중한 부정은 じゃありません, 질문은 문장 끝에 か를 붙입니다.',
-    caution: '의문문(か) 뒤에는 물음표 없이 마침표(。)를 쓰는 표기가 일반적입니다.',
-    related: ['Nは Nです (긍정)', 'Nじゃありませんでした (과거 부정)'],
-    ex: 'これは ほんじゃありませんか。', exMean: '이것은 책이 아닙니까?'
-  },
-  {
-    id: 'g3', tag: '동사 활용 체계', title: 'ます형 → ません / ました / ませんでした',
-    meaning: '정중한 동사 현재·미래·부정·과거 표현',
-    connection: '동사 ます형 어간 + ます / ません / ました / ませんでした',
-    usage: 'ます형 어간에서 어미를 바꾸면 현재·미래, 부정, 과거 긍정, 과거 부정을 일관되게 만듭니다.',
-    caution: '습관·미래 행동도 현재형(〜ます)으로 표현합니다.',
-    related: ['〜ます (현재·미래)', '〜ません (부정)', '〜ました (과거)', '〜ませんでした (과거 부정)'],
-    ex: 'きのう べんきょうしました。', exMean: '어제 공부했습니다.'
-  },
-  {
-    id: 'g4', tag: '조사', title: 'を · に · で',
-    meaning: '목적어(を), 도착·시간(に), 장소·수단(で)',
-    connection: '명사 + を / に / で + 동사',
-    usage: 'を는 동작의 대상을, に는 이동 목표나 시점을, で는 행위가 일어나는 장소나 수단을 나타냅니다.',
-    caution: '을/를로 표기하는 조사 を는 발음할 때 [오]로 소리 냅니다.',
-    related: ['は (주제)', 'が (주어)', 'も (~도)'],
-    ex: 'がっこうで ともだちと あいました。', exMean: '학교에서 친구를 만났습니다.'
-  },
-  {
-    id: 'g5', tag: '형용사', title: 'い형용사와 な형용사',
-    meaning: '성질·상태 묘사 (い형용사 / な형용사)',
-    connection: 'い형용사(〜い) + 명사 / な형용사 + な + 명사',
-    usage: 'い형용사는 어미 い를 유지하고, な형용사는 명사 앞에 な를 붙여 꾸밉니다.',
-    caution: 'きれいだ·げんきだ처럼 글자가 い로 끝나도 な형용사인 단어가 있으므로 주의해야 합니다.',
-    related: ['〜くないです (い형용사 부정)', '〜じゃありません (な형용사 부정)'],
-    ex: 'おいしい りんごを たべました。', exMean: '맛있는 사과를 먹었습니다.'
-  }
-];
 
 const CONVO_DATA = [
   {
@@ -186,6 +139,7 @@ function defaultState() {
     solved: [],
     curriculum: 6,
     items: {},
+    grammarBest: {},
     studySec: 0,
     dailyDate: getTodayStr()
   };
@@ -519,6 +473,8 @@ function todayPreview(l) {
     <p class="today-flow">${steps.filter(Boolean).join(' → ')}</p>`;
 }
 
+const dueCount = () => learnedItems().filter(it => isDueItem(it.key)).length;
+
 function renderJourney() {
   const nextId = getNextLessonId();
   const nextLesson = LESSONS.find(l => l.id === nextId) || LESSONS[0];
@@ -534,10 +490,10 @@ function renderJourney() {
     ${todayPreview(nextLesson)}
     <button class="btn btn-primary btn-block next-btn" onclick="openLesson(${nextLesson.id})">${state.completedLessons.length ? '이어서 학습하기' : '학습 시작하기'}</button>
   `;
-  const dueItems = learnedItems().filter(it => isDueItem(it.key)).length;
+  const dueItems = dueCount();
   document.getElementById('reviewNotice').innerHTML =
-    (learnedItems().length ? `<button class="review-link" onclick="startSmartReview()">${ICON.repeat}<span>오늘의 복습 ${dueItems ? `${dueItems}개 대기` : '· 자유 복습'}</span></button>` : '') +
-    (state.mistakes.length ? `<button class="review-link" onclick="startMistakeReview()">${ICON.repeat}<span>레슨 오답 ${state.mistakes.length}개 다시 풀기</span></button>` : '');
+    (learnedItems().length ? `<button class="review-link ${dueItems ? '' : 'clear'}" onclick="startSmartReview()">${ICON.repeat}<span>${dueItems ? `오늘의 복습 ${dueItems}개 남음` : '✓ 오늘 복습 끝! · 더 연습하기'}</span></button>` : '') +
+    (state.mistakes.length ? `<button class="review-link" onclick="startMistakeReview()">${ICON.repeat}<span>틀린 문제 ${state.mistakes.length}개 다시 풀기</span></button>` : '');
 
   renderLessonPreviewCard();
 
@@ -780,31 +736,99 @@ function renderMistakes() {
   `).join('');
 }
 
+// ---------- 문법 훈련: 주제별 문제 풀기 → 80점 이상이면 '정복' ----------
+const GRAMMAR_PASS = 80;
+const openGrammar = new Set();
+
+function grammarTopics() {
+  return CUR.LESSONS.filter(l => l.type === 'grammar').map(l => ({
+    src: l.src, week: l.week, cards: l.cards,
+    title: l.title.replace(/^\d+주 · /, ''),
+    learned: state.completedLessons.includes(l.id),
+    best: state.grammarBest[l.src]
+  }));
+}
+
+// 설명 확인 문제 + 예문 뜻·고르기·배열 + 문장 만들기
+function grammarPool(topic) {
+  const others = grammarTopics().flatMap(t => t.cards).filter(c => !topic.cards.includes(c));
+  const wrongOf = (i, right) => CUR.sample([...new Set([...topic.cards, ...CUR.sample(others, 8)].map(c => c[i]))].filter(v => v !== right), 3);
+  const checks = topic.cards.map(grammarCheck);
+  const extra = topic.cards.flatMap(c => {
+    const [form, desc, ex, exKo] = c;
+    const explain = `${ex} : ${exKo} (${form})`;
+    const list = [
+      { type: 'mcq', label: '예문 해석', prompt: '이 문장의 뜻은?', target: ex, audio: ex.replace(/ /g, ''), answer: exKo, options: [exKo, ...wrongOf(3, exKo)], explain },
+      { type: 'mcq', label: '표현 고르기', prompt: `「${exKo}」에 맞는 일본어는?`, answer: ex, options: [ex, ...wrongOf(2, ex)], explain }
+    ];
+    const words = ex.split(' ');
+    if (words.length >= 3) list.push({ type: 'build', label: '문장 배열', prompt: `「${exKo}」를 순서대로 만드세요.`, bank: words, answer: words, explain });
+    return list;
+  });
+  const made = MAKE_SOURCES.has(topic.src) ? CUR.makeSentences(topic.src, 4) : [];
+  return { checks, extra: shuffle([...extra, ...made]) };
+}
+
+function startGrammarDrill(src) {
+  const topic = grammarTopics().find(t => t.src === src);
+  const { checks, extra } = grammarPool(topic);
+  const questions = shuffle([...checks, ...extra.slice(0, Math.max(5, 10 - checks.length))]);
+  startSession('grammar', { id: 'grammar', code: '문법', title: topic.title, skill: 'grammar', src }, questions);
+}
+
+function startGrammarMix() {
+  const topics = grammarTopics();
+  const learned = topics.filter(t => t.learned);
+  const from = learned.length ? learned : topics.slice(0, 3);
+  const questions = shuffle(from.flatMap(t => { const p = grammarPool(t); return [...p.checks, ...p.extra.slice(0, 2)]; })).slice(0, 12);
+  startSession('grammar', { id: 'grammar', code: '문법', title: '섞어 풀기', skill: 'grammar', src: null }, questions);
+}
+
+function toggleGrammar(src) {
+  openGrammar.has(src) ? openGrammar.delete(src) : openGrammar.add(src);
+  renderGrammar();
+}
+
 function renderGrammar() {
   const q = (document.getElementById('grammarSearch').value || '').trim().toLowerCase();
-  const filtered = GRAMMAR_DATA.filter(g =>
-    g.title.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q) || g.meaning.toLowerCase().includes(q) || g.related.join(' ').toLowerCase().includes(q)
-  );
-  document.getElementById('grammarList').innerHTML = filtered.map(g => `
-    <div class="card">
-      <span class="grammar-tag">${g.tag}</span>
-      <h3 style="margin:0 0 8px; font-size:1.125rem; font-weight:900;">${g.title}</h3>
-      <div class="g-row"><strong>의미</strong> ${g.meaning}</div>
-      <div class="g-row"><strong>접속 규칙</strong> ${g.connection}</div>
-      <p style="margin:0 0 8px; font-size:0.9375rem; color:var(--text-muted);"><strong>활용 방법:</strong> ${g.usage}</p>
-      <div style="font-size:0.875rem; color:var(--primary-dark); font-weight:700; margin-bottom:8px;"><strong>주의할 점:</strong> ${g.caution}</div>
-      <div class="link-pills">
-        ${g.related.map(r => `<span class="link-pill">비슷한 문법·연결: ${r}</span>`).join('')}
+  const topics = grammarTopics();
+  const won = topics.filter(t => t.best >= GRAMMAR_PASS).length;
+  const list = topics.filter(t => !q || [t.title, ...t.cards.flat()].join(' ').toLowerCase().includes(q));
+  const todo = topics.find(t => t.learned && !(t.best >= GRAMMAR_PASS));
+  document.getElementById('grammarHead').innerHTML = `
+    <div class="card gr-head">
+      <div class="meta-row"><strong>정복한 문법 ${won} / ${topics.length}</strong><span>${GRAMMAR_PASS}점 이상이면 정복 · +10 XP</span></div>
+      <div class="progress-bar"><div class="progress-fill yellow" style="width:${won / topics.length * 100}%;"></div></div>
+      ${todo ? `<p class="gr-todo">배웠지만 아직 정복 못 한 문법: <b>${todo.title}</b></p>` : ''}
+      <div class="gr-actions">
+        ${todo ? `<button type="button" class="btn btn-primary btn-sm" onclick="startGrammarDrill(${todo.src})">이 문법 도전하기</button>` : ''}
+        <button type="button" class="btn btn-secondary btn-sm" onclick="startGrammarMix()">섞어 풀기 (배운 문법)</button>
       </div>
-      <div class="example-box">
-        <div style="min-width:0;">
-          <div class="jp" style="font-size:1.25rem; font-weight:900;">${g.ex}</div>
-          <div style="font-size:0.875rem; color:var(--text-muted); margin-top:2px;">한국어 해석: ${g.exMean}</div>
-        </div>
-        <button class="audio-btn" onclick="speakJP('${g.ex}')" aria-label="예문 듣기">${ICON.sound}</button>
+    </div>`;
+  document.getElementById('grammarList').innerHTML = list.map(t => {
+    const open = openGrammar.has(t.src);
+    const status = t.best >= GRAMMAR_PASS ? `<span class="gr-status won">★ 정복 ${t.best}점</span>`
+      : t.best !== undefined ? `<span class="gr-status">최고 ${t.best}점</span>`
+      : `<span class="gr-status">${t.learned ? '도전 가능' : '아직 안 배움'}</span>`;
+    return `
+    <div class="card gr-topic ${t.best >= GRAMMAR_PASS ? 'won' : ''}">
+      <div class="gr-top"><span class="grammar-tag">${t.week}주</span>${status}</div>
+      <h3 class="gr-title">${t.title}</h3>
+      <div class="link-pills">${t.cards.map(c => `<span class="link-pill jp">${c[0]}</span>`).join('')}</div>
+      <div class="gr-actions">
+        <button type="button" class="btn btn-primary btn-sm" onclick="startGrammarDrill(${t.src})">문제 풀기</button>
+        <button type="button" class="btn btn-outline btn-sm" aria-expanded="${open}" onclick="toggleGrammar(${t.src})">${open ? '설명 접기' : '설명 보기'}</button>
       </div>
-    </div>
-  `).join('');
+      ${open ? t.cards.map(c => `
+        <div class="gr-card">
+          <div class="gr-form jp">${c[0]}</div>
+          <p class="gr-desc">${c[1]}</p>
+          <button type="button" class="gr-ex" onclick="speakJP('${c[2].replace(/ /g, '')}')">
+            <span><span class="jp gr-ex-jp">${c[2]}</span><span class="gr-ex-ko">${c[3]}</span></span>${ICON.sound}
+          </button>
+        </div>`).join('') : ''}
+    </div>`;
+  }).join('') || '<div class="card" style="text-align:center; color:var(--text-muted);">찾는 문법이 없습니다.</div>';
 }
 
 function renderConvo() {
@@ -984,6 +1008,7 @@ function closeLesson() {
   renderJourney();
   renderVocab();
   renderStats();
+  if (document.getElementById('view-tools').classList.contains('active')) renderGrammar();
 }
 
 function openNextLessonFromResult() {
@@ -1072,7 +1097,7 @@ function renderStep() {
   const total = session.questions.length;
   const pct = session.step < 0 ? 8 : Math.round((session.step / total) * 100);
   document.getElementById('lessonProgressFill').style.width = `${pct}%`;
-  document.getElementById('lessonStepText').textContent = session.step < 0 ? '개념' : `${session.step + 1} / ${total}`;
+  document.getElementById('lessonStepText').textContent = session.step < 0 ? '개념' : `${Math.min(session.step + 1, total)} / ${total}`;
 
   if (session.step === -1) {
     const l = session.lesson;
@@ -1093,7 +1118,7 @@ function renderStep() {
   if (session.step >= total && session.mode === 'write') { closeLesson(); return; }
 
   if (session.step >= total) {
-    const graded = session.questions.filter(x => x.type !== 'learn' && x.type !== 'write').length;
+    const graded = session.questions.filter(x => x.type !== 'learn' && x.type !== 'write' && !x.retry).length;
     const scorePct = graded === 0 ? 100 : Math.round((session.correctCount / graded) * 100);
     const passLine = session.lesson.isUnitTest ? 80 : 70;
     const passed = session.mode !== 'lesson' || session.lesson.learning || scorePct >= passLine;
@@ -1110,6 +1135,14 @@ function renderStep() {
       const firstClear = session.mode === 'lesson' && !state.completedLessons.includes(session.lesson.id);
       if (session.mode === 'lesson') xpGain = firstClear ? (session.lesson.isUnitTest ? 40 : 20) : 0;
       else if (session.mode === 'review') xpGain = 15;
+      else if (session.mode === 'grammar') {
+        const src = session.lesson.src;
+        if (src !== null) {
+          const before = state.grammarBest[src] || 0;
+          state.grammarBest[src] = Math.max(before, scorePct);
+          xpGain = before < GRAMMAR_PASS && scorePct >= GRAMMAR_PASS ? 10 : 0;
+        }
+      }
       else xpGain = session.srsAdvanced ? 15 : 0;
       state.xp += xpGain;
       streakIncreased = markStudiedToday();
@@ -1141,9 +1174,9 @@ function renderStep() {
     body.innerHTML = `
       <div style="text-align:center; padding:16px 8px;">
         <div id="mascotSlotResult" class="mascot-slot" style="justify-content:center; margin-bottom:10px;"></div>
-        <h2 style="margin:0 0 6px; font-size:1.4rem; font-weight:900;">${passed ? (session.mode !== 'lesson' ? '복습 완료!' : leveledUp ? '레벨 상승 & 레슨 완료!' : '레슨 완료!') : `통과 기준 ${passLine}% 미달`}</h2>
+        <h2 style="margin:0 0 6px; font-size:1.4rem; font-weight:900;">${passed ? (session.mode === 'grammar' ? (session.lesson.src !== null && scorePct >= GRAMMAR_PASS ? '문법 정복!' : '문법 훈련 끝!') : session.mode !== 'lesson' ? '복습 완료!' : leveledUp ? '레벨 상승 & 레슨 완료!' : '레슨 완료!') : `통과 기준 ${passLine}% 미달`}</h2>
         <p style="color:var(--text-muted); margin:0 0 14px; font-size:0.9375rem;">
-          ${passed ? '다음 레슨으로 자연스럽게 이어가 보세요.' : `정답률 ${passLine}% 이상이면 다음 레슨이 열립니다. 다시 도전해 보세요.`}
+          ${session.mode === 'grammar' ? (session.lesson.src !== null && scorePct < GRAMMAR_PASS ? `${GRAMMAR_PASS}점 이상이면 정복이에요. 다시 도전해 볼까요?` : '문법은 여러 번 풀수록 입에 붙어요.') : passed ? '다음 레슨으로 자연스럽게 이어가 보세요.' : `정답률 ${passLine}% 이상이면 다음 레슨이 열립니다. 다시 도전해 보세요.`}
         </p>
         ${passed ? `<div class="stat-pill lv nowrap-unit" style="font-size:0.95rem; padding:7px 14px; margin-bottom:14px;">${ICON.bolt} +${xpGain} XP 획득</div>` : ''}
 
@@ -1158,6 +1191,7 @@ function renderStep() {
           </div>
         </div>
 
+        ${session.mode === 'srs' && dueCount() ? `<button class="btn btn-secondary btn-block" style="margin-bottom:12px;" onclick="startSmartReview()">남은 복습 ${dueCount()}개 이어서 하기</button>` : ''}
         ${session.wrongKeys.size ? `<div class="card" style="text-align:left;"><strong>더 연습할 항목</strong><div class="link-pills">${[...session.wrongKeys].map(k => `<span class="link-pill jp">${CUR.ITEMS[k].jp} · ${CUR.ITEMS[k].ko}</span>`).join('')}</div></div>` : ''}
         <div class="card" style="text-align:left; background:var(--bg); margin-bottom:0;">
           <div style="font-size:0.8125rem; font-weight:900; color:var(--primary-dark);">다음 학습 안내</div>
@@ -1169,13 +1203,18 @@ function renderStep() {
     if (window.MascotController) {
       window.MascotController.refreshSlots();
       if (passed) {
-        window.MascotController.onLessonComplete(leveledUp, streakIncreased);
+        window.MascotController.finale({
+          title: document.querySelector('#lessonBody h2').textContent,
+          streak: state.streak, increased: streakIncreased, xp: xpGain, score: scorePct
+        });
       } else {
         window.MascotController.onAnswerWrong();
       }
     }
 
-    footerInner.innerHTML = session.mode !== 'lesson'
+    footerInner.innerHTML = session.mode === 'grammar'
+      ? `<div class="gr-result"><button class="btn btn-outline" onclick="closeLesson()">마치기</button><button class="btn btn-primary" onclick="${session.lesson.src === null ? 'startGrammarMix()' : `startGrammarDrill(${session.lesson.src})`}">한 번 더 풀기</button></div>`
+      : session.mode !== 'lesson'
       ? `<button class="btn btn-primary btn-block" onclick="closeLesson()">마치기</button>`
       : passed
       ? `<button class="btn btn-primary btn-block" onclick="openNextLessonFromResult()">다음 레슨 바로 시작하기 →</button>`
@@ -1205,7 +1244,6 @@ function renderStep() {
   let html = `
     <div class="q-top-bar">
       <span class="q-type-badge">${q.warm ? '지난 내용 복습' : q.retry ? '다시 확인' : '확인'} · ${q.label || '연습'}</span>
-      <div id="mascotSlotQuiz" class="mascot-slot"></div>
     </div>
     <h2 class="q-prompt">${q.prompt}</h2>
   `;
@@ -1251,7 +1289,7 @@ function renderLearnCard(card) {
   const body = document.getElementById('lessonBody');
   const footerInner = document.getElementById('lessonFooterInner');
   const speakBtn = text => `<button class="btn btn-secondary learn-speak" onclick="speakJP('${text}')">${ICON.sound} 듣기</button>`;
-  const top = label => `<div class="q-top-bar"><span class="q-type-badge">${label}</span><div id="mascotSlotQuiz" class="mascot-slot"></div></div>`;
+  const top = label => `<div class="q-top-bar"><span class="q-type-badge">${label}</span></div>`;
   let audio = '';
   let html = '';
 
@@ -1429,7 +1467,7 @@ function submitAnswer() {
   }
 
   if (ok) {
-    session.correctCount += 1;
+    if (!q.retry) session.correctCount += 1;
     session.comboCount += 1;
     state.totalCorrect += 1;
     state.skillStats[sk].right += 1;
@@ -1451,7 +1489,10 @@ function submitAnswer() {
     if (session.mode === 'review') {
       // 두 번 맞혀야 오답 노트에서 삭제
       const m = state.mistakes.find(x => questionKey(x) === questionKey(q));
-      if (m) m.clears = (m.clears || 0) + 1;
+      if (m) {
+        m.clears = (m.clears || 0) + 1;
+        if (m.clears < 2) askAgain(q);
+      }
       state.mistakes = state.mistakes.filter(x => (x.clears || 0) < 2);
     }
     if (window.MascotController) {
@@ -1487,10 +1528,11 @@ function submitAnswer() {
     }
 
     // 학습 레슨에서 틀리면 카드를 다시 보고 한 번 더 확인 (두 번 틀릴 때만 오답 노트에 저장)
-    const again = session.mode === 'lesson' && session.lesson.learning && !q.retry && q.type !== 'match';
+    const again = (session.mode === 'srs' || session.mode === 'grammar' || (session.mode === 'lesson' && session.lesson.learning)) && !q.retry && q.type !== 'match';
     if (again) {
       const card = q.card ? { type: 'learn', card: q.card } : (CUR.ITEMS[q.key] ? teach(CUR.ITEMS[q.key]) : null);
-      session.questions.push(...(card ? [card] : []), { ...q, retry: true });
+      // 몇 문제를 사이에 두고 다시 돌아온다
+      session.questions.splice(Math.min(session.questions.length, session.step + 4), 0, ...(card ? [card] : []), { ...q, retry: true });
     }
     const { card: _card, retry: _retry, ...saved } = q;
     const existing = again ? null : state.mistakes.find(m => questionKey(m) === questionKey(q));
@@ -1502,6 +1544,7 @@ function submitAnswer() {
     } else {
       state.mistakes.push({ ...saved, skill: sk, wrongCount: 1 });
     }
+    if (session.mode === 'review') askAgain(q);
     if (window.MascotController) {
       window.MascotController.onAnswerWrong();
     }
@@ -1509,11 +1552,19 @@ function submitAnswer() {
     footer.className = 'lesson-footer wrong';
     footerInner.innerHTML = `
       <div class="feedback-title wrong">✕ 괜찮아요, 다시 확인해 봐요 · 정답: ${ansStr}</div>
-      <div class="feedback-desc">${again ? '뒤에서 한 번 더 확인해요. ' : '오답 노트에 자동 저장되었어요. '}${q.explain}</div>
+      <div class="feedback-desc">${again || session.mode === 'review' ? '뒤에서 한 번 더 확인해요. ' : '오답 노트에 자동 저장되었어요. '}${q.explain}</div>
       <button class="btn btn-primary btn-block" onclick="nextStep()">다음 문제 →</button>
     `;
     saveState();
   }
+}
+
+// 오답 복습에서는 두 번 맞힐 때까지 몇 문제 뒤에 다시 낸다 (한 문제당 최대 4번)
+function askAgain(q) {
+  const round = (q.round || 0) + 1;
+  if (round > 3) return;
+  const { retry: _r, clears: _c, ...rest } = q;
+  session.questions.splice(Math.min(session.questions.length, session.step + 4), 0, { ...rest, retry: true, round });
 }
 
 function nextStep() {
