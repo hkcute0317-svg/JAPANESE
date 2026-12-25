@@ -1465,25 +1465,83 @@ button.stage-header { background: #EAF3FD; border-color: #A9CBEF; }
 @keyframes angryShake { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
 
 /* 책 읽기: 앉아서 눈을 내리깔고 책장을 넘긴다 */
-.macaw-pet.reading .macaw-book { opacity: 1; animation: bookOut 0.35s cubic-bezier(.3,1.5,.5,1) both; }
-.macaw-book { transform-box: fill-box; transform-origin: 50% 100%; }
-@keyframes bookOut { from { transform: translateY(8px) scale(0.6); } to { transform: none; } }
-.macaw-pet.reading #wing-left, .macaw-pet.reading #wing-right { opacity: 0; animation: none !important; }
-.macaw-pet.reading #foot-left { transform: translate(-6px, 2px) rotate(-12deg); }
-.macaw-pet.reading #foot-right { transform: translate(6px, 2px) rotate(12deg); }
-.macaw-pet.reading #eye-left, .macaw-pet.reading #eye-right { animation: readEyes 3.6s ease-in-out infinite !important; }
+.mascot-container.reading #wing-left, .mascot-container.reading #wing-right { opacity: 0; animation: none !important; }
+.mascot-container.reading #macaw-body { animation: none; transform: translateY(3px) scale(1.03, 0.97); }
+.mascot-container.reading #foot-left { transform: translate(-6px, 2px) rotate(-12deg); }
+.mascot-container.reading #foot-right { transform: translate(6px, 2px) rotate(12deg); }
+.mascot-container.reading #eye-left, .mascot-container.reading #eye-right { animation: readEyes 3.6s ease-in-out 0.5s infinite; transform: translate(-1.5px, 3px) scaleY(0.6); }
 @keyframes readEyes { 0% { transform: translate(-1.5px, 3px) scaleY(0.6); } 45% { transform: translate(1.5px, 3px) scaleY(0.6); } 50% { transform: translate(1.5px, 3px) scaleY(0.1); } 55%, 100% { transform: translate(-1.5px, 3px) scaleY(0.6); } }
 .macaw-page { transform-box: fill-box; transform-origin: 0% 50%; opacity: 0; }
-.macaw-pet.reading .macaw-page { animation: pageFlip 3.6s ease-in-out infinite; }
+.mascot-container.reading .macaw-page { animation: pageFlip 3.6s ease-in-out 1s infinite; }
 @keyframes pageFlip { 0%, 80% { opacity: 0; transform: scaleX(1); } 81% { opacity: 1; transform: scaleX(1); } 90% { opacity: 1; transform: scaleX(0.05); } 98% { opacity: 1; transform: scaleX(-1); } 100% { opacity: 0; transform: scaleX(-1); } }
 
-/* 폭죽: 날개를 들고 → 반동 */
+/* 소품을 꺼내고 넣을 때: 날개를 뒤로 뻗고 흘끗 본다 */
+.macaw-book { transform-box: view-box; transform-origin: 50px 70px; }
 .macaw-popper { transform-box: view-box; transform-origin: 90px 55px; }
-.mascot-container.popping .macaw-popper { opacity: 1; animation: popperShot 0.56s ease-out both; }
-.mascot-container.popping #wing-right { animation: none !important; transform: rotate(-52deg); transition: transform 0.18s cubic-bezier(.3,1.6,.5,1); }
-.mascot-container.popping.flip .mascot-svg { transform: scaleX(-1); }
-@keyframes popperShot { 0% { transform: scale(0.2) rotate(-30deg); } 35% { transform: scale(1.05) rotate(-6deg); } 52% { transform: scale(1) rotate(4deg); } 62% { transform: scale(1.2) translate(-4px, 4px) rotate(-12deg); } 100% { transform: scale(1) rotate(0deg); } }
-@media (prefers-reduced-motion: reduce) { .macaw-spark, .macaw-book, .macaw-page { animation: none !important; } }
+.mascot-container.reaching #wing-right { animation: none !important; transform: rotate(24deg) translate(-4px, 2px); }
+.mascot-container.reaching #macaw-body { animation: none; transform: rotate(-6deg); }
+.mascot-container.reaching #eye-left, .mascot-container.reaching #eye-right { animation: none !important; transform: translate(3px, 0); }
+.mascot-container.popping #wing-right { animation: none !important; transform: rotate(-52deg); }
+.mascot-container.popping #macaw-body { animation: none; transform: rotate(-3deg); }
+.mascot-svg { transition: transform 0.2s ease; }
+.mascot-container.flip .mascot-svg { transform: scaleX(-1); }
+@media (prefers-reduced-motion: reduce) { .macaw-spark, .macaw-page { animation: none !important; } }
+
+/* 감정이 이어지도록: 표정·자세가 서서히 바뀐다 */
+.macaw-part { transition: transform 0.22s ease, opacity 0.18s ease; }
+.macaw-joy, .macaw-anger, .macaw-gloom { transition: opacity 0.22s ease; }
+.macaw-flush { opacity: 0; transition: opacity 0.6s ease; }
+.macaw-vein { opacity: 0; transform: scale(0.2); transform-box: fill-box; transform-origin: center; transition: opacity 0.2s, transform 0.3s cubic-bezier(.3,1.8,.5,1); }
+.mascot-container[data-mascot-expr="annoyed"] .macaw-anger { opacity: 1; }
+.mascot-container[data-mascot-expr="annoyed"] #eye-left, .mascot-container[data-mascot-expr="annoyed"] #eye-right { transform: translateY(1px) scaleY(0.6); }
+.mascot-container.state-angry .macaw-flush { opacity: 0.32; }
+.mascot-container.state-angry .macaw-vein { opacity: 1; transform: scale(1); }
+.mascot-container.state-angry #macaw-body { animation: angryBuild 0.45s ease-in 1, angryShake 0.16s linear 0.45s infinite; }
+@keyframes angryBuild { 0% { transform: scale(1); } 30% { transform: translateX(-0.6px) scale(1.02, 0.98); } 55% { transform: translateX(1px) scale(1.05, 0.95); } 80% { transform: translateX(-1.6px) scale(1.08, 0.93); } 100% { transform: translateX(-2px); } }
+.mascot-container.state-sulk #macaw-body { animation: none; transform: translate(-3px, 1px) rotate(-8deg); }
+.mascot-container[data-mascot-expr="sulk"] .macaw-anger { opacity: 0.8; }
+.mascot-container[data-mascot-expr="sulk"] #eye-left, .mascot-container[data-mascot-expr="sulk"] #eye-right { animation: none !important; transform: translate(-3px, 0) scaleY(0.14); }
+.mascot-container.landing .mascot-svg { animation: petLand 0.45s ease-out 1; transform-origin: 50% 90%; }
+@keyframes petLand { 0% { transform: translateY(-8px); } 35% { transform: scale(1.14, 0.84); } 65% { transform: scale(0.95, 1.06); } 100% { transform: none; } }
+
+/* 들어 올렸을 때: 바닥 그림자 + 버둥버둥 */
+.macaw-pet.dragging { filter: none; }
+.macaw-pet::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(30, 30, 40, 0.22);
+  filter: blur(2px);
+  opacity: 0;
+  transform: scale(1.3);
+  transition: opacity 0.18s, transform 0.18s;
+  pointer-events: none;
+}
+.macaw-pet.dragging::after { opacity: 1; transform: scale(1); animation: petShadow 0.42s ease-in-out infinite alternate; }
+.macaw-pet .mascot-svg { transition: transform 0.18s cubic-bezier(.34,1.56,.64,1); }
+.macaw-pet.dragging .mascot-svg { transform: translateY(-14px) scale(1.06); }
+.macaw-pet.dragging .mascot-container { cursor: grabbing; animation: petSquirm 0.42s ease-in-out infinite; transform-origin: 50% 15%; }
+.macaw-pet.dragging .mascot-container #macaw-body { animation: petStrain 0.42s ease-in-out infinite alternate; }
+.macaw-pet.dragging .mascot-container #wing-left { animation: petFlapL 0.21s ease-in-out infinite alternate; }
+.macaw-pet.dragging .mascot-container #wing-right { animation: petFlapR 0.21s ease-in-out infinite alternate; }
+.macaw-pet.dragging .mascot-container #foot-left { animation: petKick 0.28s ease-in-out infinite alternate; }
+.macaw-pet.dragging .mascot-container #foot-right { animation: petKick 0.28s ease-in-out 0.14s infinite alternate-reverse; }
+.macaw-pet.dragging .mascot-container #macaw-tail { animation: petStrain 0.21s ease-in-out infinite alternate; }
+.macaw-pet.dragging #eye-left, .macaw-pet.dragging #eye-right { transform: scaleY(0.28); animation: none !important; }
+.macaw-pet.dragging .macaw-gloom { opacity: 1; }
+.macaw-pet.dragging .macaw-gloom path:not(.macaw-sweat) { display: none; }
+.macaw-pet.dragging .macaw-sweat { animation: macawSweat 0.7s ease-in infinite; }
+@keyframes petSquirm { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+@keyframes petStrain { from { transform: scale(1.05, 0.95); } to { transform: scale(0.95, 1.06); } }
+@keyframes petFlapL { from { transform: rotate(-6deg); } to { transform: rotate(34deg); } }
+@keyframes petFlapR { from { transform: rotate(6deg); } to { transform: rotate(-34deg); } }
+@keyframes petKick { from { transform: translateY(-1px) rotate(-14deg); } to { transform: translateY(5px) rotate(14deg); } }
+@keyframes petShadow { from { transform: scale(1); } to { transform: scale(0.86); } }
+@media (prefers-reduced-motion: reduce) { .macaw-pet.dragging .mascot-container, .macaw-pet.dragging::after { animation: none; } }
 
 /* =====================================================================
    패널·버튼: 외곽선 없이 아래 옆면만. 흰 면은 회색 옆면, 색 면은 같은 색 옆면
