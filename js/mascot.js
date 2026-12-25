@@ -58,12 +58,13 @@
   }
 
   const SFX = {
+    lift() { tone(300, 0, 0.14, { to: 560, type: 'triangle', vol: 0.12 }); },
     tap() { tone(520, 0, 0.06, { to: 340, type: 'triangle', vol: 0.12 }); },
     stroke() { tone(700, 0, 0.07, { to: 1000, vol: 0.08 }); },
     write() { tone(660, 0, 0.1); tone(990, 0.08, 0.18); },
     correct() { tone(880, 0, 0.13); tone(1318.5, 0.1, 0.28); },
     wrong() { tone(233, 0, 0.18, { to: 196, type: 'square', vol: 0.07 }); tone(175, 0.17, 0.3, { to: 130, type: 'square', vol: 0.07 }); },
-    flame() { whoosh(0, 0.7); tone(220, 0, 0.6, { to: 880, type: 'triangle', vol: 0.1 }); },
+    flame() { whoosh(0, 0.5); tone(220, 0, 0.45, { to: 880, type: 'triangle', vol: 0.1 }); },
     complete() {
       [523.25, 659.25, 783.99].forEach((f, i) => tone(f, i * 0.11, 0.2, { type: 'triangle' }));
       [523.25, 783.99, 1046.5].forEach(f => tone(f, 0.36, 0.7, { type: 'triangle', vol: 0.1 }));
@@ -155,8 +156,8 @@
   // 화면 밖이나 하단 버튼 위로는 가지 않는다
   function placePet() {
     if (!pet) return;
-    const w = pet.offsetWidth || 64;
-    const h = pet.offsetHeight || 62;
+    const w = pet.offsetWidth || 78;
+    const h = pet.offsetHeight || 75;
     const vw = document.documentElement.clientWidth;
     const vh = window.innerHeight;
     const inLesson = document.getElementById('lessonModal')?.classList.contains('open');
@@ -173,7 +174,7 @@
       const b = board.getBoundingClientRect();
       if (x < b.right && x + w > b.left && y < b.bottom && y + h > b.top) {
         mini = true;
-        x = vw - 52;
+        x = vw - 62;
         y = Math.max(56, document.getElementById('lessonBody').getBoundingClientRect().top + 2);
       }
     }
@@ -199,6 +200,13 @@
     bubble.style.setProperty('--tail', `${Math.round(Math.min(Math.max(18, center - left), w - 18))}px`);
   }
 
+  function liftPet() {
+    drag.on = true;
+    pet.classList.add('dragging');
+    SFX.lift();
+    showBubble('끄응.. 내려줘~', 60000);
+  }
+
   // 꾹 누르면 들어 올려 원하는 곳으로 옮긴다
   function bindDrag() {
     const box = pet.querySelector('[data-mascot-box]');
@@ -211,9 +219,7 @@
       box.setPointerCapture(e.pointerId);
       drag.timer = setTimeout(() => {
         if (!drag) return;
-        drag.on = true;
-        pet.classList.add('dragging');
-        pet.querySelector('[data-mascot-bubble]').classList.remove('visible');
+        liftPet();
         navigator.vibrate?.(25);
       }, 320);
     });
@@ -222,8 +228,7 @@
       // 마우스는 바로 끌어도 옮겨진다
       if (!drag.on && e.pointerType === 'mouse' && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) {
         clearTimeout(drag.timer);
-        drag.on = true;
-        pet.classList.add('dragging');
+        liftPet();
       }
       if (!drag.on) return;
       petPos = { x: (e.clientX - drag.dx) / document.documentElement.clientWidth, y: (e.clientY - drag.dy) / window.innerHeight };
@@ -239,6 +244,10 @@
         savePos();
       }
       pet.classList.remove('dragging');
+      if (drag.on) {
+        SFX.tap();
+        showBubble('휴, 살았다!', 1400);
+      }
       drag = null;
     };
     box.addEventListener('pointerup', end);
@@ -269,7 +278,7 @@
           { transform: 'translate(0,0) rotate(0)', opacity: 1 },
           { transform: `translate(${x}px,${y}px) rotate(200deg)`, opacity: 1, offset: 0.55 },
           { transform: `translate(${x * 1.15}px,${y + 70}px) rotate(420deg)`, opacity: 0 }
-        ], { duration: 900 + Math.random() * 400, delay: b * 280, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'backwards' })
+        ], { duration: 900 + Math.random() * 400, delay: b * 180, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'backwards' })
           .onfinish = () => bit.remove();
       }
     }
@@ -503,10 +512,13 @@
     box.innerHTML = `
       <div class="finale-stage">
         <div class="finale-flame">
-          <svg viewBox="0 0 120 150" aria-hidden="true">
-            <path class="flame-outer" d="M60 6 C66 34 108 52 108 96 C108 124 87 144 60 144 C33 144 12 124 12 96 C12 76 22 62 32 52 C33 66 40 72 46 74 C40 46 52 22 60 6 Z" />
-            <path class="flame-inner" d="M62 62 C68 82 88 90 88 112 C88 128 76 138 60 138 C44 138 32 128 32 112 C32 99 40 90 46 84 C48 94 52 97 56 98 C52 84 56 72 62 62 Z" />
+          <i class="flame-glow"></i>
+          <svg class="flame-off" viewBox="0 0 120 150" aria-hidden="true">
+            <path fill="#DADDE3" d="M60 6 C66 34 108 52 108 96 C108 124 87 144 60 144 C33 144 12 124 12 96 C12 76 22 62 32 52 C33 66 40 72 46 74 C40 46 52 22 60 6 Z" />
+            <path fill="#ECEEF2" d="M62 62 C68 82 88 90 88 112 C88 128 76 138 60 138 C44 138 32 128 32 112 C32 99 40 90 46 84 C48 94 52 97 56 98 C52 84 56 72 62 62 Z" />
           </svg>
+          <svg class="flame-on" viewBox="0 0 120 150" aria-hidden="true"><path fill="#FF8A1F" d="M60 6 C66 34 108 52 108 96 C108 124 87 144 60 144 C33 144 12 124 12 96 C12 76 22 62 32 52 C33 66 40 72 46 74 C40 46 52 22 60 6 Z" /></svg>
+          <svg class="flame-on core" viewBox="0 0 120 150" aria-hidden="true"><path fill="#FFD23F" d="M62 62 C68 82 88 90 88 112 C88 128 76 138 60 138 C44 138 32 128 32 112 C32 99 40 90 46 84 C48 94 52 97 56 98 C52 84 56 72 62 62 Z" /></svg>
           <strong class="finale-count">${before}</strong>
         </div>
         <div class="finale-bird">${buildMacawMarkup('size-finale').replace(/<div class="mascot-bubble"[^>]*><\/div>/, '')}<span class="finale-shock">!</span></div>
@@ -524,19 +536,19 @@
     applyVisuals('idle', 'curious');
 
     const later = (ms, fn) => finaleTimers.push(setTimeout(fn, ms));
-    later(700, () => {
+    later(220, () => {
       box.classList.add('lit');
       box.querySelector('.finale-count').textContent = streak;
       SFX.flame();
       applyVisuals('greeting', 'surprised');
     });
-    later(1700, () => {
+    later(820, () => {
       box.classList.add('party');
       SFX.complete();
       applyVisuals('celebration', 'celebrate');
-      fireworks(3, box.querySelector('.finale-flame'));
+      fireworks(2, box.querySelector('.finale-flame'));
     });
-    later(3100, () => applyVisuals('idle', 'happy'));
+    later(2000, () => applyVisuals('idle', 'happy'));
   }
 
   window.MascotController = {

@@ -379,8 +379,33 @@ function updateHeader(highlightCls = '') {
   document.getElementById('dailyRemainText').textContent = `남은 학습 ${remainToday} 레슨`;
   document.getElementById('dailyGoalBadge').textContent = remainToday === 0 ? '✓ 목표 달성' : '목표 진행 중';
   document.getElementById('dailyProgressFill').style.width = `${Math.min(100, (state.dailyCompleted / 3) * 100)}%`;
+  updateGoalBar();
 
 }
+
+// 오늘의 목표 카드가 화면 위로 사라지면 작은 막대로 따라온다
+function updateGoalBar() {
+  const bar = document.getElementById('goalBar');
+  const card = document.querySelector('.dashboard-hero');
+  if (!bar || !card) return;
+  const top = Math.max(0, document.querySelector('.topbar').getBoundingClientRect().bottom);
+  const show = document.getElementById('view-journey').classList.contains('active') && card.getBoundingClientRect().bottom < top + 8;
+  bar.style.top = `${top}px`;
+  bar.classList.toggle('show', show);
+  if (!show) return;
+  const done = Math.min(3, state.dailyCompleted);
+  const due = dueCount();
+  bar.innerHTML = `<button type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })">
+    <span class="nowrap-unit">${done >= 3 ? '✓ 목표 달성' : `오늘 ${done}/3`}</span>
+    <span class="progress-bar"><span class="progress-fill yellow" style="display:block; width:${done / 3 * 100}%;"></span></span>
+    ${due ? `<span class="goal-due">복습 ${due}</span>` : ''}
+  </button>`;
+}
+let goalFrame = 0;
+window.addEventListener('scroll', () => {
+  if (goalFrame) return;
+  goalFrame = requestAnimationFrame(() => { goalFrame = 0; updateGoalBar(); });
+}, { passive: true });
 
 function switchView(name, btn) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -402,6 +427,7 @@ function switchView(name, btn) {
   }
   if (window.MascotController) window.MascotController.refreshSlots();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  updateGoalBar();
 }
 
 function switchToolTab(tab, btn) {
