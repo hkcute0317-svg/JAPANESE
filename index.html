@@ -40,7 +40,6 @@
     <section id="view-journey" class="view active">
       <div class="card next-card" id="nextLessonHeroCard"></div>
       <div class="card dashboard-hero">
-        <div id="mascotSlotDashboard" class="mascot-slot"></div>
         <div class="dashboard-copy">
           <div class="summary-header">
             <div>
@@ -71,21 +70,21 @@
     <!-- 3. 학습 도구 (문법 & 회화) -->
     <section id="view-tools" class="view">
       <div class="card compact-mascot-banner">
-        <div id="mascotSlotGrammar" class="mascot-slot"></div>
         <div style="min-width:0; flex:1;">
           <h1 class="page-heading">학습 도구</h1>
-          <p class="summary-sub">문법 규칙과 실전 회화 표현을 차분하게 확인해 보세요.</p>
+          <p class="summary-sub">문법 문제를 풀고, 회화와 글자 쓰기를 연습해 보세요.</p>
         </div>
       </div>
 
       <div class="tabs">
-        <button class="tab-btn active" id="toolTabGrammar" onclick="switchToolTab('grammar', this)">문법 도감</button>
+        <button class="tab-btn active" id="toolTabGrammar" onclick="switchToolTab('grammar', this)">문법 훈련</button>
         <button class="tab-btn" id="toolTabConvo" onclick="switchToolTab('convo', this)">회화 연습</button>
         <button class="tab-btn" id="toolTabWrite" onclick="switchToolTab('write', this)">글자 쓰기</button>
       </div>
 
       <div id="toolGrammarPane">
-        <input type="text" class="search-input" id="grammarSearch" placeholder="문법 이름, 활용, 연결 표현 검색..." oninput="renderGrammar()" />
+        <div id="grammarHead"></div>
+        <input type="text" class="search-input" id="grammarSearch" placeholder="문법 찾기 (예: て형, 형용사)" oninput="renderGrammar()" />
         <div id="grammarList"></div>
       </div>
 
@@ -137,6 +136,11 @@
 
       <h2 style="margin:16px 0 10px; font-size:1.05rem; font-weight:900;">학습 과정 연동 업적</h2>
       <div class="badge-grid" id="badgeGrid" style="margin-bottom:14px;"></div>
+
+      <div class="card sound-card">
+        <h2 style="margin:0; font-size:1.05rem; font-weight:900;">효과음</h2>
+        <button type="button" class="btn btn-outline btn-sm" id="soundToggle">켜짐</button>
+      </div>
 
       <div class="card">
         <h2 style="margin:0 0 6px; font-size:1.05rem; font-weight:900;">데이터 백업 · 복원 · 초기화</h2>
