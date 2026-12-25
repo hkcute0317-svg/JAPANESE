@@ -1226,3 +1226,78 @@ button.stage-header { display: block; width: calc(100% - 8px); text-align: left;
 .learn-example-jp { font-size: 1.35rem; font-weight: 800; }
 .learn-example-jp mark { background: var(--warning-soft); color: var(--primary-dark); }
 .learn-example-ko { font-size: 0.9375rem; color: var(--text-muted); }
+
+/* 글자 쓰기 */
+.write-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.write-head .q-prompt { margin: 0; }
+.write-status { margin: 6px 0 10px; font-weight: 800; color: var(--secondary-dark); font-size: 0.9375rem; min-height: 1.5em; }
+.write-board { width: min(100%, 340px, 46vh); margin: 0 auto; aspect-ratio: 1; border: 2px solid var(--border); border-bottom-width: 6px; border-radius: 20px; background: var(--surface); }
+.write-board svg { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.write-board path, .write-board polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.w-grid { stroke: var(--border); stroke-width: 0.8; stroke-dasharray: 3 3; }
+.w-guide { stroke: #E4E6EA; stroke-width: 7; }
+.w-hidden { stroke: none; }
+.w-done { stroke: var(--text); stroke-width: 6; }
+.w-next { stroke: var(--secondary); stroke-width: 2; stroke-dasharray: 3 4; }
+.w-demo { stroke: var(--secondary); stroke-width: 6; }
+.w-ink { stroke: var(--primary); stroke-width: 6; }
+.w-dot { fill: var(--secondary); }
+.w-num { fill: #fff; font-size: 7.5px; font-weight: 900; text-anchor: middle; }
+.write-tools { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.write-credit { text-align: center; font-size: 0.6875rem; color: var(--text-muted); margin: 12px 0 0; }
+
+/* 단어 속 한자 읽기, 루비 */
+.learn-words { display: grid; gap: 10px; margin-top: 16px; }
+.learn-word-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; min-height: 52px; padding: 8px 12px; border: 2px solid var(--border); border-radius: 14px; background: var(--surface); font-family: inherit; color: var(--text); cursor: pointer; }
+.learn-word-row b { font-size: 1.3rem; }
+.learn-word-row span { color: var(--secondary-dark); font-weight: 700; }
+.learn-word-row em { font-style: normal; color: var(--text-muted); }
+ruby rt { font-size: 0.55em; color: var(--text-muted); }
+
+/* =====================================================================
+   입체 버튼: 흐린 그림자 없이 아래쪽에 두께를 주고, 누르면 내려앉는다
+   ===================================================================== */
+.card, .kana-cell, .opt-btn, .word-chip, .tab-btn, .filter-chip, .intro-chip, .learn-card, .learn-word-row,
+.jp-vk-key, .audio-btn, .search-input, .vocab-item, .badge-card, .stat-box { box-shadow: none; }
+.card, .learn-card, .vocab-item, .badge-card, .stat-box { border: 2px solid var(--border); border-bottom-width: 4px; }
+
+.btn { border-radius: 16px; min-height: 48px; transition: transform 0.08s, box-shadow 0.08s; }
+.btn-primary { box-shadow: 0 5px 0 var(--primary-dark); }
+.btn-secondary { box-shadow: 0 5px 0 var(--secondary-dark); }
+.btn-gold { box-shadow: 0 5px 0 var(--warning-dark); }
+.btn-danger { box-shadow: 0 5px 0 #8A2222; }
+.btn-outline { border: 2px solid var(--border); box-shadow: 0 4px 0 var(--border); }
+.btn-sm { border-radius: 13px; min-height: 42px; }
+.btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
+.btn-outline:active { transform: translateY(4px); }
+.btn-block { margin-bottom: 5px; }
+
+.opt-btn, .word-chip, .kana-cell, .tab-btn, .filter-chip, .intro-chip, .jp-vk-key, .audio-btn, .learn-word-row, .stage-header {
+  border-width: 2px; border-style: solid; box-shadow: 0 4px 0 var(--edge, var(--border)); transition: transform 0.08s, box-shadow 0.08s; }
+.opt-btn:not(.selected), .word-chip, .kana-cell, .intro-chip, .jp-vk-key, .audio-btn { border-color: var(--edge, var(--border)); }
+.opt-btn { border-radius: 16px; margin-bottom: 4px; min-height: 56px; }
+.opt-btn.selected { --edge: var(--secondary); }
+.word-chip, .kana-cell, .intro-chip, .tab-btn, .audio-btn { border-radius: 14px; }
+.tab-btn.active { --edge: var(--primary); }
+.filter-chip.active { --edge: var(--secondary-dark); }
+.opt-btn:active, .word-chip:active, .kana-cell:active, .tab-btn:active, .filter-chip:active, .jp-vk-key:active, .audio-btn:active, .learn-word-row:active, button.stage-header:active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+.options-grid, .concept-grid { row-gap: 14px; }
+
+/* 상단 지표, 진행 막대 */
+.stat-pill { border-width: 2px; border-bottom-width: 4px; }
+.progress-bar { height: 16px; border: 0; background: #E5E7EB; }
+.progress-fill { position: relative; }
+.progress-fill::after { content: ''; position: absolute; left: 8px; right: 8px; top: 3px; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.35); }
+
+/* 단원 머리말은 두께 있는 판, 레슨 노드는 낮은 원기둥 */
+button.stage-header { width: calc(100% - 8px); padding: 14px 16px; border-color: var(--border); border-radius: 18px; background: var(--surface); }
+.lesson-path { gap: 24px; }
+.node-circle { width: 74px; height: 66px; border: 0; background: var(--surface); box-shadow: inset 0 0 0 3px var(--secondary), 0 8px 0 var(--secondary-dark); margin-bottom: 8px; transition: transform 0.08s, box-shadow 0.08s; }
+.path-node.completed .node-circle { background: var(--warning); box-shadow: 0 8px 0 var(--warning-dark); }
+.path-node.current .node-circle { background: var(--primary); box-shadow: 0 8px 0 var(--primary-dark); outline: 4px solid var(--primary-soft); outline-offset: 6px; }
+.path-node.locked .node-circle { background: #E5E7EB; box-shadow: 0 8px 0 #C3C7CF; }
+.path-node:active .node-circle { transform: translateY(8px); box-shadow: 0 0 0 transparent; }
+
+.nav-btn { border: 2px solid transparent; border-radius: 14px; }
+.nav-btn.active { border-color: var(--primary); border-bottom-width: 4px; }
+.lesson-header .btn { box-shadow: 0 4px 0 var(--border); }

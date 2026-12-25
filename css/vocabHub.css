@@ -155,3 +155,14 @@
 @media (max-width: 520px) {
   .nj-vh-prompt { font-size: 25px; }
 }
+
+/* 입체 버튼 (styles.css와 같은 방식) */
+.nj-vh-card { box-shadow: none; border-width: 2px; border-bottom-width: 4px; }
+.nj-vh-tab, .nj-vh-btn, .nj-vh-icon-btn { border-width: 2px; border-style: solid; border-color: var(--border); box-shadow: 0 4px 0 var(--border); transition: transform 0.08s, box-shadow 0.08s; }
+.nj-vh-tabs { row-gap: 10px; padding-bottom: 4px; }
+.nj-vh-tab.is-active { border-color: var(--primary-dark); box-shadow: 0 4px 0 var(--primary-dark); }
+.nj-vh-btn-red { border-color: var(--primary); box-shadow: 0 4px 0 var(--primary-dark); }
+.nj-vh-btn-soft-blue { border-color: #C7DDF6; box-shadow: 0 4px 0 #C7DDF6; }
+.nj-vh-btn-soft-red { border-color: #F6C2C2; box-shadow: 0 4px 0 #F6C2C2; }
+.nj-vh-btn-fav.is-on, .nj-vh-icon-btn.is-on { border-color: var(--warning-dark); box-shadow: 0 4px 0 var(--warning-dark); }
+.nj-vh-tab:active, .nj-vh-btn:active, .nj-vh-icon-btn:active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
