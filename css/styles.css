@@ -1003,22 +1003,58 @@ body {
   left: -200px;
   top: 0;
   z-index: 130;
-  width: 64px;
-  height: 62px;
+  width: 78px;
+  height: 75px;
   filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.18));
 }
 .macaw-pet.away { display: none; }
-.macaw-pet.mini, .macaw-pet.mini .mascot-container { width: 46px; height: 44px; }
+.macaw-pet.mini, .macaw-pet.mini .mascot-container { width: 56px; height: 54px; }
 .macaw-pet .mascot-container {
-  width: 64px;
-  height: 62px;
+  width: 78px;
+  height: 75px;
   touch-action: none;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-.macaw-pet.dragging { filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.3)); }
-.macaw-pet.dragging .mascot-container { cursor: grabbing; transform: scale(1.18) rotate(-6deg); }
+/* 들어 올렸을 때: 바닥 그림자 + 버둥버둥 */
+.macaw-pet.dragging { filter: none; }
+.macaw-pet::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(30, 30, 40, 0.22);
+  filter: blur(2px);
+  opacity: 0;
+  transform: scale(1.3);
+  transition: opacity 0.18s, transform 0.18s;
+  pointer-events: none;
+}
+.macaw-pet.dragging::after { opacity: 1; transform: scale(1); animation: petShadow 0.42s ease-in-out infinite alternate; }
+.macaw-pet .mascot-svg { transition: transform 0.18s cubic-bezier(.34,1.56,.64,1); }
+.macaw-pet.dragging .mascot-svg { transform: translateY(-14px) scale(1.06); }
+.macaw-pet.dragging .mascot-container { cursor: grabbing; animation: petSquirm 0.42s ease-in-out infinite; transform-origin: 50% 15%; }
+.macaw-pet.dragging .mascot-container #macaw-body { animation: petStrain 0.42s ease-in-out infinite alternate; }
+.macaw-pet.dragging .mascot-container #wing-left { animation: petFlapL 0.21s ease-in-out infinite alternate; }
+.macaw-pet.dragging .mascot-container #wing-right { animation: petFlapR 0.21s ease-in-out infinite alternate; }
+.macaw-pet.dragging .mascot-container #foot-left { animation: petKick 0.28s ease-in-out infinite alternate; }
+.macaw-pet.dragging .mascot-container #foot-right { animation: petKick 0.28s ease-in-out 0.14s infinite alternate-reverse; }
+.macaw-pet.dragging .mascot-container #macaw-tail { animation: petStrain 0.21s ease-in-out infinite alternate; }
+.macaw-pet.dragging #eye-left, .macaw-pet.dragging #eye-right { transform: scaleY(0.28); animation: none !important; }
+.macaw-pet.dragging .macaw-gloom { opacity: 1; }
+.macaw-pet.dragging .macaw-gloom path:not(.macaw-sweat) { display: none; }
+.macaw-pet.dragging .macaw-sweat { animation: macawSweat 0.7s ease-in infinite; }
+@keyframes petSquirm { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+@keyframes petStrain { from { transform: scale(1.05, 0.95); } to { transform: scale(0.95, 1.06); } }
+@keyframes petFlapL { from { transform: rotate(-6deg); } to { transform: rotate(34deg); } }
+@keyframes petFlapR { from { transform: rotate(6deg); } to { transform: rotate(-34deg); } }
+@keyframes petKick { from { transform: translateY(-1px) rotate(-14deg); } to { transform: translateY(5px) rotate(14deg); } }
+@keyframes petShadow { from { transform: scale(1); } to { transform: scale(0.86); } }
+@media (prefers-reduced-motion: reduce) { .macaw-pet.dragging .mascot-container, .macaw-pet.dragging::after { animation: none; } }
 
 /* 말풍선 + 꼬리 */
 .mascot-bubble {
@@ -1400,17 +1436,26 @@ button.stage-header { width: calc(100% - 8px); padding: 14px 16px; border-color:
 .sound-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .finale { position: fixed; inset: 0; z-index: 135; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; overflow-y: auto; background: var(--surface); text-align: center; }
 .finale-stage { display: flex; align-items: flex-end; justify-content: center; gap: 8px; }
+.finale { animation: finaleIn 0.18s ease both; }
+@keyframes finaleIn { from { opacity: 0; } to { opacity: 1; } }
 .finale-flame { position: relative; width: 140px; height: 175px; }
-.finale-flame svg { width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; }
-.flame-outer { fill: #DADDE3; transition: fill 0.25s; }
-.flame-inner { fill: #ECEEF2; transition: fill 0.25s; }
-.finale.lit .flame-outer { fill: #FF8A1F; }
-.finale.lit .flame-inner { fill: #FFD23F; }
-.finale.lit .finale-flame svg { animation: flamePop 0.6s cubic-bezier(.34,1.56,.64,1), flameFlicker 0.9s ease-in-out 0.6s infinite alternate; filter: drop-shadow(0 0 18px rgba(255, 150, 30, 0.65)); }
-@keyframes flamePop { 0% { transform: scale(0.7); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
-@keyframes flameFlicker { from { transform: scale(1, 1) skewX(-1.5deg); } to { transform: scale(0.97, 1.05) skewX(1.5deg); } }
-.finale-count { position: absolute; left: 0; right: 0; bottom: 18px; font-size: 2.4rem; font-weight: 900; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,0.25); }
-.finale-bird { position: relative; transition: transform 0.25s cubic-bezier(.34,1.56,.64,1); }
+.finale-flame svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 96%; will-change: transform, opacity; }
+.flame-on { opacity: 0; transform: scale(0.35); transition: opacity 0.16s ease-out, transform 0.42s cubic-bezier(.3,1.5,.5,1); }
+.finale.lit .flame-on { opacity: 1; transform: scale(1); }
+.finale.party .flame-on { animation: flameSway 1.5s ease-in-out infinite; }
+.finale.party .flame-on.core { animation: flameCore 1.1s ease-in-out infinite; }
+@keyframes flameSway { 0%, 100% { transform: scale(1, 1) rotate(0deg); } 25% { transform: scale(0.985, 1.025) rotate(-1.2deg); } 75% { transform: scale(1.012, 0.99) rotate(1.2deg); } }
+@keyframes flameCore { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(0.94, 1.07); } }
+.flame-glow { position: absolute; left: -35%; right: -35%; top: 0; bottom: -10%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,160,40,0.5), rgba(255,160,40,0)); opacity: 0; transform: scale(0.6); transition: opacity 0.35s, transform 0.45s ease-out; }
+.finale.lit .flame-glow { opacity: 1; transform: scale(1); }
+.finale-count { position: absolute; left: 0; right: 0; bottom: 18px; z-index: 1; font-size: 2.4rem; font-weight: 900; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,0.25); }
+.finale.lit .finale-count { animation: countPop 0.4s cubic-bezier(.3,1.6,.5,1); }
+@keyframes countPop { from { transform: scale(0.4); } to { transform: scale(1); } }
+.finale-streak, .finale-title, .finale-sub { animation: textUp 0.3s ease-out both; }
+.finale-title { animation-delay: 0.06s; }
+.finale-sub { animation-delay: 0.12s; }
+@keyframes textUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.finale-bird { position: relative; transition: transform 0.22s cubic-bezier(.34,1.56,.64,1); }
 .finale-bird .mascot-container.size-finale { width: 116px; height: 108px; }
 .finale.lit:not(.party) .finale-bird { transform: translate(14px, -12px) rotate(12deg); }
 .finale-shock { position: absolute; top: -26px; right: 6px; font-size: 2.2rem; font-weight: 900; color: var(--primary); opacity: 0; }
@@ -1418,6 +1463,28 @@ button.stage-header { width: calc(100% - 8px); padding: 14px 16px; border-color:
 .finale-streak { margin: 10px 0 0; font-size: 1.15rem; font-weight: 800; color: #E0730B; }
 .finale-title { margin: 4px 0 0; font-size: 1.6rem; font-weight: 900; }
 .finale-sub { margin: 0 0 18px; color: var(--text-muted); font-weight: 800; }
-.finale-next { max-width: 360px; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+.finale-next { max-width: 360px; opacity: 0; pointer-events: none; transition: opacity 0.18s; }
 .finale.party .finale-next { opacity: 1; pointer-events: auto; }
-@media (prefers-reduced-motion: reduce) { .finale-flame svg { animation: none !important; } .finale-bird { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .finale, .finale * { animation: none !important; transition: none !important; } }
+
+/* ===== 영역 구분 색: 빨강 = 지금 할 일, 노랑 = 목표·성과, 파랑 = 과정·목록 ===== */
+body { background: #F1F2F5; }
+.card.next-card { background: #FFF1F0; border-color: #F0A8A8; }
+.next-card .next-label { display: inline-block; background: var(--primary); color: #fff; border-radius: 999px; padding: 4px 11px; margin-bottom: 4px; }
+.next-card .intro-chip { background: #fff; }
+.card.dashboard-hero, .card.gr-head, #view-profile > .card:first-of-type { background: #FFF8E1; border-color: #EFCB63; }
+.dashboard-hero .progress-bar, .gr-head .progress-bar { background: #fff; }
+.dashboard-hero .summary-title::before { content: ''; display: inline-block; width: 6px; height: 1em; margin-right: 8px; border-radius: 3px; background: #E5A91A; vertical-align: -2px; }
+button.stage-header { background: #EAF3FD; border-color: #A9CBEF; }
+.stage-header .stage-badge { display: inline-block; background: var(--secondary); color: #fff; border-radius: 999px; padding: 3px 10px; }
+.stage-header .progress-bar { background: #fff; }
+.compact-mascot-banner { background: #EAF3FD; border-color: #A9CBEF; }
+#view-profile h2 { display: flex; align-items: center; gap: 8px; }
+#view-profile h2::before { content: ''; width: 6px; height: 1em; border-radius: 3px; background: var(--secondary); }
+
+/* 스크롤하면 위에 붙는 작은 '오늘의 목표' */
+.goal-bar { position: fixed; left: 0; right: 0; z-index: 45; display: flex; justify-content: center; padding: 6px 12px 0; transform: translateY(-8px); opacity: 0; visibility: hidden; transition: opacity 0.18s, transform 0.18s, visibility 0.18s; }
+.goal-bar.show { transform: none; opacity: 1; visibility: visible; }
+.goal-bar button { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 792px; min-height: 42px; padding: 8px 14px; border: 2px solid #EFCB63; border-bottom-width: 4px; border-radius: 14px; background: #FFF8E1; color: var(--text); font: inherit; font-size: 0.875rem; font-weight: 900; cursor: pointer; }
+.goal-bar .progress-bar { flex: 1; margin: 0; height: 10px; background: #fff; }
+.goal-bar .goal-due { color: var(--secondary-dark); white-space: nowrap; }
