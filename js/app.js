@@ -184,7 +184,7 @@ function defaultState() {
     dailyCompleted: 0,
     dailyLessons: [],
     solved: [],
-    curriculum: 5,
+    curriculum: 6,
     items: {},
     studySec: 0,
     dailyDate: getTodayStr()
@@ -249,7 +249,7 @@ function loadState() {
     } else {
       const saved = JSON.parse(raw);
       // 커리큘럼 변경 전 기록은 따로 보관
-      if (saved.curriculum !== 5) localStorage.setItem('nihongo_journey_backup_old', raw);
+      if (saved.curriculum !== 6) localStorage.setItem('nihongo_journey_backup_old', raw);
       parsed = { ...defaultState(), ...migrateCurriculum(saved) };
     }
     parsed.skillStats = { ...defaultState().skillStats, ...(parsed.skillStats || {}) };
@@ -376,7 +376,7 @@ function getTypeIconSvg(typeLabel) {
   if (typeLabel.includes('문법') || typeLabel.includes('활용')) {
     return `<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
   }
-  if (typeLabel.includes('문장')) {
+  if (typeLabel.includes('문장') || typeLabel.includes('읽기')) {
     return `<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
   }
   if (typeLabel.includes('듣기')) {
@@ -455,13 +455,15 @@ function switchToolTab(tab, btn) {
   if (btn) btn.classList.add('active');
   document.getElementById('toolGrammarPane').style.display = tab === 'grammar' ? 'block' : 'none';
   document.getElementById('toolConvoPane').style.display = tab === 'convo' ? 'block' : 'none';
+  document.getElementById('toolWritePane').style.display = tab === 'write' ? 'block' : 'none';
+  if (tab === 'write') renderWritePane();
 }
 
 function getNextLessonId() {
   for (const l of LESSONS) {
     if (!state.completedLessons.includes(l.id)) return l.id;
   }
-  return 1;
+  return LESSONS[0].id;
 }
 
 function isLessonUnlocked(lessonId) {
@@ -511,7 +513,7 @@ function todayPreview(l) {
   const names = l.cards ? l.cards.map(c => c[0]) : l.type === 'learn' ? l.items.map(i => i.jp) : [];
   const review = learnedItems(l.id).filter(it => !l.items.includes(it)).length;
   const steps = l.type === 'learn' || l.type === 'grammar'
-    ? [review ? '지난 내용 복습' : '', '하나씩 배우기', '바로 확인'] : l.type === 'drill' ? ['활용 연습'] : ['문제 풀기', '틀린 것 확인'];
+    ? [review ? '지난 내용 복습' : '', '하나씩 배우기', '바로 확인'] : l.type === 'drill' ? ['활용 연습'] : l.type === 'make' ? ['단어 조합해 문장 만들기'] : l.type === 'read' ? ['듣기', '읽기', '지난 문장 복습'] : ['문제 풀기', '틀린 것 확인'];
   return `
     ${names.length ? `<div class="today-chips">${names.map(n => `<span class="intro-chip jp${n.length > 8 ? ' wide' : ''}">${n}</span>`).join('')}</div>` : ''}
     <p class="today-flow">${steps.filter(Boolean).join(' → ')}</p>`;
@@ -1087,8 +1089,12 @@ function renderStep() {
     return;
   }
 
+  // 쓰기 연습장은 결과 화면 없이 바로 닫는다
+  if (session.step >= total && session.mode === 'write') { closeLesson(); return; }
+
   if (session.step >= total) {
-    const scorePct = total === 0 ? 100 : Math.round((session.correctCount / total) * 100);
+    const graded = session.questions.filter(x => x.type !== 'learn' && x.type !== 'write').length;
+    const scorePct = graded === 0 ? 100 : Math.round((session.correctCount / graded) * 100);
     const passLine = session.lesson.isUnitTest ? 80 : 70;
     const passed = session.mode !== 'lesson' || session.lesson.learning || scorePct >= passLine;
     if (session.startedAt) {
@@ -1143,7 +1149,7 @@ function renderStep() {
 
         <div class="stats-grid" style="text-align:left; margin-bottom:12px;">
           <div class="stat-box" style="padding:11px;">
-            <div class="stat-box-val" style="font-size:1.15rem;">${scorePct}% (${session.correctCount}/${total})</div>
+            <div class="stat-box-val" style="font-size:1.15rem;">${scorePct}% (${session.correctCount}/${graded})</div>
             <div class="stat-box-lbl">정답률 · 맞힌 문제 수</div>
           </div>
           <div class="stat-box" style="padding:11px;">
@@ -1189,6 +1195,10 @@ function renderStep() {
 
   if (q.type === 'learn') {
     renderLearnCard(q.card);
+    return;
+  }
+  if (q.type === 'write') {
+    renderWriteStep(q);
     return;
   }
 
@@ -1297,7 +1307,10 @@ function renderLearnCard(card) {
           ${it.on ? `<div class="learn-read jp">음 ${it.on}</div>` : ''}
           <div class="learn-mean">${it.ko}</div>
           ${speakBtn(audio)}
-          ${exHtml}
+          ${it.on && CUR.KANJI_WORDS[it.jp] ? `<div class="learn-words">${CUR.KANJI_WORDS[it.jp].map(w => `
+            <button type="button" class="learn-word-row" onclick="speakJP('${w.read}')">
+              <b class="jp">${w.jp}</b><span class="jp">${w.read}</span><em>${w.ko}</em>${ICON.sound}
+            </button>`).join('')}</div>` : exHtml}
         </div>`;
     }
   }
@@ -1429,6 +1442,7 @@ function submitAnswer() {
         if (btn.textContent.trim() === q.answer) {
           btn.style.background = '#ECFDF5';
           btn.style.borderColor = '#16A34A';
+          btn.style.setProperty('--edge', '#16A34A');
           btn.style.color = '#15803D';
         }
       });
@@ -1461,10 +1475,12 @@ function submitAnswer() {
         if (label === session.selected) {
           btn.style.background = '#FEF2F2';
           btn.style.borderColor = '#DC2626';
+          btn.style.setProperty('--edge', '#DC2626');
           btn.style.color = '#B91C1C';
         } else if (label === q.answer) {
           btn.style.background = '#ECFDF5';
           btn.style.borderColor = '#16A34A';
+          btn.style.setProperty('--edge', '#16A34A');
           btn.style.color = '#15803D';
         }
       });

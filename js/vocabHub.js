@@ -36,7 +36,7 @@ function addCurriculumWords(state) {
   const have = new Set(state.items.map((i) => `${i.reading}|${i.meaningKo}`));
   const base = Date.now() - 100000;
   Object.values(CUR.ITEMS)
-    .filter((it) => it.kind === 'word' && (state.curriculumSeeded !== 3 || (it.week >= 29 && it.week <= 32)) && !have.has(`${it.read}|${it.ko}`) && !state.items.some((i) => i.id === `cur_${it.jp}`))
+    .filter((it) => it.kind === 'word' && (state.curriculumSeeded !== 3 || (it.src >= 29 && it.src <= 32)) && !have.has(`${it.read}|${it.ko}`) && !state.items.some((i) => i.id === `cur_${it.jp}`))
     .forEach((it, n) => {
       state.items.push({
         id: `cur_${it.jp}`,

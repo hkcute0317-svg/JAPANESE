@@ -116,7 +116,7 @@ function firstCheck(it, n) {
 function learnSteps(list) {
   const steps = [];
   list.forEach((it, i) => {
-    steps.push(teach(it), firstCheck(it, i));
+    steps.push(teach(it), ...writeSteps(it), firstCheck(it, i));
     if (i > 0 && it.kind !== 'sent') {
       const before = CUR.sample(list.slice(0, i), 1)[0];
       if (i % 2 === 0) steps.push(before.on ? CUR.MAKERS.reverse(before) : CUR.MAKERS.listen(before));
@@ -133,10 +133,31 @@ function learnSteps(list) {
   return steps;
 }
 
-// 새로 배우기 전에 지난 내용 중 급한 것 3개를 먼저 확인
+// 새로 배우기 전에 지난 내용 중 급한 것을 먼저 확인. 글자는 과정 내내 하나씩 섞는다
 function warmUp(lesson) {
   const old = learnedItems(lesson.id).filter(it => !lesson.items.includes(it));
-  return byNeed(old).slice(0, 3).map(it => ({ ...CUR.question(it, levelOf(it)), warm: true }));
+  const letter = byNeed(old.filter(it => it.kind === 'char')).slice(0, 1);
+  const rest = byNeed(old.filter(it => !letter.includes(it))).slice(0, 3 - letter.length);
+  return [...letter.map(it => ({ ...CUR.MAKERS.dictate(it), warm: true })), ...rest.map(it => ({ ...CUR.question(it, levelOf(it)), warm: true }))];
+}
+
+// 따라 쓰기 단계: 글자·한자 카드 뒤에 붙인다
+const writeSteps = it => (it.kind === 'char' || it.on ? [...it.jp].filter(c => STROKES[c]).map(c => ({ type: 'write', key: it.key, ch: c, sound: it.read })) : []);
+
+const plainRuby = t => t.replace(/\{([^|}]+)\|([^}]+)\}/g, '$2');
+const rubyHtml = t => t.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+
+// 읽기·듣기: 글을 보지 않고 듣기 → 읽고 답하기 → 글 속 문장 뜻
+function readSteps(lesson) {
+  const [text, heard, read] = lesson.text;
+  const spoken = plainRuby(text);
+  const q = ([prompt, answer, ...wrong], extra) => ({ type: 'mcq', prompt, answer, options: [answer, ...wrong], explain: rubyHtml(text), ...extra });
+  const old = byNeed(learnedItems(lesson.id).filter(it => it.kind === 'sent'));
+  return [
+    q(heard, { label: '청해', audio: spoken, listenOnly: true }),
+    q(read, { label: '독해', target: rubyHtml(text), audio: spoken }),
+    ...old.slice(0, 3).map((it, i) => ({ ...CUR.MAKERS[i % 2 ? 'order' : 'hear'](it), warm: true }))
+  ];
 }
 
 function buildLesson(lesson) {
@@ -158,6 +179,8 @@ function buildLesson(lesson) {
     return [...warmUp(lesson), ...steps, ...review];
   }
   if (type === 'drill') return CUR.drill(lesson.forms, lesson.week, count);
+  if (type === 'make') return CUR.makeSentences(lesson.src, count);
+  if (type === 'read') return readSteps(lesson);
 
   if (type === 'practice') {
     const reading = passageQuestions(lesson);
@@ -171,7 +194,10 @@ function buildLesson(lesson) {
       if (it.kind === 'sent') return CUR.MAKERS[lesson.week >= 33 ? 'write' : shuffle(['order', 'blank'])[0]](it);
       return ask(it, PRODUCE);
     });
-    return [...reading, ...main];
+    // 문자 통합 쓰기 연습에는 안 보고 쓰는 단계를 넣는다
+    const pen = lesson.mode === 'write' ? CUR.sample(items.filter(i => i.kind === 'char' && i.jp.length === 1), 4)
+      .map(it => ({ type: 'write', key: it.key, ch: it.jp, sound: it.read, recall: true, hint: it.ko })) : [];
+    return [...reading, ...pen, ...main];
   }
 
   // 주간 평가: 이번 주 내용 + 지난 항목 + 독해
@@ -199,42 +225,61 @@ function startSmartReview() {
 const WEEK_FROM_48 = [[1, 2], [3], [4], [5, 6], [7], [8], [9, 10, 11], [12], [13], [14, 16], [17], [22], [15], [24], [30], [19, 20, 21],
   [31], [32], [33, 34], [36], [25, 26], [27], [28, 29], [44], [37], [38, 39, 40], [41], [23], [18], [46], [43], [48]];
 
+// 직전 과정(5)의 주제별 레슨 구성 (L 학습, G 문법, D 활용, P 연습, T 평가)
+const V5 = 'LLLLLT LLLLLLLLLLT LLLLLLLLLT GLLLT LLLLLT LLLLLLLLLT LLLLLLLLT PPT GLLLLPT GLLLLPT GLLLLPT GLLLLPT GLLLLPT GLLLLPT GLLLLPT GLLLLLPT GLLLLPT GLLLLPT GLLLLPT GLLLLPT GLLLLLDPT GLLLLDPT GLLLLDPT GLLLLDPT GLLLLDPT GLLLLPT GLLLLDPT GLLLLPT GLLDPT GLLDPT GLLPT GLLLDPT LLLLPT LLLLPT LLLLPT PPT'.split(' ');
+const TYPE_CODE = { learn: 'L', grammar: 'G', drill: 'D', practice: 'P', test: 'T' };
+
+// 옛 레슨 번호 → "주제:종류:순번"
+function oldLessonKeys(version) {
+  const keys = [];
+  V5.forEach((types, i) => {
+    const src = i + 1, seen = {};
+    [...types].forEach(t => {
+      seen[t] = (seen[t] || 0) + 1;
+      if (version === 4 && (t === 'D' || (src >= 29 && src <= 32))) return;
+      keys.push(`${src}:${t}:${seen[t]}`);
+    });
+  });
+  for (let i = 1; i <= 7; i++) keys.push(`F:${i}`);
+  return keys;
+}
+
 function migrateCurriculum(raw) {
-  if (!raw || raw.curriculum === 5) return raw;
-  // 29주 앞에 4주가 새로 들어가 뒤쪽 레슨 번호를 옮긴다
-  if (raw.curriculum === 4) {
-    // 활용 연습 레슨이 끼어든 만큼도 함께 옮긴다
-    const oldIds = CUR.LESSONS.filter(l => l.type !== 'drill' && !(l.week >= 29 && l.week <= 32)).map(l => l.id);
-    const done = (raw.completedLessons || []).map(n => oldIds[Number(n) - 1001]).filter(Boolean);
-    const last = Math.max(0, ...done);
-    const drills = CUR.LESSONS.filter(l => l.type === 'drill' && l.id < last && l.week < 29).map(l => l.id);
-    return { ...raw, curriculum: 5, completedLessons: [...done, ...drills], dailyLessons: [] };
-  }
+  if (!raw || raw.curriculum === 6) return raw;
   const done = new Set((raw.completedLessons || []).map(Number));
   const items = { ...(raw.items || {}) };
-  const completed = new Set();
-  const weekLessons = week => CUR.LESSONS.filter(l => l.week === week);
-  const learned = list => list.forEach(it => { items[it.key] = items[it.key] || { lv: 1, due: getTodayStr(), right: 1, wrong: 0, types: [], up: '' }; });
+  const passed = new Set(); // 끝낸 주제 번호
+  const keys = new Set();   // 끝낸 레슨
 
-  Object.entries(CUR.WEEK_ITEMS).forEach(([key, list]) => {
-    const week = Number(key);
-    const oldWeek = week > 32 ? week - 4 : week > 28 ? 0 : week;
-    if (raw.curriculum === 3) {
-      if (!oldWeek) return;
-      // 직전 과정: 주당 6레슨 (개념·기초·심화·응용·누적·평가)
-      const old = n => done.has(1001 + (oldWeek - 1) * 6 + n);
-      if (old(5)) { weekLessons(week).forEach(l => completed.add(l.id)); learned(list); }
-      else if (old(0) && old(1)) weekLessons(week).filter(l => l.type === 'learn' || l.type === 'grammar').forEach(l => completed.add(l.id));
-      return;
+  if (raw.curriculum === 4 || raw.curriculum === 5) {
+    const old = oldLessonKeys(raw.curriculum);
+    done.forEach(n => { const k = old[n - 1001]; if (k) keys.add(k); });
+    keys.forEach(k => { if (/:T:/.test(k)) passed.add(Number(k.split(':')[0])); });
+  } else {
+    // 그보다 오래된 기록: 주제 1~32번 (48레슨·130레슨·주당 6레슨 과정)
+    for (let src = 1; src <= 36; src++) {
+      const oldWeek = src > 32 ? src - 4 : src > 28 ? 0 : src;
+      if (!oldWeek) continue;
+      const list = Object.values(CUR.ITEMS).filter(it => it.src === src);
+      let ok;
+      if (raw.curriculum === 3) ok = done.has(1001 + (oldWeek - 1) * 6 + 5);
+      else if (raw.curriculum === 2) ok = list.length && list.filter(it => items[it.key] && items[it.key].right > 0).length >= list.length * 0.8;
+      else { const olds = WEEK_FROM_48[oldWeek - 1] || []; ok = olds.length && olds.every(id => done.has(id)); }
+      if (ok) passed.add(src);
     }
-    const olds = WEEK_FROM_48[week > 32 ? week - 5 : week > 28 ? 99 : week - 1] || [];
-    const passed = raw.curriculum === 2
-      ? list.length && list.filter(it => items[it.key] && items[it.key].right > 0).length >= list.length * 0.8
-      : olds.length && olds.every(id => done.has(id));
-    if (passed) { weekLessons(week).forEach(l => completed.add(l.id)); learned(list); }
-  });
-  if (raw.curriculum === 3) {
-    CUR.LESSONS.filter(l => l.type === 'final').forEach((l, i) => { if (done.has(1193 + i)) completed.add(l.id); });
+    if (raw.curriculum === 3) for (let i = 0; i < 7; i++) if (done.has(1193 + i)) keys.add(`F:${i + 1}`);
   }
-  return { ...raw, curriculum: 5, completedLessons: [...completed], items, dailyLessons: [] };
+
+  const completed = [];
+  const seen = {};
+  CUR.LESSONS.forEach(l => {
+    if (l.type === 'final') { if (keys.has(`F:${l.code.slice(2)}`)) completed.push(l.id); return; }
+    const t = TYPE_CODE[l.type];
+    const n = t ? (seen[`${l.src}:${t}`] = (seen[`${l.src}:${t}`] || 0) + 1) : 0;
+    if (passed.has(l.src) || (t && keys.has(`${l.src}:${t}:${n}`))) completed.push(l.id);
+  });
+  Object.values(CUR.ITEMS).filter(it => passed.has(it.src)).forEach(it => {
+    items[it.key] = items[it.key] || { lv: 1, due: getTodayStr(), right: 1, wrong: 0, types: [], up: '' };
+  });
+  return { ...raw, curriculum: 6, completedLessons: completed, items, dailyLessons: [] };
 }
