@@ -499,6 +499,8 @@ function todayPreview(l) {
     <p class="today-flow">${steps.filter(Boolean).join(' → ')}</p>`;
 }
 
+// 단어장에서 레슨 기록도 정답률에 넣을 수 있게
+window.NJLessonRecord = key => state.items[key];
 const dueCount = () => learnedItems().filter(it => isDueItem(it.key)).length;
 
 function renderJourney() {

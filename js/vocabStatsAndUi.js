@@ -20,8 +20,17 @@ import {
   answerDailySessionItem
 } from './vocabStudyEngine.js';
 
+// 단어장 시험 + 레슨에서 푼 기록을 합친다
+function withRecord(item) {
+  const r = window.NJLessonRecord?.(`word:${item.kanji}`);
+  const right = Number(item.correctCount || 0) + Number(r?.right || 0);
+  const wrong = Number(item.wrongCount || 0) + Number(r?.wrong || 0);
+  const tested = Number(item.testedCount || 0) + Number(r?.right || 0) + Number(r?.wrong || 0);
+  return { ...item, correctCount: right, wrongCount: wrong, testedCount: tested };
+}
+
 export function buildVocabStats(state) {
-  const items = state.items || [];
+  const items = (state.items || []).map(withRecord);
   const totalCount = items.length;
   const totalTested = items.reduce((sum, i) => sum + Number(i.testedCount || 0), 0);
   const totalCorrect = items.reduce((sum, i) => sum + Number(i.correctCount || 0), 0);
@@ -87,6 +96,8 @@ export function buildVocabStats(state) {
 export function mountVocabHub(containerEl, state) {
   let activeTab = 'list';
   let editingId = null;
+  let openId = null;
+  let view = 'all';
   let adding = false;
   let limit = 30;
   let dailyRevealAnswer = false;
@@ -100,39 +111,37 @@ export function mountVocabHub(containerEl, state) {
 
   function render() {
     const stats = buildVocabStats(state);
-    const filteredItems = queryVocabItems(state.items, filter);
-    const wrongItems = state.items.filter((i) => Number(i.wrongCount || 0) > 0);
+    const merged = state.items.map(withRecord);
+    const wrongItems = merged.filter((i) => i.wrongCount > 0).sort((a, b) => b.wrongCount - a.wrongCount);
+    const testing = activeTab === 'random' || activeTab === 'daily';
 
     containerEl.innerHTML = `
       <div class="nj-vh-tabs">
         ${[
-          ['list', '단어 목록'],
-          ['random', '랜덤 시험'],
-          ['daily', '하루 학습'],
-          ['wrong', `오답 노트 (${wrongItems.length})`],
-          ['stats', '학습 통계'],
-          ['settings', '단어장 설정']
+          ['list', '단어', activeTab === 'list'],
+          ['random', '시험', testing],
+          ['wrong', `오답 ${wrongItems.length || ''}`, activeTab === 'wrong'],
+          ['stats', '관리', activeTab === 'stats']
         ]
-          .map(
-            ([key, label]) => `
-            <button type="button" data-tab="${key}" class="nj-vh-tab ${activeTab === key ? 'is-active' : ''}">${label}</button>`
-          )
+          .map(([key, label, on]) => `<button type="button" data-tab="${key}" class="nj-vh-tab ${on ? 'is-active' : ''}">${label}</button>`)
           .join('')}
       </div>
+      ${testing ? `<div class="nj-vh-chips">
+        <button type="button" data-tab="random" class="nj-vh-chip ${activeTab === 'random' ? 'is-on' : ''}">랜덤 시험</button>
+        <button type="button" data-tab="daily" class="nj-vh-chip ${activeTab === 'daily' ? 'is-on' : ''}">하루 학습</button>
+      </div>` : ''}
 
       <div class="nj-vh-panel">
         ${
           activeTab === 'list'
-            ? renderListTab(filteredItems)
+            ? renderListTab(listItems())
             : activeTab === 'random'
             ? renderRandomTab()
             : activeTab === 'daily'
             ? renderDailyTab()
             : activeTab === 'wrong'
             ? renderWrongTab(wrongItems)
-            : activeTab === 'stats'
-            ? renderStatsTab(stats)
-            : renderSettingsTab()
+            : renderStatsTab(stats) + renderSettingsTab()
         }
       </div>
     `;
@@ -158,30 +167,44 @@ export function mountVocabHub(containerEl, state) {
       </form>`;
   }
 
+  // 검색·즐겨찾기 → 보기(전체/헷갈림/안 푼) → 정렬
+  function listItems() {
+    let items = queryVocabItems(state.items, filter).map(withRecord);
+    if (view === 'weak') items = items.filter((i) => i.testedCount && calcAccuracy(i) < 70);
+    if (view === 'unseen') items = items.filter((i) => !i.testedCount);
+    if (filter.sortBy === 'accuracyAsc') items.sort((a, b) => (a.testedCount ? calcAccuracy(a) : 101) - (b.testedCount ? calcAccuracy(b) : 101));
+    if (filter.sortBy === 'wrongDesc') items.sort((a, b) => b.wrongCount - a.wrongCount);
+    return items;
+  }
+
+  // 단어 한 줄: 누르면 자세히, 오른쪽에 정답률
   function wordCard(item) {
     if (item.id === editingId) return wordForm('edit-vocab-form', item);
     const word = item.kanji || item.reading;
-    const tested = Number(item.testedCount || 0);
+    const tested = item.testedCount;
+    const acc = calcAccuracy(item);
+    const tone = !tested ? 'none' : acc >= 80 ? 'good' : acc >= 50 ? 'mid' : 'bad';
+    const open = item.id === openId;
     return `
       <article class="nj-vh-card nj-vh-item">
-        <div class="nj-vh-item-top">
-          <div class="nj-vh-item-text">
-            <div class="nj-vh-word jp">${esc(word)}</div>
-            ${item.reading && item.reading !== word ? `<div class="nj-vh-reading jp">${esc(item.reading)}</div>` : ''}
-            <div class="nj-vh-mean">${esc(item.meaningKo)}</div>
-          </div>
-          <div class="nj-vh-actions">
-            <button type="button" data-speak="${esc(item.reading || word)}" class="nj-vh-icon-btn" aria-label="발음 듣기">${ICON.sound}</button>
-            <button type="button" data-fav="${esc(item.id)}" class="nj-vh-icon-btn${item.isFavorite ? ' is-on' : ''}" aria-label="즐겨찾기" aria-pressed="${Boolean(item.isFavorite)}">${item.isFavorite ? '★' : '☆'}</button>
-          </div>
-        </div>
-        <div class="nj-vh-item-foot">
-          <span>${tested ? `${getMasteryLabel(item)} · 정답률 ${calcAccuracy(item)}%` : '아직 시험 전'}</span>
-          <span>
-            <button type="button" data-edit="${esc(item.id)}" class="nj-vh-link">수정</button>
-            <button type="button" data-del="${esc(item.id)}" class="nj-vh-link">삭제</button>
+        <div class="nj-vh-row">
+          <button type="button" data-open="${esc(item.id)}" class="nj-vh-main" aria-expanded="${open}">
+            <span><b class="nj-vh-word jp">${esc(word)}</b>${item.reading && item.reading !== word ? `<span class="nj-vh-reading jp">${esc(item.reading)}</span>` : ''}</span>
+            <span class="nj-vh-mean">${esc(item.meaningKo)}</span>
+          </button>
+          <span class="nj-vh-acc ${tone}" aria-label="${tested ? `정답률 ${acc}%` : '아직 안 푼 단어'}">
+            <b>${tested ? `${acc}%` : '–'}</b><i><em style="width:${tested ? acc : 0}%"></em></i>
           </span>
+          <button type="button" data-speak="${esc(item.reading || word)}" class="nj-vh-icon-btn" aria-label="발음 듣기">${ICON.sound}</button>
         </div>
+        ${open ? `<div class="nj-vh-detail">
+          <span>${tested ? `맞힘 ${item.correctCount} · 틀림 ${item.wrongCount} · ${getMasteryLabel(item)}` : '아직 안 푼 단어'}</span>
+          <span class="nj-vh-detail-actions">
+            <button type="button" data-fav="${esc(item.id)}" class="nj-vh-btn nj-vh-btn-fav ${item.isFavorite ? 'is-on' : ''}" aria-pressed="${Boolean(item.isFavorite)}">${item.isFavorite ? '★' : '☆'}</button>
+            <button type="button" data-edit="${esc(item.id)}" class="nj-vh-btn">수정</button>
+            <button type="button" data-del="${esc(item.id)}" class="nj-vh-btn">삭제</button>
+          </span>
+        </div>` : ''}
       </article>`;
   }
 
@@ -192,21 +215,24 @@ export function mountVocabHub(containerEl, state) {
   }
 
   function renderListTab(items) {
+    const chip = (key, label) => `<button type="button" data-view="${key}" class="nj-vh-chip ${view === key ? 'is-on' : ''}">${label}</button>`;
     return `
       ${adding
         ? wordForm('add-vocab-form', {})
         : '<button type="button" id="open-add" class="btn btn-primary btn-block nj-vh-add">+ 단어 추가</button>'}
-
       <input id="vocab-search" class="nj-vh-input nj-vh-search" value="${esc(filter.keyword)}" placeholder="단어·읽기·뜻 검색" />
+      <div class="nj-vh-chips">
+        ${chip('all', '전체')}${chip('weak', '헷갈림')}${chip('unseen', '안 푼 단어')}
+        <button id="toggle-fav-filter" type="button" class="nj-vh-chip ${filter.onlyFavorite ? 'is-on' : ''}" aria-pressed="${filter.onlyFavorite}">★</button>
+      </div>
       <div class="nj-vh-toolbar">
+        <span class="nj-vh-count">${items.length}개</span>
         <select id="vocab-sort" class="nj-vh-select" aria-label="정렬">
           <option value="recent" ${filter.sortBy === 'recent' ? 'selected' : ''}>최신순</option>
           <option value="accuracyAsc" ${filter.sortBy === 'accuracyAsc' ? 'selected' : ''}>정답률 낮은순</option>
           <option value="wrongDesc" ${filter.sortBy === 'wrongDesc' ? 'selected' : ''}>오답 많은순</option>
           <option value="kanjiAsc" ${filter.sortBy === 'kanjiAsc' ? 'selected' : ''}>일본어순</option>
         </select>
-        <button id="toggle-fav-filter" type="button" class="nj-vh-btn nj-vh-btn-outline nj-vh-btn-fav ${filter.onlyFavorite ? 'is-on' : ''}" aria-pressed="${filter.onlyFavorite}">★ 즐겨찾기</button>
-        <span class="nj-vh-count">${items.length}개</span>
       </div>
 
       <div class="nj-vh-list">${renderWordList(items)}</div>
@@ -230,7 +256,7 @@ export function mountVocabHub(containerEl, state) {
             <option value="jpToKo" ${randomDirection === 'jpToKo' ? 'selected' : ''}>일본어 → 한국어</option>
             <option value="koToJp" ${randomDirection === 'koToJp' ? 'selected' : ''}>한국어 → 일본어</option>
           </select>
-          <button id="random-speak" type="button" class="nj-vh-btn nj-vh-btn-outline">🔊 발음 듣기</button>
+          <button id="random-speak" type="button" class="nj-vh-btn nj-vh-btn-outline">${ICON.sound} 발음 듣기</button>
         </div>
 
         <div class="nj-vh-quiz-stage">
@@ -337,7 +363,7 @@ export function mountVocabHub(containerEl, state) {
                   <div class="nj-vh-sub">${esc(item.reading && item.reading !== (item.kanji || item.reading) ? `${item.reading} · ` : '')}${esc(item.meaningKo)}</div>
                 </div>
                 <div class="nj-vh-meta" style="margin:0;">
-                  <span style="color:var(--primary-dark);font-weight:700;">오답 ${item.wrongCount}회</span>
+                  <span style="color:var(--primary-dark);font-weight:800;">틀림 ${item.wrongCount}회</span>
                   <span>정답률 <b>${calcAccuracy(item)}%</b></span>
                 </div>
               </div>`
@@ -434,7 +460,21 @@ export function mountVocabHub(containerEl, state) {
     });
   }
 
+  function refreshList() {
+    const items = listItems();
+    const list = containerEl.querySelector('.nj-vh-list');
+    list.innerHTML = renderWordList(items);
+    containerEl.querySelector('.nj-vh-count').textContent = `${items.length}개`;
+    bindListEvents(list);
+  }
+
   function bindListEvents(root) {
+    root.querySelectorAll('[data-open]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openId = openId === btn.dataset.open ? null : btn.dataset.open;
+        refreshList();
+      });
+    });
     root.querySelectorAll('[data-speak]').forEach((btn) => {
       btn.addEventListener('click', () => speakJapanese(btn.dataset.speak, true));
     });
@@ -501,15 +541,18 @@ export function mountVocabHub(containerEl, state) {
     containerEl.querySelector('#vocab-search')?.addEventListener('input', (e) => {
       filter.keyword = e.target.value;
       limit = 30;
-      const items = queryVocabItems(state.items, filter);
-      const list = containerEl.querySelector('.nj-vh-list');
-      list.innerHTML = renderWordList(items);
-      containerEl.querySelector('.nj-vh-count').textContent = `${items.length}개`;
-      bindListEvents(list);
+      refreshList();
     });
     containerEl.querySelector('#vocab-sort')?.addEventListener('change', (e) => {
       filter.sortBy = e.target.value;
       render();
+    });
+    containerEl.querySelectorAll('[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        view = btn.dataset.view;
+        limit = 30;
+        render();
+      });
     });
     containerEl.querySelector('#toggle-fav-filter')?.addEventListener('click', () => {
       filter.onlyFavorite = !filter.onlyFavorite;
