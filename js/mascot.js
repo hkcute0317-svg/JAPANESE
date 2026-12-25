@@ -112,6 +112,23 @@
     SFX.tap();
   }, true);
 
+  const PRESSABLE = '.btn, .tab-btn, .filter-chip, .opt-btn, .word-chip, .kana-cell, .audio-btn, .jp-vk-key, .nav-btn, .goal-bar button, .nj-vh-tab, .nj-vh-chip, .nj-vh-btn, .nj-vh-icon-btn';
+  document.addEventListener('click', e => {
+    const btn = e.target.closest(PRESSABLE);
+    if (!btn || btn.disabled || !btn.animate) return;
+    const sig = el => [el.id, el.getAttribute('onclick'), JSON.stringify({ ...el.dataset }), el.id || el.getAttribute('onclick') || Object.keys(el.dataset).length ? '' : el.textContent.trim()].join('|');
+    const key = sig(btn);
+    requestAnimationFrame(() => {
+      const el = btn.isConnected ? btn : [...document.querySelectorAll(PRESSABLE)].find(x => sig(x) === key);
+      el?.animate(
+        [{ transform: 'translateY(5px)', boxShadow: '0 0 0 transparent' }, { transform: 'translateY(5px)', boxShadow: '0 0 0 transparent', offset: 0.45 }, {}],
+        { duration: 210, easing: 'ease-out' }
+      );
+    });
+  }, true);
+  // 아이폰에서도 누르는 동안 내려가 보이게
+  document.addEventListener('touchstart', () => {}, { passive: true });
+
   function paintSoundToggle() {
     const btn = document.getElementById('soundToggle');
     if (btn) btn.textContent = soundOn ? '켜짐' : '꺼짐';
@@ -134,7 +151,6 @@
   let stateTimer = null;
   let bubbleTimer = null;
   let readTimer = null;
-  let popTimers = [];
   let pokeCount = 0;
   let lastPokeAt = 0;
 
@@ -205,22 +221,102 @@
     bubble.style.setProperty('--tail', `${Math.round(Math.min(Math.max(18, center - left), w - 18))}px`);
   }
 
-  // 가만히 두면 앉아서 책을 읽는다 (공부 중에는 산만하지 않게 읽지 않음)
+  // ---------- 이어지는 동작: 등 뒤에서 꺼내고, 쓰고, 다시 넣는다 ----------
+  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate;
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  const PROPS = {
+    book: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.45)', front: 'translate(0px, 0px) scale(0.5, 0.95)', open: 'translate(0px, 0px) scale(1, 1)', pose: 'reading' },
+    popper: { hidden: 'translate(-48px, 6px) scale(0.4)', peek: 'translate(8px, 10px) scale(0.7)', front: 'translate(0px, 0px) scale(1)', pose: 'popping' }
+  };
+
+  const move = (el, from, to, ms, easing = 'cubic-bezier(.3,.7,.4,1)') => {
+    el.style.transform = to;
+    return el.animate([{ transform: from }, { transform: to }], { duration: ms, easing }).finished.catch(() => {});
+  };
+
+  // 새 동작을 시작하면 이전 동작은 그 자리에서 멈춘다
+  function begin(box) {
+    const token = {};
+    box.macawAct = token;
+    return () => box.isConnected && box.macawAct === token;
+  }
+
+  // 소품과 자세를 바로 정리
+  function reset(box) {
+    if (!box) return;
+    box.macawAct = null;
+    box.macawHolding = null;
+    box.classList.remove('reaching', 'reading', 'popping', 'flip');
+    box.querySelectorAll('.macaw-book, .macaw-popper').forEach(el => {
+      el.getAnimations().forEach(a => a.cancel());
+      el.style.opacity = '';
+      el.style.transform = '';
+    });
+  }
+
+  async function takeOut(box, name, alive) {
+    const prop = PROPS[name];
+    const svg = box.querySelector('svg');
+    const el = svg.querySelector(`.macaw-${name}`);
+    box.classList.add('reaching');          // 날개를 뒤로 뻗고 돌아본다
+    await wait(190);
+    if (!alive()) return null;
+    svg.insertBefore(el, svg.querySelector('#macaw-tail')); // 몸 뒤에서
+    el.style.opacity = '1';
+    await move(el, prop.hidden, prop.peek, 230);              // 옆으로 삐죽 나오고
+    if (!alive()) return null;
+    svg.appendChild(el);                                      // 앞으로 가져온다
+    box.classList.remove('reaching');
+    box.classList.add(prop.pose);
+    box.macawHolding = name;
+    await move(el, prop.peek, prop.front, 260, 'cubic-bezier(.3,1.5,.5,1)');
+    return alive() ? el : null;
+  }
+
+  async function putAway(box, alive) {
+    const name = box.macawHolding;
+    if (!name) { reset(box); return; }
+    const prop = PROPS[name];
+    const svg = box.querySelector('svg');
+    const el = svg.querySelector(`.macaw-${name}`);
+    if (prop.open) await move(el, prop.open, prop.front, 150); // 책은 먼저 덮는다
+    if (!alive()) return;
+    box.classList.remove(prop.pose);
+    box.classList.add('reaching');
+    await move(el, prop.front, prop.peek, 200);
+    if (!alive()) return;
+    svg.insertBefore(el, svg.querySelector('#macaw-tail'));
+    await move(el, prop.peek, prop.hidden, 200);
+    if (!alive()) return;
+    reset(box);
+  }
+
+  // 가만히 두면 책을 꺼내 읽는다 (공부 중에는 산만하지 않게 읽지 않음)
+  async function startReading() {
+    const box = pet?.querySelector('[data-mascot-box]');
+    if (!box || calm()) return;
+    const alive = begin(box);
+    hideBubbles();
+    applyVisuals('idle', 'default');
+    const book = await takeOut(box, 'book', alive);
+    if (!book) return;
+    await move(book, PROPS.book.front, PROPS.book.open, 240); // 책을 펼친다
+  }
+
   function restartIdle() {
     clearTimeout(readTimer);
-    pet?.classList.remove('reading');
+    const box = pet?.querySelector('[data-mascot-box]');
+    if (box?.macawHolding === 'book' || box?.classList.contains('reaching')) putAway(box, begin(box));
     readTimer = setTimeout(() => {
-      if (!pet || drag || document.getElementById('lessonModal')?.classList.contains('open')) return;
-      hideBubbles();
-      applyVisuals('idle', 'default');
-      pet.classList.add('reading');
+      if (!pet || drag || pet.classList.contains('away') || document.getElementById('lessonModal')?.classList.contains('open')) return;
+      startReading();
     }, READ_AFTER);
   }
 
   function liftPet() {
     drag.on = true;
-    restartIdle();
-    stopPopping();
+    clearTimeout(readTimer);
+    reset(pet.querySelector('[data-mascot-box]'));
     hideBubbles();
     pet.classList.add('dragging');
     SFX.lift();
@@ -263,6 +359,12 @@
         savePos();
       }
       pet.classList.remove('dragging');
+      if (drag.on) {
+        // 내려놓으면 살짝 눌렸다 일어난다
+        const box = pet.querySelector('[data-mascot-box]');
+        box.classList.add('landing');
+        setTimeout(() => box.classList.remove('landing'), 500);
+      }
       drag = null;
       restartIdle();
     };
@@ -293,32 +395,31 @@
     }
   }
 
-  function stopPopping() {
-    popTimers.forEach(clearTimeout);
-    popTimers = [];
-    document.querySelectorAll('.mascot-container.popping').forEach(b => b.classList.remove('popping', 'flip'));
+  async function popper(box, shots = 1) {
+    if (!box || calm()) return;
+    reset(box);
+    const alive = begin(box);
+    const inFinale = Boolean(box.closest('.finale'));
+    const rect = box.getBoundingClientRect();
+    // 화면 오른쪽에 있으면 몸을 돌려 왼쪽 위를 향해 쏜다
+    const flip = !inFinale && rect.left + rect.width / 2 > document.documentElement.clientWidth / 2;
+    box.classList.toggle('flip', flip);
+    const el = await takeOut(box, 'popper', alive);
+    if (!el) return;
+    await wait(120);
+    for (let n = 0; n < shots && alive(); n++) {
+      const r = box.getBoundingClientRect();
+      const angle = inFinale ? -1.75 : flip ? -2.2 : -0.94;
+      confetti(r.left + r.width * (flip ? 0.01 : 0.99), r.top + r.height * 0.31, angle);
+      // 반동
+      el.animate([{ transform: 'none' }, { transform: 'translate(-6px, 6px) scale(1.18) rotate(-14deg)', offset: 0.3 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
+      await wait(360);
+    }
+    await wait(260);
+    if (alive()) await putAway(box, alive);
   }
 
-  // 폭죽을 꺼내 들고 → 터뜨리고 → 집어넣기
-  function popper(box, shots = 1) {
-    if (!box || !document.body.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    stopPopping();
-    const rect = box.getBoundingClientRect();
-    // 화면 오른쪽에 있으면 왼쪽 위를 향해 쏜다
-    const flip = !box.closest('.finale') && rect.left + rect.width / 2 > document.documentElement.clientWidth / 2;
-    box.classList.toggle('flip', flip);
-    box.classList.add('popping');
-    for (let n = 0; n < shots; n++) {
-      popTimers.push(setTimeout(() => {
-        if (!box.isConnected) return;
-        const r = box.getBoundingClientRect();
-        // 마지막 화면에서는 가운데 위로 뿜어야 화면 안에 보인다
-        const angle = box.closest('.finale') ? -1.75 : flip ? -2.2 : -0.94;
-        confetti(r.left + r.width * (flip ? 0.01 : 0.99), r.top + r.height * 0.31, angle);
-      }, 300 + n * 260));
-    }
-    popTimers.push(setTimeout(stopPopping, 1100 + shots * 260));
-  }
+  const boxHolding = () => pet?.querySelector('[data-mascot-box]')?.macawHolding;
 
   // 톡 건드리면 꽥. 계속 때리면 화낸다
   function handleMascotPoke() {
@@ -326,18 +427,23 @@
     pokeCount = now - lastPokeAt < 1500 ? pokeCount + 1 : 1;
     lastPokeAt = now;
     restartIdle();
-    stopPopping();
+    if (boxHolding() === 'popper') reset(pet.querySelector('[data-mascot-box]'));
 
     const inLesson = document.getElementById('lessonModal')?.classList.contains('open');
     const back = { durationMs: 700, fallbackState: inLesson ? 'learning' : 'idle', fallbackExpr: inLesson ? 'confident' : 'default' };
     if (pokeCount >= ANGRY_AFTER) {
       SFX.angry();
-      trigger('angry', 'angry', { ...back, durationMs: 1800 });
+      trigger('angry', 'angry');
       showBubble('그만 때려!!', 1800);
+      stateTimer = setTimeout(() => {
+        // 바로 풀리지 않고 잠깐 삐친 뒤 돌아온다
+        trigger('sulk', 'sulk', { ...back, durationMs: 1100 });
+      }, 1800);
     } else {
       SFX.quack();
       hideBubbles();
-      trigger('poked', 'surprised', back);
+      // 세 번째부터는 슬슬 눈썹이 올라간다
+      trigger('poked', pokeCount >= 3 ? 'annoyed' : 'surprised', { ...back, durationMs: pokeCount >= 3 ? 1500 : 700 });
     }
   }
 
@@ -403,9 +509,7 @@
               <path d="M44 38 Q50 35 56 38 L52 50 Q50 53 47 50 Z" fill="#292929" />
               <ellipse id="beak-open" cx="50" cy="51" rx="3" ry="2" fill="#FFFDF9" />
             </g>
-          </g>
-
-          <!-- 기쁠 때: 웃는 눈 + 반짝임 -->
+            <!-- 기쁠 때: 웃는 눈 + 반짝임 -->
           <g class="macaw-joy">
             <path d="M34.5 35.5 Q39.5 28.5 44.5 35.5 M55.5 35.5 Q60.5 28.5 65.5 35.5" fill="none" stroke="#292929" stroke-width="3" stroke-linecap="round" />
             <path class="macaw-spark" d="M12 8 L14.4 15 L21 17.4 L14.4 19.8 L12 27 L9.6 19.8 L3 17.4 L9.6 15 Z" fill="#F2C94C" />
@@ -414,8 +518,17 @@
 
           <!-- 화났을 때: 눈썹 + 힘줄 표시 -->
           <g class="macaw-anger">
-            <path d="M32 25 L45 30.5 M68 25 L55 30.5" stroke="#292929" stroke-width="3" stroke-linecap="round" />
-            <path d="M80 8 Q84 12 80 16 M92 8 Q88 12 92 16 M80 8 Q84 12 80 16 M82 6 Q86 10 90 6 M82 18 Q86 14 90 18" fill="none" stroke="#E0262C" stroke-width="2.6" stroke-linecap="round" />
+            <ellipse class="macaw-flush" cx="50" cy="30" rx="25" ry="17" fill="#FF2A1A" />
+            <path class="macaw-brow" d="M32 25 L45 30.5 M68 25 L55 30.5" stroke="#292929" stroke-width="3" stroke-linecap="round" />
+            <path class="macaw-vein" d="M80 8 Q84 12 80 16 M92 8 Q88 12 92 16 M80 8 Q84 12 80 16 M82 6 Q86 10 90 6 M82 18 Q86 14 90 18" fill="none" stroke="#E0262C" stroke-width="2.6" stroke-linecap="round" />
+          </g>
+
+          <!-- 틀렸을 때: 얼굴에 드리우는 그늘과 땀방울 -->
+          <g class="macaw-gloom">
+            <path d="M24 36 C23 14, 38 9, 50 9 C62 9, 77 14, 76 36 Q63 24 50 28 Q37 24 24 36 Z" fill="#232B55" opacity="0.55" />
+            <path d="M33 13 V25 M39 11 V27 M45 10 V22 M55 10 V22 M61 11 V27 M67 13 V25" stroke="#141A3A" stroke-width="1.8" stroke-linecap="round" />
+            <path class="macaw-sweat" d="M84 14 C88 21, 91 24, 91 28 A6 6 0 0 1 79 28 C79 24, 81 20, 84 14 Z" fill="#8FD0FF" stroke="#2F7FC1" stroke-width="1.5" />
+          </g>
           </g>
 
           <!-- 대기: 책 -->
@@ -436,12 +549,6 @@
             <ellipse cx="107" cy="31" rx="12" ry="4.2" transform="rotate(42 107 31)" fill="#B53232" />
           </g>
 
-          <!-- 틀렸을 때: 얼굴에 드리우는 그늘과 땀방울 -->
-          <g class="macaw-gloom">
-            <path d="M24 36 C23 14, 38 9, 50 9 C62 9, 77 14, 76 36 Q63 24 50 28 Q37 24 24 36 Z" fill="#232B55" opacity="0.55" />
-            <path d="M33 13 V25 M39 11 V27 M45 10 V22 M55 10 V22 M61 11 V27 M67 13 V25" stroke="#141A3A" stroke-width="1.8" stroke-linecap="round" />
-            <path class="macaw-sweat" d="M84 14 C88 21, 91 24, 91 28 A6 6 0 0 1 79 28 C79 24, 81 20, 84 14 Z" fill="#8FD0FF" stroke="#2F7FC1" stroke-width="1.5" />
-          </g>
         </svg>
       </div>
       <div class="mascot-bubble" data-mascot-bubble role="status" aria-live="polite"></div>
@@ -484,7 +591,8 @@
         'state-learning',
         'state-celebration',
         'state-poked',
-        'state-angry'
+        'state-angry',
+        'state-sulk'
       );
       box.classList.add(`state-${currentState}`);
       box.setAttribute('data-mascot-expr', currentExpr);
@@ -589,6 +697,7 @@
     },
     onLessonStart() {
       restartIdle();
+      reset(pet?.querySelector('[data-mascot-box]'));
       hideBubbles();
       trigger('idle', 'curious', { durationMs: 950, fallbackState: 'learning', fallbackExpr: 'confident' });
     },
@@ -607,11 +716,12 @@
     },
     onAnswerWrong() {
       SFX.wrong();
-      stopPopping();
+      reset(pet?.querySelector('[data-mascot-box]'));
       trigger('wrong', 'disappointed', { durationMs: 2000, fallbackState: 'learning', fallbackExpr: 'default' });
     },
     onReturnIdle() {
       closeFinale();
+      reset(pet?.querySelector('[data-mascot-box]'));
       restartIdle();
       trigger('idle', 'default');
     }
