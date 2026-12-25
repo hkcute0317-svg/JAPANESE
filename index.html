@@ -81,6 +81,7 @@
       <div class="tabs">
         <button class="tab-btn active" id="toolTabGrammar" onclick="switchToolTab('grammar', this)">문법 도감</button>
         <button class="tab-btn" id="toolTabConvo" onclick="switchToolTab('convo', this)">회화 연습</button>
+        <button class="tab-btn" id="toolTabWrite" onclick="switchToolTab('write', this)">글자 쓰기</button>
       </div>
 
       <div id="toolGrammarPane">
@@ -88,6 +89,7 @@
         <div id="grammarList"></div>
       </div>
 
+      <div id="toolWritePane" style="display:none;"></div>
       <div id="toolConvoPane" style="display:none;">
         <div id="convoList"></div>
       </div>
@@ -185,8 +187,10 @@
 
   <script src="./js/mascot.js"></script>
   <script src="./js/curriculum.js"></script>
+  <script src="./js/strokes.js"></script>
   <script src="./js/learning.js"></script>
   <script src="./js/app.js"></script>
+  <script src="./js/writing.js"></script>
   <script type="module" src="./js/vocabHub.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

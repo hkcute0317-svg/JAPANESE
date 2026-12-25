@@ -5,7 +5,7 @@ const CACHE = PREFIX + "v1";
 const FILES = [
   "./", "./manifest.json",
   "./css/styles.css", "./css/vocabHub.css",
-  "./js/mascot.js", "./js/curriculum.js", "./js/learning.js", "./js/app.js",
+  "./js/mascot.js", "./js/curriculum.js", "./js/strokes.js", "./js/writing.js", "./js/learning.js", "./js/app.js",
   "./js/vocabHub.js", "./js/vocabManager.js", "./js/vocabStatsAndUi.js", "./js/vocabStudyEngine.js"
 ];
 const ICONS = ["./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
