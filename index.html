@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- 설치형 앱(PWA) -->
-  <meta name="theme-color" content="#D94343" />
+  <meta name="theme-color" content="#EF3E3E" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="일본어 저니" />
@@ -40,6 +40,7 @@
   <main class="container">
     <!-- 1. 학습 여정 (메인 화면) -->
     <section id="view-journey" class="view active">
+      <div id="resumeCard"></div>
       <div class="card next-card" id="nextLessonHeroCard"></div>
       <div class="card dashboard-hero">
         <div class="dashboard-copy">
@@ -98,57 +99,56 @@
 
     <!-- 4. 프로필 (연속 학습일 · 업적 · 통계 · 데이터 관리) -->
     <section id="view-profile" class="view">
-      <div class="card">
-        <h1 class="page-heading" style="margin-bottom:10px;">학습 프로필</h1>
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <div>
-            <div style="font-size:0.8125rem; font-weight:800; color:var(--text-muted);">연속 학습 기록</div>
-            <div class="nowrap-unit" style="font-size:1.55rem; font-weight:900; color:var(--primary);" id="streakBig">0일</div>
-          </div>
-          <div style="text-align:right;">
-            <div style="font-size:0.8125rem; font-weight:800; color:var(--text-muted);">최장 학습 기록</div>
-            <div class="nowrap-unit" style="font-size:1.05rem; font-weight:900;" id="streakMax">0일</div>
-          </div>
-        </div>
+      <h1 class="page-heading pf-title">내 학습</h1>
+
+      <div class="card pf-streak">
+        <div class="pf-streak-big" id="streakBig"></div>
+        <div class="pf-streak-sub" id="streakMax"></div>
         <div class="week-row" id="weekRow"></div>
       </div>
 
-      <div class="stats-grid" id="statsGrid"></div>
-
       <div class="card">
         <div class="meta-row">
-          <span id="statLvLabel">Lv. 1</span>
+          <b class="pf-lv" id="statLvLabel">Lv. 1</b>
           <span class="nowrap-unit" id="statXpLabel">0 / 100 XP</span>
         </div>
-        <div class="progress-bar">
-          <div class="progress-fill yellow" id="statXpFill" style="width:0%;"></div>
-        </div>
-        <div style="font-size:0.8125rem; color:var(--text-muted); margin-top:6px;" id="statNextXpText">다음 레벨까지 100 XP 남음</div>
+        <div class="progress-bar"><div class="progress-fill yellow" id="statXpFill" style="width:0%;"></div></div>
+        <div class="pf-note" id="statNextXpText"></div>
+        <div class="pf-numbers" id="statsGrid"></div>
       </div>
 
       <div class="card">
-        <h2 style="margin:0 0 10px; font-size:1.05rem; font-weight:900;">항목 숙달 상태</h2>
+        <h2 class="pf-head">익힌 것</h2>
+        <ul class="pf-learned" id="learnedList"></ul>
+        <div class="pf-todo" id="todoBox"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="pf-head">얼마나 외웠나</h2>
         <div id="masteryBox"></div>
       </div>
 
       <div class="card">
-        <h2 style="margin:0 0 10px; font-size:1.05rem; font-weight:900;">영역별 숙련도</h2>
+        <h2 class="pf-head">분야별 정답률</h2>
         <div id="proficiencyBox"></div>
       </div>
 
-      <h2 style="margin:16px 0 10px; font-size:1.05rem; font-weight:900;">학습 과정 연동 업적</h2>
-      <div class="badge-grid" id="badgeGrid" style="margin-bottom:14px;"></div>
-
-      <div class="card sound-card">
-        <h2 style="margin:0; font-size:1.05rem; font-weight:900;">효과음</h2>
-        <button type="button" class="btn btn-outline btn-sm" id="soundToggle">켜짐</button>
+      <div class="card">
+        <h2 class="pf-head">업적 <span id="badgeCount"></span></h2>
+        <div id="badgeGrid"></div>
       </div>
 
       <div class="card">
-        <h2 style="margin:0 0 6px; font-size:1.05rem; font-weight:900;">데이터 백업 · 복원 · 초기화</h2>
-        <p style="margin:0 0 12px; font-size:0.9375rem; color:var(--text-muted);">
-          브라우저 localStorage에 저장된 학습 기록과 오답 노트를 JSON 파일로 백업하거나 복원할 수 있습니다.
-        </p>
+        <div class="sound-card">
+          <h2 class="pf-head">소리</h2>
+          <button type="button" class="btn btn-outline btn-sm" id="soundToggle">효과음 켜짐</button>
+        </div>
+        <div data-volume-panel></div>
+      </div>
+
+      <div class="card">
+        <h2 class="pf-head">기록 관리</h2>
+        <p class="pf-note" style="margin:0 0 12px;">학습 기록은 이 기기의 브라우저에 저장돼요. 파일로 백업해 두면 복원할 수 있어요.</p>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
           <button class="btn btn-secondary btn-sm" onclick="exportData()">JSON 백업</button>
           <button class="btn btn-outline btn-sm" onclick="document.getElementById('importFile').click()">JSON 복원</button>
@@ -179,8 +179,10 @@
           <div class="progress-fill" id="lessonProgressFill" style="width:0%;"></div>
         </div>
       </div>
+      <button type="button" class="btn btn-outline btn-sm" id="volumeButton" aria-label="소리 크기" aria-expanded="false"><svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button>
       <span class="nowrap-unit" id="lessonStepText" style="font-size:0.8125rem; font-weight:800; color:var(--text-muted);">개념</span>
     </div>
+    <div class="volume-pop" id="volumePop" data-volume-panel hidden></div>
     <div class="lesson-body" id="lessonBody"></div>
     <div class="lesson-footer" id="lessonFooter">
       <div class="lesson-footer-inner" id="lessonFooterInner"></div>
