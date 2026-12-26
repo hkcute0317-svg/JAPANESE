@@ -366,8 +366,6 @@ function streakFlame() {
 function updateHeader(highlightCls = '') {
   const lv = getLevelInfo(state.xp);
   const doneToday = Math.min(3, state.dailyCompleted);
-  const remainToday = Math.max(0, 3 - state.dailyCompleted);
-  const totalPct = Math.round((state.completedLessons.length / LESSONS.length) * 100);
 
   const streakEl = document.getElementById('topStreak');
   const xpEl = document.getElementById('topXP');
@@ -384,14 +382,8 @@ function updateHeader(highlightCls = '') {
   if (highlightCls === 'xp') pulsePill(xpEl);
   if (highlightCls === 'lv') pulsePill(lvEl);
 
-  const overallEl = document.getElementById('journeyOverallMeta');
-  if (overallEl) {
-    overallEl.textContent = `전체 여정 진행도 ${state.completedLessons.length} / ${LESSONS.length} 레슨 (${totalPct}%)`;
-  }
-
   document.getElementById('dailyGoalText').textContent = `오늘 완료 ${doneToday} / 3 레슨`;
-  document.getElementById('dailyRemainText').textContent = `남은 학습 ${remainToday} 레슨`;
-  document.getElementById('dailyGoalBadge').textContent = remainToday === 0 ? '✓ 목표 달성' : '목표 진행 중';
+  document.getElementById('dailyGoalBadge').hidden = state.dailyCompleted < 3;
   document.getElementById('dailyProgressFill').style.width = `${Math.min(100, (state.dailyCompleted / 3) * 100)}%`;
   updateGoalBar();
 
@@ -491,26 +483,20 @@ function renderLessonPreviewCard() {
       <button class="btn btn-outline btn-sm" onclick="previewLessonNode(${lesson.id})">닫기</button>
     </div>
     <h3 style="margin:0 0 4px; font-size:1.0625rem; font-weight:900;">LESSON ${lesson.code} · ${lesson.title}</h3>
-    <p style="margin:0 0 8px; font-size:0.9375rem; color:var(--text-muted);">${lesson.concept}</p>
     <div style="font-size:0.875rem; font-weight:800; margin-bottom:10px;">
-      예상 시간 약 ${lesson.minutes}분 · ${lesson.info || `문제 ${lesson.count}문항`} · ${stage.badge}
+      약 ${lesson.minutes}분
     </div>
     ${unlocked
       ? `<button class="btn ${completed ? 'btn-gold' : 'btn-primary'} btn-block" onclick="openLesson(${lesson.id})">${completed ? '레슨 복습하기 →' : '이 레슨 시작하기 →'}</button>`
-      : `<div style="font-size:0.875rem; font-weight:800; color:var(--text-muted);">이전 레슨을 완료하면 이 레슨을 시작할 수 있습니다. (${stage.unlockCond})</div>`
+      : `<div style="font-size:0.875rem; font-weight:800; color:var(--text-muted);">이전 레슨을 먼저 끝내 주세요.</div>`
     }
   `;
 }
 
-// 첫 화면: 이번 레슨에서 배울 내용과 순서
+// 첫 화면: 이번 레슨에서 배울 것
 function todayPreview(l) {
   const names = l.cards ? l.cards.map(c => c[0]) : l.type === 'learn' ? l.items.map(i => i.jp) : [];
-  const review = learnedItems(l.id).filter(it => !l.items.includes(it)).length;
-  const steps = l.type === 'learn' || l.type === 'grammar'
-    ? [review ? '지난 내용 복습' : '', '하나씩 배우기', '바로 확인'] : l.type === 'drill' ? ['활용 연습'] : l.type === 'make' ? ['단어 조합해 문장 만들기'] : l.type === 'read' ? ['듣기', '읽기', '지난 문장 복습'] : ['문제 풀기', '틀린 것 확인'];
-  return `
-    ${names.length ? `<div class="today-chips">${names.map(n => `<span class="intro-chip jp${n.length > 8 ? ' wide' : ''}">${n}</span>`).join('')}</div>` : ''}
-    <p class="today-flow">${steps.filter(Boolean).join(' → ')}</p>`;
+  return names.length ? `<div class="today-chips">${names.map(n => `<span class="intro-chip jp${n.length > 8 ? ' wide' : ''}">${n}</span>`).join('')}</div>` : '';
 }
 
 // 단어장에서 레슨 기록도 정답률에 넣을 수 있게
@@ -521,20 +507,17 @@ function renderJourney() {
   const nextId = getNextLessonId();
   const nextLesson = LESSONS.find(l => l.id === nextId) || LESSONS[0];
   const nextStage = STAGES.find(s => s.id === nextLesson.stageId) || STAGES[0];
-  const stageLessons = LESSONS.filter(l => l.stageId === nextStage.id);
-  const stageDoneCount = stageLessons.filter(l => state.completedLessons.includes(l.id)).length;
-  const stagePct = Math.round((stageDoneCount / stageLessons.length) * 100);
 
   document.getElementById('nextLessonHeroCard').innerHTML = `
-    <div class="next-label">${nextStage.badge} · 진행률 ${stagePct}%</div>
+    <div class="next-label">${nextStage.badge}</div>
     <h1 class="next-title">LESSON ${nextLesson.code} · ${nextLesson.title}</h1>
-    <p class="summary-sub">${nextLesson.typeLabel} · 약 ${nextLesson.minutes}분 · ${nextLesson.info || `${nextLesson.count}문항`}</p>
+    <p class="summary-sub">${nextLesson.typeLabel} · 약 ${nextLesson.minutes}분</p>
     ${todayPreview(nextLesson)}
     <button class="btn btn-primary btn-block next-btn" onclick="openLesson(${nextLesson.id})">${state.completedLessons.length ? '이어서 학습하기' : '학습 시작하기'}</button>
   `;
   const dueItems = dueCount();
   document.getElementById('reviewNotice').innerHTML =
-    (learnedItems().length ? `<button class="review-link ${dueItems ? '' : 'clear'}" onclick="startSmartReview()">${ICON.repeat}<span>${dueItems ? `오늘의 복습 ${dueItems}개 남음` : '✓ 오늘 복습 끝! · 더 연습하기'}</span></button>` : '') +
+    (learnedItems().length ? `<button class="review-link ${dueItems ? '' : 'clear'}" onclick="startSmartReview()">${ICON.repeat}<span>${dueItems ? `오늘의 복습 ${dueItems}개 남음` : '복습 더 하기'}</span></button>` : '') +
     (state.mistakes.length ? `<button class="review-link" onclick="startMistakeReview()">${ICON.repeat}<span>틀린 문제 ${state.mistakes.length}개 다시 풀기</span></button>` : '');
 
   renderLessonPreviewCard();
@@ -548,7 +531,6 @@ function renderJourney() {
       <button class="stage-header" aria-expanded="${openStages.has(stage.id)}" onclick="toggleStage(${stage.id})">
         <div class="stage-row"><span class="stage-badge">${stage.badge}</span><span class="stage-count">${doneCount}/${lessons.length} ${openStages.has(stage.id) ? '▲' : '▼'}</span></div>
         <div class="stage-title">${stage.title}</div>
-        <div class="stage-goal">${stage.goal}</div>
         <div class="progress-bar"><div class="progress-fill blue" style="width:${(doneCount / lessons.length) * 100}%;"></div></div>
       </button>
       <div class="lesson-path">
@@ -839,12 +821,11 @@ function renderGrammar() {
   const todo = topics.find(t => t.learned && !(t.best >= GRAMMAR_PASS));
   document.getElementById('grammarHead').innerHTML = `
     <div class="card gr-head">
-      <div class="meta-row"><strong>정복한 문법 ${won} / ${topics.length}</strong><span>${GRAMMAR_PASS}점 이상이면 정복 · +10 XP</span></div>
+      <div class="meta-row"><strong>정복한 문법 ${won} / ${topics.length}</strong><span>${GRAMMAR_PASS}점부터 정복</span></div>
       <div class="progress-bar"><div class="progress-fill yellow" style="width:${won / topics.length * 100}%;"></div></div>
-      ${todo ? `<p class="gr-todo">배웠지만 아직 정복 못 한 문법: <b>${todo.title}</b></p>` : ''}
       <div class="gr-actions">
-        ${todo ? `<button type="button" class="btn btn-primary btn-sm" onclick="startGrammarDrill(${todo.src})">이 문법 도전하기</button>` : ''}
-        <button type="button" class="btn btn-secondary btn-sm" onclick="startGrammarMix()">섞어 풀기 (배운 문법)</button>
+        ${todo ? `<button type="button" class="btn btn-primary btn-sm" onclick="startGrammarDrill(${todo.src})">${todo.title} 도전</button>` : ''}
+        <button type="button" class="btn btn-secondary btn-sm" onclick="startGrammarMix()">섞어 풀기</button>
       </div>
     </div>`;
   document.getElementById('grammarList').innerHTML = list.map(t => {
@@ -898,7 +879,7 @@ function renderConvo() {
 
 function renderAchievements() {
   document.getElementById('streakBig').innerHTML = `${streakFlame()}<b>${state.streak}</b><span>일 연속</span>`;
-  document.getElementById('streakMax').textContent = `최장 ${state.maxStreak}일 · ${state.lastStudyDate === getTodayStr() ? '오늘 학습 완료' : '오늘은 아직이에요'}`;
+  document.getElementById('streakMax').textContent = `최장 ${state.maxStreak}일`;
 
   const labels = ['일','월','화','수','목','금','토'];
   document.getElementById('weekRow').innerHTML = Array.from({ length: 7 }, (_, i) => {
@@ -951,7 +932,7 @@ function renderMastery() {
   const learned = all.length - (count['신규'] || 0);
   const weak = Object.entries(state.items).filter(([k, r]) => CUR.ITEMS[k] && r.wrong).sort((a, b) => b[1].wrong - a[1].wrong).slice(0, 6);
   document.getElementById('masteryBox').innerHTML = `
-    <p class="pf-lead"><b>${learned}</b>개를 배웠어요 <span>전체 ${all.length}개</span></p>
+    <p class="pf-lead"><b>${learned}</b> / ${all.length}</p>
     <div class="mastery-bar">${MASTERY.filter(([name]) => name !== '신규' && count[name]).map(([name, , color]) => `<i style="flex-grow:${count[name]}; background:${color};" title="${name}"></i>`).join('')}${count['신규'] ? `<i style="flex-grow:${count['신규']};"></i>` : ''}</div>
     <ul class="mastery-list">${MASTERY.map(([name, help, color]) => `<li><i style="background:${color}"></i><b>${name}</b><span>${help}</span><em>${count[name] || 0}</em></li>`).join('')}</ul>
     ${weak.length ? `<h3 class="pf-sub">자주 틀린 것</h3><div class="link-pills">${weak.map(([k, r]) => `<span class="link-pill jp">${CUR.ITEMS[k].jp} <small>${CUR.ITEMS[k].ko} · ${r.wrong}번</small></span>`).join('')}</div>` : ''}`;
@@ -962,9 +943,9 @@ function renderStats() {
   const acc = state.totalAnswered === 0 ? 0 : Math.round((state.totalCorrect / state.totalAnswered) * 100);
   const minutes = Math.round(state.studySec / 60);
   document.getElementById('statsGrid').innerHTML = `
-    <div><b>${state.completedLessons.length}</b><span>끝낸 레슨<br><small>전체 ${LESSONS.length}</small></span></div>
-    <div><b>${state.totalAnswered ? `${acc}%` : '-'}</b><span>정답률<br><small>${state.totalAnswered}문제</small></span></div>
-    <div><b>${minutes >= 60 ? (minutes / 60).toFixed(1) : minutes}</b><span>공부한 ${minutes >= 60 ? '시간' : '분'}<br><small>지금까지</small></span></div>
+    <div><b>${state.completedLessons.length}</b><span>끝낸 레슨</span></div>
+    <div><b>${state.totalAnswered ? `${acc}%` : '-'}</b><span>정답률</span></div>
+    <div><b>${minutes >= 60 ? (minutes / 60).toFixed(1) : minutes}</b><span>공부한 ${minutes >= 60 ? '시간' : '분'}</span></div>
   `;
   const due = learnedCount(i => isDueItem(i.key));
   document.getElementById('learnedList').innerHTML = `
@@ -1000,7 +981,6 @@ function renderStats() {
   renderAchievements();
   document.getElementById('statLvLabel').textContent = `Lv. ${lv.lv}`;
   document.getElementById('statXpLabel').textContent = `${lv.current} / ${lv.needed} XP`;
-  document.getElementById('statNextXpText').textContent = `다음 레벨까지 ${lv.remainingToNext} XP`;
   document.getElementById('statXpFill').style.width = `${lv.pct}%`;
 }
 
@@ -1290,8 +1270,7 @@ function renderStep() {
     body.innerHTML = `
       <span class="q-type-badge">LESSON ${l.code} · ${l.typeLabel}</span>
       <h2 class="intro-title">${l.title}</h2>
-      <p class="intro-desc">${l.concept}</p>
-      ${l.points.length && l.type !== 'test' ? `<div class="card intro-points">${l.points.map(p => `<p>• ${p}</p>`).join('')}</div>` : ''}
+      ${l.points.length && l.type !== 'test' && (l.type === 'grammar' || l.code.endsWith('-1')) ? `<div class="card intro-points">${l.points.map(p => `<p>• ${p}</p>`).join('')}</div>` : ''}
       ${l.cards ? `<ol class="intro-list">${l.cards.map(c => `<li class="jp">${c[0]}</li>`).join('')}</ol>` : ''}
       ${studying ? `<div class="intro-chips">${l.items.map(it => `<span class="intro-chip jp${it.kind === 'sent' ? ' wide' : ''}">${it.jp}</span>`).join('')}</div>` : ''}
     `;
@@ -1367,9 +1346,7 @@ function renderStep() {
       <div style="text-align:center; padding:16px 8px;">
         <div id="mascotSlotResult" class="mascot-slot" style="justify-content:center; margin-bottom:10px;"></div>
         <h2 style="margin:0 0 6px; font-size:1.4rem; font-weight:900;">${passed ? (session.mode === 'grammar' ? (session.lesson.src !== null && scorePct >= GRAMMAR_PASS ? '문법 정복!' : '문법 훈련 끝!') : session.mode !== 'lesson' ? '복습 완료!' : leveledUp ? '레벨 상승 & 레슨 완료!' : '레슨 완료!') : `통과 기준 ${passLine}% 미달`}</h2>
-        <p style="color:var(--text-muted); margin:0 0 14px; font-size:0.9375rem;">
-          ${session.mode === 'grammar' ? (session.lesson.src !== null && scorePct < GRAMMAR_PASS ? `${GRAMMAR_PASS}점 이상이면 정복이에요. 다시 도전해 볼까요?` : '문법은 여러 번 풀수록 입에 붙어요.') : passed ? '다음 레슨으로 자연스럽게 이어가 보세요.' : `정답률 ${passLine}% 이상이면 다음 레슨이 열립니다. 다시 도전해 보세요.`}
-        </p>
+        ${passed ? '' : `<p style="color:var(--text-muted); margin:0 0 14px; font-size:0.9375rem;">${passLine}% 이상이면 다음 레슨이 열려요.</p>`}
         ${passed ? `<div class="stat-pill lv nowrap-unit" style="font-size:0.95rem; padding:7px 14px; margin-bottom:14px;">${ICON.bolt} +${xpGain} XP 획득</div>` : ''}
 
         <div class="stats-grid" style="text-align:left; margin-bottom:12px;">
@@ -1689,7 +1666,7 @@ function submitAnswer() {
     }
     footer.className = 'lesson-footer correct';
     footerInner.innerHTML = `
-      <div class="feedback-title correct">✓ 잘했어요 · 정답입니다${session.comboCount >= 2 ? ` · ${session.comboCount}연속` : ''}</div>
+      <div class="feedback-title correct">✓ 정답${session.comboCount >= 2 ? ` · ${session.comboCount}연속` : ''}</div>
       <div class="feedback-desc">${q.explain}</div>
       <button class="btn btn-gold btn-block" onclick="nextStep()">다음 문제 →</button>
     `;
@@ -1735,8 +1712,8 @@ function submitAnswer() {
     const ansStr = Array.isArray(q.answer) ? q.answer.join(' ') : q.answer;
     footer.className = 'lesson-footer wrong';
     footerInner.innerHTML = `
-      <div class="feedback-title wrong">✕ 괜찮아요, 다시 확인해 봐요 · 정답: ${ansStr}</div>
-      <div class="feedback-desc">${again || session.mode === 'review' ? '뒤에서 한 번 더 확인해요. ' : '오답 노트에 자동 저장되었어요. '}${q.explain}</div>
+      <div class="feedback-title wrong">✕ 정답: ${ansStr}</div>
+      <div class="feedback-desc">${q.explain}</div>
       <button class="btn btn-primary btn-block" onclick="nextStep()">다음 문제 →</button>
     `;
     saveState();

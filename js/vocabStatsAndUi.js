@@ -298,11 +298,10 @@ export function mountVocabHub(containerEl, state) {
             ${session && !session.finished ? '새 묶음 다시 시작' : '하루 학습 시작'}
           </button>
         </div>
-        <p class="nj-vh-sub" style="margin:0 0 12px 0;">목표 수를 변경해도 현재 진행 중인 묶음은 유지되고, 다음 묶음부터 적용됩니다.</p>
 
         ${
           !session
-            ? '<div class="nj-vh-empty">정답률이 낮고 오늘 아직 학습하지 않은 단어를 우선으로 3단계 반복을 시작합니다.</div>'
+            ? ''
             : session.finished
             ? `<div class="nj-vh-answer-reveal" style="background:var(--secondary-soft);color:var(--secondary-dark);">오늘 선택한 ${session.completedIds.length}개 단어의 3단계 학습을 완료했습니다!</div>`
             : `

@@ -171,8 +171,7 @@
           <input type="range" min="0" max="${max}" step="10" value="${Math.round(volume[kind] * 100)}" data-volume="${kind}">
           <output>${Math.round(volume[kind] * 100)}%</output>
         </label>`;
-      panel.innerHTML = row('voice', '발음', 100) + row('sfx', '효과음', 200)
-        + '<p class="vol-note">발음은 100%가 최대예요. 더 크게 들으려면 기기 음량을 올리고 효과음을 낮춰 주세요.</p>';
+      panel.innerHTML = row('voice', '발음', 100) + row('sfx', '효과음', 200);
     });
   }
   document.addEventListener('input', e => {
@@ -299,17 +298,14 @@
     popper: { hidden: 'translate(-48px, 6px) scale(0.4)', peek: 'translate(8px, 10px) scale(0.7)', front: 'translate(0px, 0px) scale(1)', pose: 'popping' }
   };
 
-  const move = (el, from, to, ms, easing = 'cubic-bezier(.34,1.4,.5,1)') => {
+  const move = (el, from, to, ms, easing = 'cubic-bezier(.4,0,.2,1)') => {
     el.style.transform = to;
     return el.animate([{ transform: from }, { transform: to }], { duration: ms, easing }).finished.catch(() => {});
   };
 
-  // 앵무새 몸 전체를 젤리처럼 눌렀다 튕긴다. 부를 때마다 처음부터 다시 움직인다
+  // 누르거나 내려놓을 때 몸을 눌렀다 튕긴다. 부를 때마다 처음부터 다시 움직인다
   const JELLY = {
-    poke: [[1.2, 0.76, 0], [0.88, 1.14, -5], [1.08, 0.92, 0], [0.97, 1.03, 0]],
-    crouch: [[1.14, 0.85, 0], [1.1, 0.89, 0]],
-    stretch: [[0.9, 1.13, -5], [1.08, 0.91, 0], [0.97, 1.03, -1]],
-    recoil: [[1.18, 0.8, 0], [0.84, 1.19, -14], [1.14, 0.85, 0], [0.95, 1.06, -3], [1.03, 0.97, 0]]
+    poke: [[1.2, 0.76, 0], [0.88, 1.14, -5], [1.08, 0.92, 0], [0.97, 1.03, 0]]
   };
   function jelly(box, name, ms) {
     if (!box?.animate || calm()) return;
@@ -342,9 +338,8 @@
     const prop = PROPS[name];
     const svg = box.querySelector('svg');
     const el = svg.querySelector(`.macaw-${name}`);
-    box.classList.add('reaching');          // 몸을 웅크리며 날개를 뒤로 뻗는다
-    jelly(box, 'crouch', 260);
-    await wait(210);
+    box.classList.add('reaching');          // 날개를 뒤로 뻗고 돌아본다
+    await wait(220);
     if (!alive()) return null;
     svg.insertBefore(el, svg.querySelector('#macaw-tail')); // 몸 뒤에서
     el.style.opacity = '1';
@@ -354,8 +349,7 @@
     box.classList.remove('reaching');
     box.classList.add(prop.pose);
     box.macawHolding = name;
-    jelly(box, 'stretch', 460);
-    await move(el, prop.peek, prop.front, 420, 'cubic-bezier(.3,2.1,.45,1)');
+    await move(el, prop.peek, prop.front, 300);
     return alive() ? el : null;
   }
 
@@ -365,18 +359,16 @@
     const prop = PROPS[name];
     const svg = box.querySelector('svg');
     const el = svg.querySelector(`.macaw-${name}`);
-    if (prop.open) await move(el, prop.open, prop.front, 180, 'ease-in'); // 책은 먼저 덮는다
+    if (prop.open) await move(el, prop.open, prop.front, 200); // 책은 먼저 덮는다
     if (!alive()) return;
     box.classList.remove(prop.pose);
     box.classList.add('reaching');
-    jelly(box, 'crouch', 300);
-    await move(el, prop.front, prop.peek, 220, 'cubic-bezier(.5,-0.5,.7,1)'); // 살짝 앞으로 당겼다가 넣는다
+    await move(el, prop.front, prop.peek, 260);
     if (!alive()) return;
     svg.insertBefore(el, svg.querySelector('#macaw-tail'));
-    await move(el, prop.peek, prop.hidden, 180, 'ease-in');
+    await move(el, prop.peek, prop.hidden, 240);
     if (!alive()) return;
     reset(box);
-    jelly(box, 'stretch', 380);
   }
 
   // 가만히 두면 책을 꺼내 읽는다 (공부 중에는 산만하지 않게 읽지 않음)
@@ -388,8 +380,7 @@
     applyVisuals('idle', 'default');
     const book = await takeOut(box, 'book', alive);
     if (!book) return;
-    jelly(box, 'poke', 460);
-    await move(book, PROPS.book.front, PROPS.book.open, 440, 'cubic-bezier(.3,2,.45,1)'); // 책을 탁 펼친다
+    await move(book, PROPS.book.front, PROPS.book.open, 300); // 책을 펼친다
   }
 
   function restartIdle() {
@@ -496,26 +487,15 @@
     box.classList.toggle('flip', flip);
     const el = await takeOut(box, 'popper', alive);
     if (!el) return;
-    await wait(80);
+    await wait(120);
     for (let n = 0; n < shots && alive(); n++) {
-      // 터지기 직전에 잔뜩 움츠린다
-      jelly(box, 'crouch', 300);
-      await move(el, 'none', 'translate(-7px, 9px) scale(0.82, 0.78) rotate(-8deg)', 230, 'ease-out');
-      if (!alive()) return;
       SFX.pop();
-      jelly(box, 'recoil', 620);
-      el.style.transform = '';
-      el.animate([
-        { transform: 'translate(-7px, 9px) scale(0.82, 0.78) rotate(-8deg)' },
-        { transform: 'translate(3px, -6px) scale(1.36, 1.3) rotate(-4deg)', offset: 0.22 },
-        { transform: 'translate(-5px, 4px) scale(0.92) rotate(-12deg)', offset: 0.5 },
-        { transform: 'translate(1px, -1px) scale(1.07) rotate(3deg)', offset: 0.74 },
-        { transform: 'none' }
-      ], { duration: 520, easing: 'ease-out' });
+      // 살짝 뒤로 밀렸다가 돌아온다
+      el.animate([{ transform: 'none' }, { transform: 'translate(-3px, 3px) rotate(-7deg)', offset: 0.25 }, { transform: 'none' }], { duration: 360, easing: 'ease-in-out' });
       const r = box.getBoundingClientRect();
       const angle = inFinale ? -1.75 : flip ? -2.2 : -0.94;
       confetti(r.left + r.width * (flip ? 0.01 : 0.99), r.top + r.height * 0.31, angle);
-      await wait(560);
+      await wait(420);
     }
     await wait(260);
     if (alive()) await putAway(box, alive);
@@ -566,42 +546,36 @@
         <svg class="mascot-svg" viewBox="0 0 108 100" role="img" aria-label="니혼고 저니 금강앵무 캐릭터">
           <!-- 몸통 뒤쪽 안쪽에 겹쳐 자연스럽게 붙은 꼬리 -->
           <g id="macaw-tail" class="macaw-part">
-            <path d="M64 62 C80 60, 95 66, 103 75 C94 80, 78 78, 63 72 Z" fill="#EF3E3E" />
-            <path d="M82 66 C91 68, 98 71, 103 75 C96 78, 88 77, 81 74 Z" fill="#1C86F2" />
-            <path d="M72 64 C78 66, 83 68, 87 71 C81 72, 76 71, 71 68 Z" fill="#FFC414" />
+            <path d="M64 62 C80 60, 95 66, 103 75 C94 80, 78 78, 63 72 Z" fill="#D94343" />
+            <path d="M82 66 C91 68, 98 71, 103 75 C96 78, 88 77, 81 74 Z" fill="#4D8FD8" />
+            <path d="M72 64 C78 66, 83 68, 87 71 C81 72, 76 71, 71 68 Z" fill="#F2C94C" />
           </g>
 
-          <!-- 발가락이 보이는 두 발 -->
+          <!-- 모서리가 둥근 네모 두 발 -->
           <g id="foot-left" class="macaw-part">
-            <path d="M28 78 h13 c4 0 6 3 5 7 c-.6 2.4 -4 2.6 -5 .4 c-.6 2.600 -4.600 2.600 -5.400 0 c-.8 2.600 -4.800 2.600 -5.4 0 c-1.2 2.200 -4.600 1.800 -5 -.8 c-.6 -3.800 0 -6.600 2.8 -6.6 Z" fill="#FF9420" />
+            <rect x="27" y="78" width="16" height="9" rx="4.5" ry="4.5" fill="#F2994A" />
           </g>
           <g id="foot-right" class="macaw-part">
-            <path d="M59 78 h13 c2.800 0 3.400 2.800 2.800 6.600 c-.4 2.600 -3.800 3 -5 .8 c-.6 2.600 -4.600 2.600 -5.400 0 c-.8 2.600 -4.800 2.600 -5.4 0 c-1 2.200 -4.400 2 -5 -.4 c-1 -4 1 -7 5 -7 Z" fill="#FF9420" />
+            <rect x="57" y="78" width="16" height="9" rx="4.5" ry="4.5" fill="#F2994A" />
           </g>
 
           <!-- 왼쪽 날개 -->
           <g id="wing-left" class="macaw-part">
-            <path d="M24 38 C11 42, 10 60, 21 66 C26 62, 28 49, 24 38 Z" fill="#EF3E3E" />
-            <path d="M17 42 C12 46, 12 52, 15 56 C18 51, 20 46, 21 43 Z" fill="#FFC414" />
-            <path d="M13 54 C12 60, 16 64, 21 66 C18 61, 17 58, 16 54 Z" fill="#1C86F2" />
+            <path d="M24 38 C11 42, 10 60, 21 66 C26 62, 28 49, 24 38 Z" fill="#D94343" />
+            <path d="M17 42 C12 46, 12 52, 15 56 C18 51, 20 46, 21 43 Z" fill="#F2C94C" />
+            <path d="M13 54 C12 60, 16 64, 21 66 C18 61, 17 58, 16 54 Z" fill="#4D8FD8" />
           </g>
 
           <!-- 오른쪽 날개 -->
           <g id="wing-right" class="macaw-part">
-            <path d="M76 38 C89 42, 90 60, 79 66 C74 62, 72 49, 76 38 Z" fill="#EF3E3E" />
-            <path d="M83 42 C88 46, 88 52, 85 56 C82 51, 80 46, 79 43 Z" fill="#FFC414" />
-            <path d="M87 54 C88 60, 84 64, 79 66 C82 61, 83 58, 84 54 Z" fill="#1C86F2" />
+            <path d="M76 38 C89 42, 90 60, 79 66 C74 62, 72 49, 76 38 Z" fill="#D94343" />
+            <path d="M83 42 C88 46, 88 52, 85 56 C82 51, 80 46, 79 43 Z" fill="#F2C94C" />
+            <path d="M87 54 C88 60, 84 64, 79 66 C82 61, 83 58, 84 54 Z" fill="#4D8FD8" />
           </g>
 
           <!-- 머리와 몸통을 하나로 연결한 둥근 실루엣 + 얼굴 패치 + 눈 + 부리 -->
           <g id="macaw-body" class="macaw-part">
-            <!-- 정수리 깃 -->
-            <path d="M45 11 C41 6, 41 2, 44 0 C48 3, 50 6, 50 10 Z" fill="#EF3E3E" />
-            <path d="M49 10 C50 4, 54 1, 59 2 C58 7, 55 10, 52 11 Z" fill="#EF3E3E" />
-            <path d="M24 34 C24 14, 38 9, 50 9 C62 9, 76 14, 76 34 C78 55, 72 80, 50 80 C28 80, 22 55, 24 34 Z" fill="#EF3E3E" />
-            <!-- 배: 한 톤 밝게 -->
-            <path d="M34 62 C34 52, 66 52, 66 62 C66 72, 60 78, 50 78 C40 78, 34 72, 34 62 Z" fill="#FFFFFF" opacity="0.14" />
-            <path d="M41 62 q3 3 6 0 M53 62 q3 3 6 0 M47 69 q3 3 6 0" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M24 34 C24 14, 38 9, 50 9 C62 9, 76 14, 76 34 C78 55, 72 80, 50 80 C28 80, 22 55, 24 34 Z" fill="#D94343" />
 
             <!-- 눈 주변 부드러운 흰색 얼굴 패치 -->
             <g id="face-patch" class="macaw-part">
@@ -610,26 +584,19 @@
             </g>
 
             <!-- 검은 눈('ㅡ' 형태로 납작해지며 깜빡임) -->
-            <g id="eye-left" class="macaw-part">
-              <ellipse cx="39.5" cy="34" rx="4.2" ry="4.9" fill="#292929" />
-              <circle cx="41" cy="31.800" r="1.500" fill="#FFFFFF" />
-            </g>
-            <g id="eye-right" class="macaw-part">
-              <ellipse cx="60.5" cy="34" rx="4.2" ry="4.9" fill="#292929" />
-              <circle cx="62" cy="31.800" r="1.500" fill="#FFFFFF" />
-            </g>
+            <ellipse id="eye-left" class="macaw-part" cx="39.5" cy="34" rx="3.8" ry="4.4" fill="#292929" />
+            <ellipse id="eye-right" class="macaw-part" cx="60.5" cy="34" rx="3.8" ry="4.4" fill="#292929" />
 
             <!-- 금강앵무 특유의 굽은 검은 부리 -->
             <g id="beak-part" class="macaw-part">
-              <path d="M43 39 C45 34.500, 55 34.500, 57 39 C57 45, 54.500 50.500, 50.500 53 C49.500 49.500, 45.500 47, 43 39 Z" fill="#292929" />
-              <path d="M46.500 38.500 Q50 36.800 53.500 38.500" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.6" stroke-linecap="round" />
+              <path d="M44 38 Q50 35 56 38 L52 50 Q50 53 47 50 Z" fill="#292929" />
               <ellipse id="beak-open" cx="50" cy="51" rx="3" ry="2" fill="#FFFDF9" />
             </g>
             <!-- 기쁠 때: 웃는 눈 + 반짝임 -->
           <g class="macaw-joy">
             <path d="M34.5 35.5 Q39.5 28.5 44.5 35.5 M55.5 35.5 Q60.5 28.5 65.5 35.5" fill="none" stroke="#292929" stroke-width="3" stroke-linecap="round" />
-            <path class="macaw-spark" d="M12 8 L14.4 15 L21 17.4 L14.4 19.8 L12 27 L9.6 19.8 L3 17.4 L9.6 15 Z" fill="#FFC414" />
-            <path class="macaw-spark late" d="M93 4 L94.8 9 L100 10.8 L94.8 12.6 L93 18 L91.2 12.6 L86 10.8 L91.2 9 Z" fill="#FFC414" />
+            <path class="macaw-spark" d="M12 8 L14.4 15 L21 17.4 L14.4 19.8 L12 27 L9.6 19.8 L3 17.4 L9.6 15 Z" fill="#F2C94C" />
+            <path class="macaw-spark late" d="M93 4 L94.8 9 L100 10.8 L94.8 12.6 L93 18 L91.2 12.6 L86 10.8 L91.2 9 Z" fill="#F2C94C" />
           </g>
 
           <!-- 화났을 때: 눈썹 + 힘줄 표시 -->
@@ -649,32 +616,22 @@
 
           <!-- 대기: 책 -->
           <g class="macaw-book">
-            <path d="M16 57 Q33 52 50 60 Q67 52 84 57 L84 82 Q67 77 50 85 Q33 77 16 82 Z" fill="#2468C9" />
+            <path d="M16 57 Q33 52 50 60 Q67 52 84 57 L84 82 Q67 77 50 85 Q33 77 16 82 Z" fill="#3F6FB5" />
             <path d="M20 57 Q35 54 50 61 L50 80 Q35 73 20 77 Z" fill="#FFFDF6" />
             <path d="M80 57 Q65 54 50 61 L50 80 Q65 73 80 77 Z" fill="#FFFDF6" />
             <path d="M25 62 Q35 61 45 65 M25 67 Q35 66 45 70 M25 72 Q33 71 40 73.5 M55 65 Q65 61 75 62 M55 70 Q65 66 75 67" fill="none" stroke="#C9CED8" stroke-width="1.6" stroke-linecap="round" />
             <path class="macaw-page" d="M50 61 Q65 54 80 57 L80 77 Q65 73 50 80 Z" fill="#F3EEE0" />
-            <ellipse cx="17" cy="70" rx="5" ry="7" fill="#EF3E3E" />
-            <ellipse cx="83" cy="70" rx="5" ry="7" fill="#EF3E3E" />
+            <ellipse cx="17" cy="70" rx="5" ry="7" fill="#D94343" />
+            <ellipse cx="83" cy="70" rx="5" ry="7" fill="#D94343" />
           </g>
 
           <!-- 폭죽 -->
           <g class="macaw-popper">
-            <!-- 고깔 안쪽과 뒤에서 삐져나온 리본 -->
-            <ellipse cx="106" cy="33" rx="13.500" ry="6" transform="rotate(40 106 33)" fill="#0F4C96" />
-            <path d="M103 32 C100 24, 108 24, 105 17" fill="none" stroke="#FF6FA0" stroke-width="3" stroke-linecap="round" />
-            <path d="M110 35 C118 33, 114 26, 121 24" fill="none" stroke="#FFC414" stroke-width="3" stroke-linecap="round" />
-            <circle cx="112" cy="27" r="3.200" fill="#35C46A" />
-            <!-- 몸통 -->
-            <path d="M95.700 24.300 C101 24, 114 35, 116.300 41.700 C110 47, 96 57, 90.500 59 C87 60, 84.500 57.500, 86 54 C88 48, 92 30, 95.700 24.300 Z" fill="#1C86F2" />
-            <!-- 둥글게 감긴 두 줄 -->
-            <path d="M92.600 36 C96 42, 102 47, 108.500 48 L104 51.300 C98 49.500, 93 45.500, 91 41.500 Z" fill="#FFC414" />
-            <path d="M89.300 47.500 C91.500 51.500, 95 54.500, 99.500 55 L94.500 57.600 C91.500 56.500, 89.500 55, 88.200 52.500 Z" fill="#FFC414" />
-            <path d="M96.500 28 C94 36, 92 44, 89 53" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2.6" stroke-linecap="round" />
-            <!-- 입구 테두리 -->
-            <path d="M95.700 24.300 C93.500 27, 100 35, 106 40 C111 44, 115.500 44.500, 116.300 41.700" fill="none" stroke="#FFC414" stroke-width="4.2" stroke-linecap="round" />
+            <path d="M96 25 L116 42 L90 58 Q85 59 86 54 Z" fill="#4D8FD8" />
+            <path d="M92.5 36.5 L106.5 48 L101 51.4 L90.800 43 Z" fill="#F2C94C" />
+            <ellipse cx="106" cy="33.500" rx="13.400" ry="4.800" transform="rotate(40.400 106 33.500)" fill="#F2C94C" />
             <!-- 쥐고 있는 날개 끝 -->
-            <path d="M78 52 C86 47, 96 50, 97 56 C98 60, 94 61, 92 59 C92 63, 87 64, 85 62 C83 65, 78 63, 77 60 Z" fill="#EF3E3E" />
+            <ellipse cx="88" cy="56" rx="9" ry="6.500" transform="rotate(-24 88 56)" fill="#D94343" />
           </g>
 
         </svg>
@@ -800,7 +757,7 @@
     later(820, () => {
       box.classList.add('party');
       SFX.complete();
-      applyVisuals('celebration', 'celebrate');
+      applyVisuals('idle', 'celebrate');
       popper(box.querySelector('.finale-bird [data-mascot-box]'), 2);
     });
     later(2000, () => applyVisuals('idle', 'happy'));
@@ -834,9 +791,10 @@
     },
     onAnswerCorrect(comboCount) {
       SFX.correct();
-      trigger('happy', 'happy', { durationMs: 1100, fallbackState: 'learning', fallbackExpr: 'confident' });
-      // 3연속, 그리고 5연속마다 폭죽
-      if (comboCount === 3 || (comboCount > 0 && comboCount % 5 === 0)) popper(pet?.querySelector('[data-mascot-box]'), comboCount >= 10 ? 2 : 1);
+      // 3연속, 그리고 5연속마다 폭죽. 폭죽을 들 때는 뛰지 않고 표정만 바꾼다
+      const party = comboCount === 3 || (comboCount > 0 && comboCount % 5 === 0);
+      trigger(party ? 'learning' : 'happy', 'happy', { durationMs: party ? 2200 : 1100, fallbackState: 'learning', fallbackExpr: 'confident' });
+      if (party) popper(pet?.querySelector('[data-mascot-box]'), comboCount >= 10 ? 2 : 1);
     },
     onWriteDone() {
       SFX.write();
