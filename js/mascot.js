@@ -295,6 +295,8 @@
   const wait = ms => new Promise(done => setTimeout(done, ms));
   const PROPS = {
     book: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.45)', front: 'translate(0px, 0px) scale(0.5, 0.95)', open: 'translate(0px, 0px) scale(1, 1)', pose: 'reading' },
+    phone: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.5)', front: 'translate(0px, 0px) scale(1)', pose: 'reading' },
+    paper: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.45)', front: 'translate(0px, 0px) scale(0.5, 0.95)', open: 'translate(0px, 0px) scale(1, 1)', pose: 'reading' },
     popper: { hidden: 'translate(-48px, 6px) scale(0.4)', peek: 'translate(8px, 10px) scale(0.7)', front: 'translate(0px, 0px) scale(1)', pose: 'popping' }
   };
 
@@ -326,8 +328,8 @@
     if (!box) return;
     box.macawAct = null;
     box.macawHolding = null;
-    box.classList.remove('reaching', 'reading', 'popping', 'flip');
-    box.querySelectorAll('.macaw-book, .macaw-popper').forEach(el => {
+    box.classList.remove('reaching', 'reading', 'popping', 'flip', 'holding', 'walking', 'sitting', 'lying');
+    box.querySelectorAll('.macaw-book, .macaw-popper, .macaw-phone, .macaw-paper').forEach(el => {
       el.getAnimations().forEach(a => a.cancel());
       el.style.opacity = '';
       el.style.transform = '';
@@ -371,6 +373,11 @@
     reset(box);
   }
 
+  // 지금 보는 앱에 맞춰: 'phone'은 핸드폰, 'read'는 책이나 신문, 'any'는 아무거나
+  const SCENES = { phone: ['phone'], read: ['book', 'paper'], any: ['book', 'paper', 'phone'], site: ['book'] };
+  const HOBBIES = SCENES.any;
+  let scene = window.NJ_PET ? 'any' : 'site'; // 펫 창에서는 아무거나, 사이트에서는 책
+
   // 가만히 두면 책을 꺼내 읽는다 (공부 중에는 산만하지 않게 읽지 않음)
   async function startReading() {
     const box = pet?.querySelector('[data-mascot-box]');
@@ -378,19 +385,73 @@
     const alive = begin(box);
     hideBubbles();
     applyVisuals('idle', 'default');
-    const book = await takeOut(box, 'book', alive);
-    if (!book) return;
-    await move(book, PROPS.book.front, PROPS.book.open, 300); // 책을 펼친다
+    const name = SCENES[scene][Math.floor(Math.random() * SCENES[scene].length)];
+    const item = await takeOut(box, name, alive);
+    if (!item) return;
+    if (PROPS[name].open) await move(item, PROPS[name].front, PROPS[name].open, 300); // 펼친다
+    // 한참 지나면 넣고 다른 것을 꺼낸다
+    if (alive() && SCENES[scene].length > 1) readTimer = setTimeout(restartIdle, 60000 + Math.random() * 60000);
   }
 
-  function restartIdle() {
+  function restartIdle(delay) {
     clearTimeout(readTimer);
+    if (scene === 'phone') return; // 폰 볼 때는 넣지 않는다
     const box = pet?.querySelector('[data-mascot-box]');
-    if (box?.macawHolding === 'book' || box?.classList.contains('reaching')) putAway(box, begin(box));
+    if (HOBBIES.includes(box?.macawHolding) || box?.classList.contains('reaching')) putAway(box, begin(box));
     readTimer = setTimeout(() => {
       if (!pet || drag || pet.classList.contains('away') || document.getElementById('lessonModal')?.classList.contains('open')) return;
       startReading();
-    }, READ_AFTER);
+    }, typeof delay === 'number' ? delay : READ_AFTER);
+  }
+
+  const petBox = () => pet?.querySelector('[data-mascot-box]');
+  let acting = false;
+  let fetching = false;
+
+  // 폰 보는 앱에서는 무슨 일이 있어도 다시 폰을 꺼낸다
+  async function keepPhone() {
+    const box = petBox();
+    if (fetching || scene !== 'phone' || drag || !box || calm() || box.macawHolding === 'phone') return;
+    fetching = true;
+    clearTimeout(readTimer);
+    stand();
+    if (box.macawHolding) await putAway(box, begin(box));
+    reset(box);
+    if (scene === 'phone' && !drag) await takeOut(box, 'phone', begin(box));
+    fetching = false;
+  }
+  if (window.NJ_PET) setInterval(keepPhone, 1200);
+
+  // 폰을 손에 든 채로 (들려서 버둥거릴 때)
+  function holdPhone(box) {
+    const svg = box.querySelector('svg');
+    const el = svg.querySelector('.macaw-phone');
+    svg.appendChild(el);
+    el.style.opacity = '1';
+    el.style.transform = PROPS.phone.front;
+    box.macawHolding = 'phone';
+    box.classList.add('holding');
+  }
+
+  // 'walking', 'sitting', 'lying'
+  async function act(name, direction) {
+    const box = petBox();
+    if (!box || scene === 'phone' || drag || calm()) return;
+    clearTimeout(readTimer);
+    acting = true;
+    if (box.macawHolding) await putAway(box, begin(box));
+    if (!acting || scene === 'phone' || drag) return;
+    reset(box);
+    box.classList.add(name);
+    if (name === 'walking' && direction > 0) box.classList.add('flip');
+  }
+
+  function stand() {
+    const box = petBox();
+    box?.classList.remove('walking', 'sitting', 'lying', 'flip');
+    if (!acting) return;
+    acting = false;
+    restartIdle();
   }
 
   function liftPet() {
@@ -519,6 +580,7 @@
   // ---------- 잡고 흔들면 어지러워한다 ----------
   const dizzyStyle = document.createElement('style');
   dizzyStyle.textContent = `
+    .macaw-phone, .macaw-paper { opacity: 0; pointer-events: none; transform-box: view-box; transform-origin: 50px 72px; }
     .macaw-dizzy { opacity: 0; pointer-events: none; }
     .mascot-container.dizzy .macaw-dizzy { opacity: 1; }
     .mascot-container.dizzy #eye-left, .mascot-container.dizzy #eye-right { opacity: 0; }
@@ -673,6 +735,26 @@
             <ellipse cx="83" cy="70" rx="5" ry="7" fill="#D94343" />
           </g>
 
+          <!-- 대기: 핸드폰 (뒷면이 보인다) -->
+          <g class="macaw-phone">
+            <rect x="37" y="55" width="26" height="35" rx="6" fill="#3A404D" />
+            <circle cx="44" cy="62" r="2.800" fill="#1F232C" />
+            <circle cx="44" cy="62" r="1.100" fill="#8FB8FF" />
+            <ellipse cx="36" cy="77" rx="5.500" ry="7" fill="#D94343" />
+            <ellipse cx="64" cy="77" rx="5.500" ry="7" fill="#D94343" />
+          </g>
+
+          <!-- 대기: 신문 -->
+          <g class="macaw-paper">
+            <path d="M12 56 L50 59 L88 56 L88 85 L50 88 L12 85 Z" fill="#F3F1EA" />
+            <path d="M50 59 V88" stroke="#D5D1C5" stroke-width="1.600" />
+            <path d="M18 63 L44 65 M56 65 L82 63" stroke="#4A4E57" stroke-width="3.200" stroke-linecap="round" />
+            <path d="M18 70 L44 72 M18 75 L44 77 M18 80 L36 81.500 M56 72 L68 71 M56 77 L68 76 M56 81.500 L82 79.500" stroke="#B9BDC6" stroke-width="1.600" stroke-linecap="round" />
+            <rect x="72" y="68" width="11" height="9" rx="1" fill="#B9BDC6" />
+            <ellipse cx="13" cy="72" rx="5" ry="7" fill="#D94343" />
+            <ellipse cx="87" cy="72" rx="5" ry="7" fill="#D94343" />
+          </g>
+
           <!-- 폭죽 -->
           <g class="macaw-popper">
             <path d="M96 25 L116 42 L90 58 Q85 59 86 54 Z" fill="#4D8FD8" />
@@ -812,6 +894,60 @@
 
   window.MascotController = {
     finale: showFinale,
+    // 데스크펫 앱용: 끌어 옮기기는 앱이 하고, 모습만 여기서 바꾼다
+    say(text, ms = 3500) { showBubble(text, ms); },
+    scene(next) {
+      if (next === scene || !SCENES[next]) return;
+      scene = next;
+      if (drag) return;
+      stand();
+      if (next === 'phone') {
+        keepPhone();
+        return;
+      }
+      const box = petBox();
+      if (box.macawHolding === 'phone') putAway(box, begin(box));
+      restartIdle(3000);
+    },
+    act,
+    stand,
+    dizzy,
+    lift() {
+      const box = petBox();
+      const phone = scene === 'phone' || box.macawHolding === 'phone';
+      stand();
+      clearTimeout(readTimer);
+      drag = { on: false };
+      liftPet();
+      if (phone) holdPhone(box);
+    },
+    react(right) {
+      if (scene !== 'phone') {
+        if (right) this.onAnswerCorrect(1);
+        else this.onAnswerWrong();
+        return;
+      }
+      // 폰을 든 채로 표정만
+      (right ? SFX.correct : SFX.wrong)();
+      trigger(right ? 'happy' : 'wrong', right ? 'happy' : 'disappointed', { durationMs: 1600 });
+    },
+    drop() {
+      drag = null;
+      pet.classList.remove('dragging');
+      const box = pet.querySelector('[data-mascot-box]');
+      if (box.macawHolding === 'phone') {
+        if (scene === 'phone') {
+          box.classList.remove('holding');
+          box.classList.add('reading');
+        } else {
+          reset(box);
+        }
+      }
+      box.classList.add('landing');
+      setTimeout(() => box.classList.remove('landing'), 500);
+      jelly(box, 'poke', 620);
+      restartIdle();
+    },
     init() {
       mountSlots();
       trigger('greeting', 'happy', { durationMs: 1050 });

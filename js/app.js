@@ -355,6 +355,15 @@ function pulsePill(el) {
   el.classList.add('pulse');
 }
 
+// 켜 둔 채 날짜가 바뀌면 새로 열어 불꽃과 오늘의 목표를 다시 그린다
+const openedDay = getTodayStr();
+function checkNewDay() {
+  if (getTodayStr() === openedDay || document.getElementById('lessonModal').classList.contains('open')) return;
+  location.reload();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNewDay(); });
+setInterval(checkNewDay, 30000);
+
 function streakFlame() {
   const lit = state.lastStudyDate === getTodayStr();
   return `<svg class="streak-flame ${lit ? 'lit' : ''}" viewBox="0 0 120 150" aria-hidden="true">
@@ -1371,11 +1380,13 @@ function renderStep() {
 
     if (window.MascotController) {
       window.MascotController.refreshSlots();
-      if (passed) {
+      if (passed && streakIncreased) { // 불꽃이 켜지는 장면은 그날 처음 한 번만
         window.MascotController.finale({
           title: document.querySelector('#lessonBody h2').textContent,
           streak: state.streak, increased: streakIncreased, xp: xpGain, score: scorePct
         });
+      } else if (passed) {
+        window.MascotController.onWriteDone();
       } else {
         window.MascotController.onAnswerWrong();
       }
