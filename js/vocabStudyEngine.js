@@ -12,7 +12,10 @@ function shuffle(arr) {
 export function speakJapanese(text, autoSpeak = true) {
   if (!autoSpeak || !text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
+  const volume = window.NJVolume ? window.NJVolume.get('voice') : 1;
+  if (!volume) return;
   const utter = new SpeechSynthesisUtterance(text);
+  utter.volume = volume;
   utter.lang = 'ja-JP';
   utter.rate = 0.95;
   window.speechSynthesis.speak(utter);

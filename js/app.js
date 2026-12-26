@@ -294,7 +294,10 @@ function speakJP(text) {
     return;
   }
   window.speechSynthesis.cancel();
+  const volume = window.NJVolume ? window.NJVolume.get('voice') : 1;
+  if (!volume) { showToast('발음 소리가 0이에요. 위의 스피커 버튼에서 키워 주세요.'); return; }
   const utter = new SpeechSynthesisUtterance(text);
+  utter.volume = volume;
   utter.lang = 'ja-JP';
   utter.rate = 0.88;
   window.speechSynthesis.speak(utter);
@@ -352,6 +355,14 @@ function pulsePill(el) {
   el.classList.add('pulse');
 }
 
+function streakFlame() {
+  const lit = state.lastStudyDate === getTodayStr();
+  return `<svg class="streak-flame ${lit ? 'lit' : ''}" viewBox="0 0 120 150" aria-hidden="true">
+    <path class="outer" d="M60 6 C66 34 108 52 108 96 C108 124 87 144 60 144 C33 144 12 124 12 96 C12 76 22 62 32 52 C33 66 40 72 46 74 C40 46 52 22 60 6 Z"/>
+    <path class="inner" d="M62 62 C68 82 88 90 88 112 C88 128 76 138 60 138 C44 138 32 128 32 112 C32 99 40 90 46 84 C48 94 52 97 56 98 C52 84 56 72 62 62 Z"/>
+  </svg>`;
+}
+
 function updateHeader(highlightCls = '') {
   const lv = getLevelInfo(state.xp);
   const doneToday = Math.min(3, state.dailyCompleted);
@@ -362,7 +373,10 @@ function updateHeader(highlightCls = '') {
   const xpEl = document.getElementById('topXP');
   const lvEl = document.getElementById('topLv');
 
-  streakEl.innerHTML = `${ICON.flame} ${state.streak}일`;
+  const litToday = state.lastStudyDate === getTodayStr();
+  streakEl.innerHTML = `${streakFlame()}<b>${state.streak}일</b>`;
+  streakEl.classList.toggle('lit', litToday);
+  streakEl.setAttribute('aria-label', `연속 학습 ${state.streak}일, 오늘은 ${litToday ? '학습했어요' : '아직 안 했어요'}`);
   xpEl.innerHTML = `${ICON.bolt} ${state.xp} XP`;
   lvEl.textContent = `Lv. ${lv.lv}`;
 
@@ -883,8 +897,8 @@ function renderConvo() {
 }
 
 function renderAchievements() {
-  document.getElementById('streakBig').innerHTML = `${ICON.flame} ${state.streak}일`;
-  document.getElementById('streakMax').textContent = `${state.maxStreak}일`;
+  document.getElementById('streakBig').innerHTML = `${streakFlame()}<b>${state.streak}</b><span>일 연속</span>`;
+  document.getElementById('streakMax').textContent = `최장 ${state.maxStreak}일 · ${state.lastStudyDate === getTodayStr() ? '오늘 학습 완료' : '오늘은 아직이에요'}`;
 
   const labels = ['일','월','화','수','목','금','토'];
   document.getElementById('weekRow').innerHTML = Array.from({ length: 7 }, (_, i) => {
@@ -892,16 +906,21 @@ function renderAchievements() {
     d.setDate(d.getDate() - (6 - i));
     const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const done = state.studyDates.includes(key);
-    return `<div class="day-chip ${done ? 'done' : ''}">${labels[d.getDay()]}<br>${done ? '✓' : '·'}</div>`;
+    return `<div class="day-chip ${done ? 'done' : ''} ${i === 6 ? 'today' : ''}"><span>${i === 6 ? '오늘' : labels[d.getDay()]}</span><i>${done ? '✓' : ''}</i></div>`;
   }).join('');
 
-  document.getElementById('badgeGrid').innerHTML = ACHIEVEMENTS.map(a => {
+  const unlockedCount = ACHIEVEMENTS.filter(a => a.check(state)).length;
+  document.getElementById('badgeCount').textContent = `${unlockedCount} / ${ACHIEVEMENTS.length}`;
+  document.getElementById('badgeGrid').innerHTML = [...ACHIEVEMENTS].sort((a, b) => b.check(state) - a.check(state)).map(a => {
     const unlocked = a.check(state);
     return `
-      <div class="badge-card ${unlocked ? 'unlocked' : ''}">
+      <div class="badge-row ${unlocked ? 'unlocked' : ''}">
         <div class="badge-icon">${ICON[a.icon]}</div>
-        <div class="badge-title">${a.title}</div>
-        <div class="badge-desc">${a.desc}</div>
+        <div class="badge-text">
+          <div class="badge-title">${a.title}</div>
+          <div class="badge-desc">${a.desc}</div>
+        </div>
+        <span class="badge-state">${unlocked ? '달성' : '아직'}</span>
       </div>
     `;
   }).join('');
@@ -917,51 +936,71 @@ function learnedCount(test) {
   return Object.keys(state.items).filter(k => CUR.ITEMS[k] && test(CUR.ITEMS[k])).length;
 }
 
+const MASTERY = [
+  ['숙달', '직접 쓸 수 있어요', '#FFB800'],
+  ['익숙함', '여러 번 맞혔어요', '#22B45A'],
+  ['학습 중', '배우는 중', '#1C86F2'],
+  ['복습 필요', '지금 다시 볼 것', '#EF3E3E'],
+  ['신규', '아직 안 배움', '#E3E6EC']
+];
+
 function renderMastery() {
   const all = Object.keys(CUR.ITEMS);
   const count = {};
   all.forEach(k => { const st = itemStatus(k); count[st] = (count[st] || 0) + 1; });
-  const weak = Object.entries(state.items).filter(([k, r]) => CUR.ITEMS[k] && r.wrong).sort((a, b) => b[1].wrong - a[1].wrong).slice(0, 8);
-  document.getElementById('masteryBox').innerHTML =
-    ['신규', '학습 중', '복습 필요', '익숙함', '숙달'].map(st => `<div class="meta-row"><span>${st}</span><span>${count[st] || 0}</span></div>`).join('') +
-    (weak.length ? `<strong>자주 틀리는 항목</strong><div class="link-pills">${weak.map(([k, r]) => `<span class="link-pill jp">${CUR.ITEMS[k].jp} · ${r.wrong}회</span>`).join('')}</div>` : '');
+  const learned = all.length - (count['신규'] || 0);
+  const weak = Object.entries(state.items).filter(([k, r]) => CUR.ITEMS[k] && r.wrong).sort((a, b) => b[1].wrong - a[1].wrong).slice(0, 6);
+  document.getElementById('masteryBox').innerHTML = `
+    <p class="pf-lead"><b>${learned}</b>개를 배웠어요 <span>전체 ${all.length}개</span></p>
+    <div class="mastery-bar">${MASTERY.filter(([name]) => name !== '신규' && count[name]).map(([name, , color]) => `<i style="flex-grow:${count[name]}; background:${color};" title="${name}"></i>`).join('')}${count['신규'] ? `<i style="flex-grow:${count['신규']};"></i>` : ''}</div>
+    <ul class="mastery-list">${MASTERY.map(([name, help, color]) => `<li><i style="background:${color}"></i><b>${name}</b><span>${help}</span><em>${count[name] || 0}</em></li>`).join('')}</ul>
+    ${weak.length ? `<h3 class="pf-sub">자주 틀린 것</h3><div class="link-pills">${weak.map(([k, r]) => `<span class="link-pill jp">${CUR.ITEMS[k].jp} <small>${CUR.ITEMS[k].ko} · ${r.wrong}번</small></span>`).join('')}</div>` : ''}`;
 }
 
 function renderStats() {
   const lv = getLevelInfo(state.xp);
   const acc = state.totalAnswered === 0 ? 0 : Math.round((state.totalCorrect / state.totalAnswered) * 100);
+  const minutes = Math.round(state.studySec / 60);
   document.getElementById('statsGrid').innerHTML = `
-    <div class="stat-box"><div class="stat-box-val">${state.completedLessons.length}/${LESSONS.length}</div><div class="stat-box-lbl">완료 레슨</div></div>
-    <div class="stat-box"><div class="stat-box-val">${acc}%</div><div class="stat-box-lbl">정답률</div></div>
-    <div class="stat-box"><div class="stat-box-val">${Math.round(state.studySec / 60)}분</div><div class="stat-box-lbl">누적 학습 시간</div></div>
-    <div class="stat-box"><div class="stat-box-val">${learnedCount(i => i.kind === 'char')}</div><div class="stat-box-lbl">학습한 문자</div></div>
-    <div class="stat-box"><div class="stat-box-val">${learnedCount(i => i.kind === 'word') + Object.keys(state.vocabSrs).length}</div><div class="stat-box-lbl">학습한 단어</div></div>
-    <div class="stat-box"><div class="stat-box-val">${learnedCount(i => i.grammar)}</div><div class="stat-box-lbl">학습한 문법 문장</div></div>
-    <div class="stat-box"><div class="stat-box-val">${learnedCount(i => isDueItem(i.key))}</div><div class="stat-box-lbl">복습 예정 항목</div></div>
-    <div class="stat-box"><div class="stat-box-val">${state.mistakes.length}개</div><div class="stat-box-lbl">오답 노트</div></div>
+    <div><b>${state.completedLessons.length}</b><span>끝낸 레슨<br><small>전체 ${LESSONS.length}</small></span></div>
+    <div><b>${state.totalAnswered ? `${acc}%` : '-'}</b><span>정답률<br><small>${state.totalAnswered}문제</small></span></div>
+    <div><b>${minutes >= 60 ? (minutes / 60).toFixed(1) : minutes}</b><span>공부한 ${minutes >= 60 ? '시간' : '분'}<br><small>지금까지</small></span></div>
+  `;
+  const due = learnedCount(i => isDueItem(i.key));
+  document.getElementById('learnedList').innerHTML = `
+    <li><span>글자</span><b>${learnedCount(i => i.kind === 'char')}</b></li>
+    <li><span>단어</span><b>${learnedCount(i => i.kind === 'word') + Object.keys(state.vocabSrs).length}</b></li>
+    <li><span>문법 문장</span><b>${learnedCount(i => i.grammar)}</b></li>
+  `;
+  document.getElementById('todoBox').innerHTML = `
+    ${due ? `<button type="button" class="btn btn-secondary btn-block" onclick="startSmartReview()">복습할 항목 ${due}개 시작</button>` : ''}
+    ${state.mistakes.length ? `<button type="button" class="btn btn-outline btn-block" onclick="startMistakeReview()">틀린 문제 ${state.mistakes.length}개 다시 풀기</button>` : ''}
   `;
 
   const skills = [
-    ['kana', '문자(히라가나·가타카나)', ''],
-    ['vocab', '어휘 숙련도', 'blue'],
-    ['grammar', '문법 숙련도', ''],
-    ['speaking', '회화·표현 숙련도', 'blue'],
-    ['reading', '독해·종합 숙련도', 'yellow']
+    ['kana', '문자', ''],
+    ['vocab', '어휘', 'blue'],
+    ['grammar', '문법', ''],
+    ['speaking', '회화·표현', 'blue'],
+    ['reading', '독해·종합', 'yellow']
   ];
   document.getElementById('proficiencyBox').innerHTML = skills.map(([k, lbl, colorCls]) => {
+    const total = state.skillStats[k]?.total || 0;
     const pct = calcSkillPct(k);
     return `
-      <div class="skill-row">
-        <div class="skill-top"><span>${lbl}</span><span class="nowrap-unit">${pct}%</span></div>
+      <div class="skill-row ${total ? '' : 'empty'}">
+        <span class="skill-name">${lbl}</span>
         <div class="progress-bar"><div class="progress-fill ${colorCls}" style="width:${pct}%;"></div></div>
+        <span class="skill-pct">${total ? `${pct}%` : '-'}</span>
       </div>
     `;
   }).join('');
 
   renderMastery();
-  document.getElementById('statLvLabel').textContent = `현재 Lv. ${lv.lv}`;
+  renderAchievements();
+  document.getElementById('statLvLabel').textContent = `Lv. ${lv.lv}`;
   document.getElementById('statXpLabel').textContent = `${lv.current} / ${lv.needed} XP`;
-  document.getElementById('statNextXpText').textContent = `다음 레벨까지 ${lv.remainingToNext} XP 남음`;
+  document.getElementById('statNextXpText').textContent = `다음 레벨까지 ${lv.remainingToNext} XP`;
   document.getElementById('statXpFill').style.width = `${lv.pct}%`;
 }
 
@@ -969,6 +1008,109 @@ function renderStats() {
 // 4. 레슨 · 피드백 · 결과 화면 · 내부 일본어 가상 키보드
 // =========================================================================
 let session = null;
+
+// 하던 학습은 문제를 넘길 때마다 저장해 두고, 새로고침하거나 나가도 이어서 한다
+const RESUME_KEY = 'nj_resume';
+const RESUME_DAYS = 14;
+const resumeId = (mode, lesson) => `${mode}:${lesson.src ?? lesson.id}`;
+
+function loadResumes() {
+  try {
+    const all = JSON.parse(localStorage.getItem(RESUME_KEY)) || {};
+    Object.keys(all).forEach(id => {
+      const r = all[id];
+      if (!r || r.v !== state.curriculum || !Array.isArray(r.questions) || Date.now() - r.savedAt > RESUME_DAYS * 864e5) delete all[id];
+    });
+    return all;
+  } catch {
+    return {};
+  }
+}
+
+function writeResumes(all) {
+  // 최근 것 세 개만 남긴다
+  const keep = Object.entries(all).sort((a, b) => b[1].savedAt - a[1].savedAt).slice(0, 3);
+  try { localStorage.setItem(RESUME_KEY, JSON.stringify(Object.fromEntries(keep))); } catch { /* 저장 공간이 없으면 넘어간다 */ }
+}
+
+function saveResume(step = session.step) {
+  if (!session || session.mode === 'write' || step < 1) return;
+  const all = loadResumes();
+  const { mode, lesson } = session;
+  all[resumeId(mode, lesson)] = {
+    v: state.curriculum, savedAt: Date.now(), mode, step,
+    lesson: mode === 'lesson' ? { id: lesson.id } : lesson,
+    questions: session.questions,
+    correctCount: session.correctCount, comboCount: session.comboCount,
+    newCount: session.newCount, reviewCount: session.reviewCount, srsAdvanced: session.srsAdvanced,
+    wrongKeys: [...session.wrongKeys],
+    spentSec: session.startedAt ? Math.round((Date.now() - session.startedAt) / 1000) : 0
+  };
+  writeResumes(all);
+}
+
+function clearResume(id) {
+  const all = loadResumes();
+  delete all[id];
+  writeResumes(all);
+}
+
+function resumeSession(id) {
+  const r = loadResumes()[id];
+  const lesson = r && (r.mode === 'lesson' ? LESSONS.find(l => l.id === r.lesson.id) : r.lesson);
+  if (!lesson) { clearResume(id); renderResume(); return; }
+  previewedLessonId = null;
+  renderLessonPreviewCard();
+  session = {
+    mode: r.mode, lesson, step: r.step, questions: r.questions,
+    selected: null, builtWords: [], checked: false,
+    correctCount: r.correctCount, comboCount: r.comboCount,
+    newCount: r.newCount, reviewCount: r.reviewCount, srsAdvanced: r.srsAdvanced,
+    startedAt: Date.now() - (r.spentSec || 0) * 1000, wrongKeys: new Set(r.wrongKeys)
+  };
+  document.getElementById('lessonModal').classList.add('open');
+  document.getElementById('lessonModal').scrollTop = 0;
+  if (window.MascotController) {
+    window.MascotController.refreshSlots();
+    window.MascotController.onLessonStart();
+  }
+  renderStep();
+}
+
+function dropResume(id) {
+  if (!confirm('하던 학습 기록을 지울까요? 이미 푼 문제의 복습 일정은 그대로 남아요.')) return;
+  clearResume(id);
+  renderResume();
+}
+
+function restartLesson() {
+  clearResume(resumeId(session.mode, session.lesson));
+  nextStep();
+}
+
+function renderResume() {
+  const box = document.getElementById('resumeCard');
+  if (!box) return;
+  const [id, r] = Object.entries(loadResumes()).sort((a, b) => b[1].savedAt - a[1].savedAt)[0] || [];
+  const lesson = r && (r.mode === 'lesson' ? LESSONS.find(l => l.id === r.lesson.id) : r.lesson);
+  if (!lesson) { box.innerHTML = ''; return; }
+  const total = r.questions.length;
+  box.innerHTML = `
+    <div class="card resume-card">
+      <div class="resume-top">
+        <div>
+          <div class="resume-label">하던 학습</div>
+          <div class="resume-title">${r.mode === 'lesson' ? `${lesson.code} · ` : ''}${lesson.title}</div>
+        </div>
+        <button type="button" class="resume-drop" onclick="dropResume('${id}')" aria-label="하던 학습 지우기">✕</button>
+      </div>
+      <div class="resume-progress">
+        <div class="progress-bar"><div class="progress-fill blue" style="width:${Math.round((r.step / total) * 100)}%;"></div></div>
+        <span class="nowrap-unit">${Math.min(r.step, total)} / ${total}</span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-block" onclick="resumeSession('${id}')">이어서 하기</button>
+    </div>`;
+}
 
 function startSession(mode, lesson, questions, step = 0) {
   previewedLessonId = null;
@@ -1036,6 +1178,7 @@ function closeLesson() {
   renderJourney();
   renderVocab();
   renderStats();
+  renderResume();
   if (document.getElementById('view-tools').classList.contains('active')) renderGrammar();
 }
 
@@ -1083,26 +1226,37 @@ function appendVkChar(ch) {
   session.selected = inp.value.trim();
 }
 
+// 오십음도 모양 그대로: 세로줄은 아·이·우·에·오, 빈자리는 비워 둔다
+const VK_ROWS = ['あいうえお', 'かきくけこ', 'さしすせそ', 'たちつてと', 'なにぬねの', 'はひふへほ', 'まみむめも', 'や_ゆ_よ', 'らりるれろ', 'わ_を_ん'];
+const toKata = text => [...text].map(c => (c === '_' ? c : String.fromCharCode(c.charCodeAt(0) + 0x60))).join('');
+
 function renderVirtualKeyboard() {
   const box = document.getElementById('jpVirtualKeyboard');
   if (!box) return;
-  const keys = vkScriptMode === 'hira' ? VK_HIRAGANA : VK_KATAKANA;
-  const yoon = vkScriptMode === 'hira' ? ['ゃ', 'ゅ', 'ょ'] : ['ャ', 'ュ', 'ョ'];
+  const kata = vkScriptMode === 'kata';
+  const rows = kata ? VK_ROWS.map(toKata) : VK_ROWS;
+  const small = [...(kata ? 'ッャュョ' : 'っゃゅょ')];
+  const key = (label, action, cls = '', aria = '') =>
+    `<button type="button" class="jp-vk-key ${cls}" ${aria ? `aria-label="${aria}"` : ''} onclick="${action}">${label}</button>`;
   box.innerHTML = `
-    <div class="jp-vk-toolbar">
-      <button type="button" class="filter-chip ${vkScriptMode === 'hira' ? 'active' : ''}" onclick="switchVkScript('hira')">히라가나</button>
-      <button type="button" class="filter-chip ${vkScriptMode === 'kata' ? 'active' : ''}" onclick="switchVkScript('kata')">가타카나</button>
-      <button type="button" class="filter-chip" onclick="applyVkTransform('dakuten')">탁음(゛)</button>
-      <button type="button" class="filter-chip" onclick="applyVkTransform('handakuten')">반탁음(゜)</button>
-      ${yoon.map(y => `<button type="button" class="filter-chip jp" onclick="appendVkChar('${y}')">${y}</button>`).join('')}
-      <button type="button" class="filter-chip" onclick="applyVkTransform('sokuon')">작은 っ</button>
-      <button type="button" class="filter-chip" onclick="applyVkTransform('choon')">장음(ー)</button>
-      <button type="button" class="filter-chip" onclick="applyVkTransform('space')">공백</button>
-      <button type="button" class="filter-chip" onclick="applyVkTransform('backspace')">삭제</button>
-      <button type="button" class="filter-chip" onclick="applyVkTransform('clear')">초기화</button>
-    </div>
-    <div class="jp-vk-grid">
-      ${keys.map(k => `<button type="button" class="jp-vk-key jp" onclick="appendVkChar('${k}')">${k}</button>`).join('')}
+    <div class="jp-vk-box">
+      <div class="jp-vk-tabs">
+        <button type="button" class="${kata ? '' : 'on'}" onclick="switchVkScript('hira')">ひら <small>히라가나</small></button>
+        <button type="button" class="${kata ? 'on' : ''}" onclick="switchVkScript('kata')">カタ <small>가타카나</small></button>
+      </div>
+      <div class="jp-vk-grid jp-vk-head" aria-hidden="true"><span>아</span><span>이</span><span>우</span><span>에</span><span>오</span></div>
+      ${rows.map(row => `<div class="jp-vk-grid jp-vk-row">${[...row].map(k => (k === '_' ? '<span></span>' : key(k, `appendVkChar('${k}')`, 'jp'))).join('')}</div>`).join('')}
+      <div class="jp-vk-mods">
+        ${key('<b class="jp">゛</b><small>탁음</small>', "applyVkTransform('dakuten')", 'mod')}
+        ${key('<b class="jp">゜</b><small>반탁음</small>', "applyVkTransform('handakuten')", 'mod')}
+        ${small.map((c, i) => key(`<b class="jp">${c}</b><small>작게</small>`, i ? `appendVkChar('${c}')` : "applyVkTransform('sokuon')", 'mod')).join('')}
+      </div>
+      <div class="jp-vk-bottom">
+        ${key('<b class="jp">ー</b>', "applyVkTransform('choon')", 'mod', '장음')}
+        ${key('띄어쓰기', "applyVkTransform('space')", 'word')}
+        ${key('모두 지움', "applyVkTransform('clear')", 'word')}
+        ${key('<svg class="lucide-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H9l-7 7 7 7h12zM17 9l-6 6M11 9l6 6"/></svg>', "applyVkTransform('backspace')", 'del', '한 글자 지우기')}
+      </div>
     </div>
   `;
 }
@@ -1117,6 +1271,9 @@ function renderStep() {
   const footerInner = document.getElementById('lessonFooterInner');
   const titleEl = document.getElementById('lessonModalTitle');
   footer.className = 'lesson-footer';
+  session.checked = false;
+  if (session.step >= session.questions.length) clearResume(resumeId(session.mode, session.lesson));
+  else saveResume();
 
   if (titleEl) {
     titleEl.textContent = `${session.lesson.code}. ${session.lesson.title}`;
@@ -1138,7 +1295,14 @@ function renderStep() {
       ${l.cards ? `<ol class="intro-list">${l.cards.map(c => `<li class="jp">${c[0]}</li>`).join('')}</ol>` : ''}
       ${studying ? `<div class="intro-chips">${l.items.map(it => `<span class="intro-chip jp${it.kind === 'sent' ? ' wide' : ''}">${it.jp}</span>`).join('')}</div>` : ''}
     `;
-    footerInner.innerHTML = `<button class="btn btn-primary btn-block" onclick="nextStep()">${studying || l.type === 'grammar' ? '하나씩 배우기' : '시작하기'}</button>`;
+    const saved = loadResumes()[resumeId(session.mode, l)];
+    const startText = studying || l.type === 'grammar' ? '하나씩 배우기' : '시작하기';
+    footerInner.innerHTML = saved
+      ? `<div class="resume-choice">
+          <button class="btn btn-secondary btn-block" onclick="resumeSession('${resumeId(session.mode, l)}')">이어서 하기 (${saved.step} / ${saved.questions.length})</button>
+          <button class="btn btn-outline btn-block" onclick="restartLesson()">처음부터</button>
+        </div>`
+      : `<button class="btn btn-primary btn-block" onclick="nextStep()">${startText}</button>`;
     return;
   }
 
@@ -1295,7 +1459,7 @@ function renderStep() {
     html += `<div class="build-zone" id="buildZone"></div><div class="word-bank">${shuffleBank(q).map((w, i) => `<button class="word-chip jp" id="wb-${i}" onclick="pickWord('${w}', ${i})">${w}</button>`).join('')}</div>`;
   } else if (q.type === 'input') {
     html += `
-      <input type="text" class="text-input-quiz jp" id="qInput" placeholder="일본어 IME 또는 아래 가상 키보드로 입력..." oninput="session.selected = this.value.trim()" />
+      <input type="text" class="text-input-quiz jp" id="qInput" placeholder="일본어로 입력해 주세요" oninput="session.selected = this.value.trim()" />
       <div id="jpVirtualKeyboard"></div>
     `;
   }
@@ -1506,10 +1670,7 @@ function submitAnswer() {
     if (q.type === 'mcq' || q.type === 'listen') {
       document.querySelectorAll('.opt-btn').forEach(btn => {
         if (btn.textContent.trim() === q.answer) {
-          btn.style.background = '#ECFDF5';
-          btn.style.borderColor = '#16A34A';
-          btn.style.setProperty('--edge', '#16A34A');
-          btn.style.color = '#15803D';
+          btn.classList.add('is-right');
         }
       });
     }
@@ -1533,6 +1694,7 @@ function submitAnswer() {
       <button class="btn btn-gold btn-block" onclick="nextStep()">다음 문제 →</button>
     `;
     saveState();
+    saveResume(session.step + 1);
   } else {
     session.comboCount = 0;
     document.getElementById('lessonBody').classList.add('shake');
@@ -1542,15 +1704,9 @@ function submitAnswer() {
       document.querySelectorAll('.opt-btn').forEach(btn => {
         const label = btn.textContent.trim();
         if (label === session.selected) {
-          btn.style.background = '#FEF2F2';
-          btn.style.borderColor = '#DC2626';
-          btn.style.setProperty('--edge', '#DC2626');
-          btn.style.color = '#B91C1C';
+          btn.classList.add('is-wrong');
         } else if (label === q.answer) {
-          btn.style.background = '#ECFDF5';
-          btn.style.borderColor = '#16A34A';
-          btn.style.setProperty('--edge', '#16A34A');
-          btn.style.color = '#15803D';
+          btn.classList.add('is-right');
         }
       });
     }
@@ -1584,6 +1740,7 @@ function submitAnswer() {
       <button class="btn btn-primary btn-block" onclick="nextStep()">다음 문제 →</button>
     `;
     saveState();
+    saveResume(session.step + 1);
   }
 }
 
@@ -1622,7 +1779,9 @@ function importData(e) {
     try {
       state = { ...defaultState(), ...migrateCurriculum(JSON.parse(ev.target.result)) };
       openStages = null;
+      writeResumes({});
       saveState();
+      renderResume();
       renderJourney();
       renderStats();
       showToast('학습 기록을 복원했습니다.');
@@ -1637,7 +1796,9 @@ function resetAllData() {
   if (!confirm('모든 학습 기록과 오답 노트를 초기화할까요?')) return;
   state = defaultState();
   openStages = null;
+  writeResumes({});
   saveState();
+  renderResume();
   renderJourney();
   renderStats();
   showToast('기록이 초기화되었습니다.');
@@ -1645,6 +1806,7 @@ function resetAllData() {
 
 updateHeader();
 renderJourney();
+renderResume();
 if (window.MascotController) {
   window.MascotController.init();
 }
