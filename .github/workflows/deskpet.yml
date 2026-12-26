@@ -21,33 +21,14 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: APK 만들기
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE }}
         run: |
-          set -euo pipefail
-          rm -rf pet && mkdir -p pet/assets pet/res/drawable-nodpi pet/res/drawable pet/gen pet/classes pet/dex
           unzip -o deskpet.zip -d pet
-          cd pet
-          cp pet.html mascot.js styles.css assets/
-          cp icon.png res/drawable-nodpi/icon.png
-          cp ic_stat.xml res/drawable/ic_stat.xml
-
-          BT="$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)"
-          JAR="$ANDROID_HOME/platforms/android-34/android.jar"
-          [ -f "$JAR" ] || JAR="$ANDROID_HOME/platforms/$(ls $ANDROID_HOME/platforms | sort -V | tail -1)/android.jar"
-
-          "$BT/aapt2" compile --dir res -o res.zip
-          "$BT/aapt2" link -o base.apk -I "$JAR" --manifest AndroidManifest.xml -A assets \
-            --java gen --min-sdk-version 26 --target-sdk-version 34 \
-            --version-code "$GITHUB_RUN_NUMBER" --version-name "1.$GITHUB_RUN_NUMBER" res.zip
-          javac -encoding utf-8 --release 11 -classpath "$JAR" -d classes *.java $(find gen -name '*.java')
-          "$BT/d8" --release --min-api 26 --lib "$JAR" --output dex $(find classes -name '*.class')
-          zip -j base.apk dex/classes.dex
-          "$BT/zipalign" -f 4 base.apk aligned.apk
-          keytool -genkeypair -keystore key.jks -storepass android -keypass android -alias pet \
-            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=macawpet"
-          "$BT/apksigner" sign --ks key.jks --ks-pass pass:android --out ../macaw-pet.apk aligned.apk
+          cd pet && bash build.sh
       - name: 내려받을 곳에 올리기
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete deskpet --yes --cleanup-tag || true
-          gh release create deskpet macaw-pet.apk --title "앵무새 펫" --notes "갤럭시에서 macaw-pet.apk를 눌러 설치하세요."
+          gh release create deskpet macaw-pet.apk --title "일본어 저니 앱" --notes "갤럭시에서 macaw-pet.apk를 눌러 설치하세요."
