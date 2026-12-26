@@ -1121,20 +1121,19 @@ body {
   50% { transform: rotate(4deg); }
 }
 
-.mascot-container.state-happy #macaw-body { animation: macawSoftJump 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 1; }
-.mascot-container.state-happy #wing-left { animation: macawSoftWingL 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 1; }
-.mascot-container.state-happy #wing-right { animation: macawSoftWingR 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 1; }
+.mascot-container.state-happy #macaw-body { animation: macawSoftJump 0.85s ease-in-out 1; }
+.mascot-container.state-happy #wing-left { animation: macawSoftWingL 0.85s ease-in-out 1; }
+.mascot-container.state-happy #wing-right { animation: macawSoftWingR 0.85s ease-in-out 1; }
 .mascot-container.state-happy #foot-left,
 .mascot-container.state-happy #foot-right { animation: macawSoftFoot 0.85s ease-out 1; }
 .mascot-container.state-happy #macaw-tail { animation: macawSoftTailJump 0.85s ease-out 1; }
 
 @keyframes macawSoftJump {
-  0% { transform: translateY(0) scale(1); }
-  16% { transform: translateY(4px) scale(1.16, 0.8); }
-  42% { transform: translateY(-16px) scale(0.9, 1.13); }
-  64% { transform: translateY(4px) scale(1.15, 0.83); }
-  80% { transform: translateY(-4px) scale(0.96, 1.05); }
-  100% { transform: translateY(0) scale(1); }
+  0% { transform: translateY(0) scaleX(1) scaleY(1); }
+  18% { transform: translateY(2px) scaleX(1.05) scaleY(0.94); }
+  50% { transform: translateY(-9px) scaleX(0.98) scaleY(1.02); }
+  80% { transform: translateY(0) scaleX(1.02) scaleY(0.98); }
+  100% { transform: translateY(0) scaleX(1) scaleY(1); }
 }
 @keyframes macawSoftWingL {
   0%, 15% { transform: rotate(0deg); }
@@ -1708,3 +1707,5 @@ button.stage-header { background: #E6F2FF; --side: #A6D0FF; }
 .jp-vk-row .jp-vk-key { min-height: 40px; }
 .jp-vk-key.mod { min-height: 48px; }
 .macaw-pet.typing { visibility: hidden; }
+.status-tag[hidden] { display: none; }
+.today-chips { margin-bottom: 2px; }
