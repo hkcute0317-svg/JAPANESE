@@ -187,8 +187,8 @@
 .nj-vh-detail-actions { display: flex; gap: 8px; padding-bottom: 5px; }
 .nj-vh-detail .nj-vh-btn { min-height: 36px; padding: 5px 12px; font-size: 0.875rem; }
 .nj-vh-btn-red { background: var(--primary); color: #fff; box-shadow: 0 5px 0 var(--primary-dark); }
-.nj-vh-btn-soft-blue { background: var(--secondary-soft); box-shadow: 0 5px 0 #B4CFEE; }
-.nj-vh-btn-soft-red { background: var(--primary-soft); box-shadow: 0 5px 0 #EFB7B7; }
+.nj-vh-btn-soft-blue { background: var(--secondary-soft); box-shadow: 0 5px 0 #A6D0FF; }
+.nj-vh-btn-soft-red { background: var(--primary-soft); box-shadow: 0 5px 0 #FFB3B3; }
 .nj-vh-btn-fav.is-on { background: var(--warning-soft); box-shadow: 0 5px 0 var(--warning-dark); }
 .nj-vh-card { margin-bottom: 0; }
 .nj-vh-panel > .nj-vh-card, .nj-vh-stats-grid { margin-bottom: 18px; }
