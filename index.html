@@ -47,13 +47,11 @@
           <div class="summary-header">
             <div>
               <h2 class="summary-title">오늘의 목표</h2>
-              <p class="summary-sub" id="journeyOverallMeta">전체 커리큘럼 진행도 0 / 0 레슨 (0%)</p>
             </div>
-            <span class="status-tag active nowrap-unit" id="dailyGoalBadge">목표 진행 중</span>
+            <span class="status-tag active nowrap-unit" id="dailyGoalBadge" hidden>✓ 목표 달성</span>
           </div>
           <div class="meta-row">
             <span class="nowrap-unit" id="dailyGoalText">오늘 완료 0 / 3 레슨</span>
-            <span class="nowrap-unit" id="dailyRemainText">남은 학습 3 레슨</span>
           </div>
           <div class="progress-bar">
             <div class="progress-fill" id="dailyProgressFill" style="width: 0%;"></div>
@@ -75,7 +73,6 @@
       <div class="card compact-mascot-banner">
         <div style="min-width:0; flex:1;">
           <h1 class="page-heading">학습 도구</h1>
-          <p class="summary-sub">문법 문제를 풀고, 회화와 글자 쓰기를 연습해 보세요.</p>
         </div>
       </div>
 
@@ -113,7 +110,6 @@
           <span class="nowrap-unit" id="statXpLabel">0 / 100 XP</span>
         </div>
         <div class="progress-bar"><div class="progress-fill yellow" id="statXpFill" style="width:0%;"></div></div>
-        <div class="pf-note" id="statNextXpText"></div>
         <div class="pf-numbers" id="statsGrid"></div>
       </div>
 
@@ -148,7 +144,6 @@
 
       <div class="card">
         <h2 class="pf-head">기록 관리</h2>
-        <p class="pf-note" style="margin:0 0 12px;">학습 기록은 이 기기의 브라우저에 저장돼요. 파일로 백업해 두면 복원할 수 있어요.</p>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
           <button class="btn btn-secondary btn-sm" onclick="exportData()">JSON 백업</button>
           <button class="btn btn-outline btn-sm" onclick="document.getElementById('importFile').click()">JSON 복원</button>
