@@ -426,6 +426,19 @@
         liftPet();
       }
       if (!drag.on) return;
+      // 좌우나 위아래로 빠르게 여러 번 흔들면 어지러워한다
+      drag.shake = drag.shake || { x: { at: e.clientX, dir: 0, n: 0, t: 0 }, y: { at: e.clientY, dir: 0, n: 0, t: 0 } };
+      for (const [axis, value] of [['x', e.clientX], ['y', e.clientY]]) {
+        const s = drag.shake[axis];
+        if ((value - s.at) * s.dir > 0) s.at = value;
+        else if (Math.abs(value - s.at) > 24) {
+          s.dir = value > s.at ? 1 : -1;
+          s.at = value;
+          s.n = e.timeStamp - s.t > 450 ? 1 : s.n + 1;
+          s.t = e.timeStamp;
+          if (s.n >= 5) dizzy();
+        }
+      }
       petPos = { x: (e.clientX - drag.dx) / document.documentElement.clientWidth, y: (e.clientY - drag.dy) / window.innerHeight };
       placePet();
     });
@@ -503,6 +516,37 @@
 
   const boxHolding = () => pet?.querySelector('[data-mascot-box]')?.macawHolding;
 
+  // ---------- 잡고 흔들면 어지러워한다 ----------
+  const dizzyStyle = document.createElement('style');
+  dizzyStyle.textContent = `
+    .macaw-dizzy { opacity: 0; pointer-events: none; }
+    .mascot-container.dizzy .macaw-dizzy { opacity: 1; }
+    .mascot-container.dizzy #eye-left, .mascot-container.dizzy #eye-right { opacity: 0; }
+    .mascot-container.dizzy #beak-open { opacity: 1; }
+    .mascot-container.dizzy .mascot-svg { transform-origin: 50% 88%; animation: woozy 1.1s ease-in-out infinite; }
+    .macaw-dizzy .swirl { transform-box: view-box; transform-origin: 39.5px 34px; animation: swirl 0.8s linear infinite; }
+    .macaw-dizzy .swirl.right { transform-origin: 60.5px 34px; }
+    .macaw-dizzy .star { animation: orbit 1.2s linear infinite; }
+    .macaw-dizzy .star.two { animation-delay: -0.4s; }
+    .macaw-dizzy .star.three { animation-delay: -0.8s; }
+    @keyframes swirl { to { transform: rotate(360deg); } }
+    @keyframes woozy { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+    @keyframes orbit {
+      0%, 100% { transform: translate(27px, 0); } 16.7% { transform: translate(13px, 5px); }
+      33.3% { transform: translate(-13px, 5px); } 50% { transform: translate(-27px, 0); }
+      66.7% { transform: translate(-13px, -5px); } 83.3% { transform: translate(13px, -5px); }
+    }`;
+  document.head.appendChild(dizzyStyle);
+  let dizzyTimer = null;
+  function dizzy() {
+    const box = pet?.querySelector('[data-mascot-box]');
+    if (!box) return;
+    if (!box.classList.contains('dizzy')) SFX.quack();
+    box.classList.add('dizzy');
+    clearTimeout(dizzyTimer);
+    dizzyTimer = setTimeout(() => box.classList.remove('dizzy'), 2600);
+  }
+
   // 톡 건드리면 꽥. 계속 때리면 화낸다
   function handleMascotPoke() {
     const now = Date.now();
@@ -516,12 +560,8 @@
     const back = { durationMs: 700, fallbackState: inLesson ? 'learning' : 'idle', fallbackExpr: inLesson ? 'confident' : 'default' };
     if (pokeCount >= ANGRY_AFTER) {
       SFX.angry();
-      trigger('angry', 'angry');
+      trigger('angry', 'angry', { ...back, durationMs: 1800 });
       showBubble('그만 때려!!', 1800);
-      stateTimer = setTimeout(() => {
-        // 바로 풀리지 않고 잠깐 삐친 뒤 돌아온다
-        trigger('sulk', 'sulk', { ...back, durationMs: 1100 });
-      }, 1800);
     } else {
       SFX.quack();
       hideBubbles();
@@ -612,6 +652,14 @@
             <path d="M33 13 V25 M39 11 V27 M45 10 V22 M55 10 V22 M61 11 V27 M67 13 V25" stroke="#141A3A" stroke-width="1.8" stroke-linecap="round" />
             <path class="macaw-sweat" d="M84 14 C88 21, 91 24, 91 28 A6 6 0 0 1 79 28 C79 24, 81 20, 84 14 Z" fill="#8FD0FF" stroke="#2F7FC1" stroke-width="1.5" />
           </g>
+          <!-- 흔들면: 빙글빙글 눈 + 머리 위 별 -->
+          <g class="macaw-dizzy">
+            <path class="swirl left" d="M39.5 34 a1 1 0 0 1 2 0 a2 2 0 0 1 -4 0 a3 3 0 0 1 6 0 a4 4 0 0 1 -8 0" fill="none" stroke="#292929" stroke-width="1.6" stroke-linecap="round" />
+            <path class="swirl right" d="M60.5 34 a1 1 0 0 1 2 0 a2 2 0 0 1 -4 0 a3 3 0 0 1 6 0 a4 4 0 0 1 -8 0" fill="none" stroke="#292929" stroke-width="1.6" stroke-linecap="round" />
+            <path class="star" d="M50 3 L52 7.5 L56.5 9 L52 10.5 L50 15 L48 10.5 L43.5 9 L48 7.5 Z" fill="#F2C94C" />
+            <path class="star two" d="M50 3 L52 7.5 L56.5 9 L52 10.5 L50 15 L48 10.5 L43.5 9 L48 7.5 Z" fill="#F2C94C" />
+            <path class="star three" d="M50 3 L52 7.5 L56.5 9 L52 10.5 L50 15 L48 10.5 L43.5 9 L48 7.5 Z" fill="#F2C94C" />
+          </g>
           </g>
 
           <!-- 대기: 책 -->
@@ -676,8 +724,7 @@
         'state-learning',
         'state-celebration',
         'state-poked',
-        'state-angry',
-        'state-sulk'
+        'state-angry'
       );
       box.classList.add(`state-${currentState}`);
       box.setAttribute('data-mascot-expr', currentExpr);
