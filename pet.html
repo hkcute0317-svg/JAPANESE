@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/styles.css">
+<style>
+  html, body { margin: 0 !important; padding: 0 !important; width: 100%; height: 100%; overflow: hidden; background: transparent !important; }
+  .macaw-pet { left: 6px !important; top: auto !important; bottom: 6px; width: 108px !important; height: 104px !important; }
+  /* 창이 작아서 말풍선은 늘 머리 위에 */
+  .mascot-bubble { top: -34px !important; left: 6px !important; padding: 6px 8px; font-size: 12.5px; white-space: nowrap; max-width: none; left: 3px !important; --tail: 50px !important; }
+  .mascot-bubble.below::after { top: 100%; bottom: auto; border-top: 9px solid #FFFFFF; border-bottom: 0; }
+  .macaw-phone, .macaw-paper { opacity: 0; pointer-events: none; transform-box: view-box; transform-origin: 50px 72px; }
+  /* 손에 폰을 든 채 버둥거리기 */
+  .mascot-container.holding #wing-left, .mascot-container.holding #wing-right { opacity: 0; }
+  .mascot-container.holding .macaw-phone { animation: phoneShake 0.42s ease-in-out infinite; }
+  @keyframes phoneShake { 0%, 100% { translate: 0 0; rotate: -5deg; } 50% { translate: 0 2px; rotate: 5deg; } }
+
+  .mascot-container { transform-origin: 50% 88%; }
+  .mascot-container.walking { animation: waddle 0.64s ease-in-out infinite; }
+  .mascot-container.walking #foot-left { animation: stepFoot 0.64s ease-in-out infinite; }
+  .mascot-container.walking #foot-right { animation: stepFoot 0.64s ease-in-out -0.32s infinite; }
+  @keyframes waddle { 0%, 100% { transform: rotate(-5deg); } 25%, 75% { transform: translateY(-3px); } 50% { transform: rotate(5deg); } }
+  @keyframes stepFoot { 0%, 50%, 100% { transform: translateY(0); } 25% { transform: translateY(-6px); } }
+
+  .mascot-container.sitting #macaw-body { animation: none; transform: translateY(6px) scale(1.06, 0.93); }
+  .mascot-container.sitting #wing-left, .mascot-container.sitting #wing-right { transform: translateY(6px); }
+  .mascot-container.sitting #macaw-tail { animation: none; transform: translateY(5px); }
+  .mascot-container.sitting #foot-left { transform: translate(-7px, 2px) rotate(-24deg) scale(1.15); }
+  .mascot-container.sitting #foot-right { transform: translate(7px, 2px) rotate(24deg) scale(1.15); }
+
+  .mascot-container .mascot-svg { transition: transform 0.45s ease; }
+  .mascot-container.lying .mascot-svg { transform: translate(6px, 14px) rotate(-84deg); }
+  .mascot-container.lying #eye-left, .mascot-container.lying #eye-right { animation: none !important; transform: scaleY(0.14); }
+  .mascot-container.lying #macaw-body { animation: breathe 3s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(1.04, 0.97); } }
+
+  /* 옆으로 밀어 넣으면 꼬리만 책갈피처럼 */
+  #tab { display: none; position: fixed; inset: 0; width: 100%; height: 100%; }
+  body.tucked #tab { display: block; }
+  body.tucked #macawPet { visibility: hidden; }
+  #tab svg { width: 100%; height: 100%; filter: drop-shadow(0 0 1px #FFFFFF) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3)); }
+  body.right #tab svg { transform: scaleX(-1); }
+</style>
+</head>
+<body>
+<div id="tab">
+  <!-- 왼쪽 가장자리에서 삐져나온 꼬리 (오른쪽은 좌우로 뒤집는다) -->
+  <svg viewBox="0 0 34 56" aria-hidden="true">
+    <path d="M-2 14 C12 12, 25 18, 33 29 C23 35, 9 37, -2 36 Z" fill="#D94343" />
+    <path d="M17 18 C24 20, 29 24, 33 29 C27 32, 20 32, 15 30 Z" fill="#4D8FD8" />
+    <path d="M6 20 C12 21, 17 23, 21 26 C15 28, 10 27, 5 24 Z" fill="#F2C94C" />
+  </svg>
+</div>
+<script>window.NJ_PET = true;</script>
+<script src="js/mascot.js"></script>
+<script>
+  window.MascotController.init();
+  function poke() { window.MascotController.stand(); document.querySelector('#macawPet [data-mascot-box]').click(); }
+  function lift() { window.MascotController.lift(); }
+  function drop() { window.MascotController.drop(); }
+  // 공부 앱에서 넘겨받은 소식: 소리 설정, 오늘 학습 여부, 남은 복습
+  const sounds = { ...window.SFX };
+  function react(right) { window.MascotController.react(right); }
+  function act(name, direction) { window.MascotController.act(name, direction); }
+  function stand() { window.MascotController.stand(); }
+  function dizzy() { window.MascotController.dizzy(); }
+  // side: -1 왼쪽, 1 오른쪽, 0 나오기
+  function tuck(side) {
+    document.body.classList.toggle('tucked', side !== 0);
+    document.body.classList.toggle('right', side > 0);
+  }
+  function scene(name) { window.MascotController.scene(name); }
+  function visit(info) {
+    Object.keys(sounds).forEach(k => { window.SFX[k] = info.sound ? sounds[k] : () => {}; });
+    window.NJVolume.set('sfx', info.sfx);
+    if (info.cheer) window.MascotController.onWriteDone();
+    if (info.say) window.MascotController.say(info.say, 6000);
+  }
+</script>
+</body>
+</html>
