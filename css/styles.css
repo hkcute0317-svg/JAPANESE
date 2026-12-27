@@ -1709,3 +1709,21 @@ button.stage-header { background: #E6F2FF; --side: #A6D0FF; }
 .macaw-pet.typing { visibility: hidden; }
 .status-tag[hidden] { display: none; }
 .today-chips { margin-bottom: 2px; }
+
+/* 가나 연상 암기 꿀팁 */
+.tips-open { margin-bottom: 14px; }
+.tips-page { position: fixed; inset: 0; z-index: 150; overflow-y: auto; overscroll-behavior: contain; background: var(--surface, #fff); }
+.tips-page[hidden] { display: none; }
+.tips-inner { max-width: 560px; margin: 0 auto; padding: 0 16px 40px; }
+.tips-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 12px 0; background: var(--surface, #fff); }
+.tips-close { width: 40px; height: 40px; margin-right: 4px; border: 0; background: none; font-size: 1.3rem; font-weight: 800; color: #6B7280; cursor: pointer; }
+.tips-inner h3 { margin: 20px 0 10px; font-size: 0.95rem; color: #6B7280; }
+.tip-card { display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 10px; padding: 12px 14px; border: 0; border-radius: 16px; background: #F4F6F8; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.tip-kana { flex: 0 0 56px; font-size: 2.6rem; font-weight: 700; line-height: 1; text-align: center; }
+.tip-body { flex: 1; display: flex; flex-direction: column; gap: 2px; line-height: 1.45; word-break: keep-all; }
+.tip-sound { font-size: 0.8rem; font-weight: 800; color: #E5484D; }
+.tip-body b { font-size: 1.05rem; }
+.tip-body > span:last-child { font-size: 0.9rem; color: #4B5563; }
+.tip-pic { font-size: 1.9rem; }
+.tip-pair { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; padding: 12px 14px; border-radius: 16px; background: #FFF6DA; line-height: 1.45; word-break: keep-all; }
+.tip-pair b { font-size: 1.5rem; letter-spacing: 0.2em; }
