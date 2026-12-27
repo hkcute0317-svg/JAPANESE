@@ -228,11 +228,21 @@ const WRITE_SETS = [
   ['한자', k => Boolean(k.on)]
 ];
 
+let writeSet = 0;
+// 가나 쓰기 화면이 보이면 'hira' | 'kata'. 앵무새가 이걸 보고 종이뭉치를 든다
+window.NJTipsKind = () => {
+  const pane = document.getElementById('toolWritePane');
+  if (!pane || pane.style.display === 'none' || !document.getElementById('view-tools').classList.contains('active')) return null;
+  return ['hira', 'kata'][writeSet] || null;
+};
+
 function renderWritePane(set = 0) {
+  writeSet = set;
   const pane = document.getElementById('toolWritePane');
   const list = Object.values(CUR.ITEMS).filter(WRITE_SETS[set][1]);
   pane.innerHTML = `
     <div class="chip-row">${WRITE_SETS.map(([name], i) => `<button type="button" class="filter-chip ${i === set ? 'active' : ''}" onclick="renderWritePane(${i})">${name}</button>`).join('')}</div>
+    ${set < 2 ? `<button type="button" class="btn btn-outline btn-block tips-open" onclick="NJOpenTips('${set ? 'kata' : 'hira'}')">📜 연상 암기 꿀팁</button>` : ''}
     <div class="concept-grid">${list.map(it => `
       <button type="button" class="kana-cell" onclick="openWriting('${it.key}')">
         <div class="kana-char jp">${it.jp}</div>
@@ -245,3 +255,60 @@ function openWriting(key) {
   startSession('write', { id: 'write', code: '쓰기', title: `${it.jp} 쓰기 연습`, skill: null },
     [{ type: 'write', key, chars: [...it.jp], sound: it.read, hint: it.on ? `${it.ko} (${it.read})` : `${CUR.SOUND_KO[it.ko] || it.ko} (${it.ko})`, reps: ['trace', 'trace', 'trace', 'recall', 'recall'] }]);
 }
+
+// ---------- 가나 연상 암기 꿀팁 ----------
+const KANA_TIPS = {"hira":[["あ","a","아","📡","안테나","안테나(十)에 줄이 뱅뱅 감겨서 “아! 꼬였다”"],["い","i","이","🦷","앞니","앞니 두 개를 드러내고 “이~”"],["う","u","우","☂️","우산","위에 빗방울 하나, 아래는 휘어진 우산대"],["え","e","에","🤸","에어로빅","머리(점) 아래로 팔다리를 뻗어 에어로빅"],["お","o","오","⛳","오! 홀인원","깃대 옆에 공(점)이 떨어진다. “오!”"],["か","ka","카","🔪","칼","칼(力)로 잘라 낸 조각(점)이 튀었다"],["き","ki","키","🔑","열쇠(key)","가로 이빨 두 개 달린 열쇠"],["く","ku","쿠","🍪","쿠키","쿠키 끝에 뾰족한 모서리"],["け","ke","케","🔤","K","알파벳 K를 닮았다. 케이 → 케"],["こ","ko","코","👃","코밑","코 밑에 윗입술, 아랫입술 두 줄"],["さ","sa","사","🍎","사(4)","き에서 가로줄 하나를 빼면 さ"],["し","shi","시","🎣","시냇물 낚시","시냇물에 드리운 낚싯바늘"],["す","su","스","🌀","스르륵","줄을 긋고 한 바퀴 스르륵 감아 내린다"],["せ","se","세","3️⃣","세","획 획이 딱 세 개라서 “세”"],["そ","so","소","🧵","바느질","지그재그로 실을 ‘소’옥 꿰맨다"],["た","ta","타","🔤","ta","왼쪽은 t, 오른쪽은 a를 눕힌 모양"],["ち","chi","치","🖐️","치어!","숫자 5를 닮았다. 다섯 손가락 하이파이브 “치~”"],["つ","tsu","츠","🌊","쓰나미","크게 말려 들어오는 쓰나미(츠나미) 파도"],["て","te","테","🎾","테니스","알파벳 T가 휘어져 테니스 라켓처럼"],["と","to","토","🦶","토(toe)","발가락에 가시가 콕 박혔다"],["な","na","나","🎀","나비 리본","십자 옆에 점, 아래에 나비 리본 매듭"],["に","ni","니","2️⃣","니(2)","일본어 2는 ‘니’. 오른쪽에 줄이 두 개"],["ぬ","nu","누","🍜","누들","젓가락에 휘감긴 누들, 끝에 동그란 매듭"],["ね","ne","네","🐈","네코(고양이)","꼬리를 동그랗게 말고 앉은 고양이"],["の","no","노","🚫","No","동그란 금지 표시 “노!”"],["は","ha","하","🔤","ha","왼쪽은 h, 오른쪽은 a처럼"],["ひ","hi","히","😁","히~","입꼬리를 올리고 “히~” 웃는 입"],["ふ","fu","후","🗻","후지산","눈 덮인 후지산"],["へ","he","헤","⛰️","헥헥","헥헥거리며 넘는 언덕"],["ほ","ho","호","🎩","호! 모자","は에 가로줄 모자를 하나 더 썼다"],["ま","ma","마","🪄","마법 봉","두 번 긋고 끝을 동그랗게 돌리는 마법"],["み","mi","미","🎵","도레미","음표처럼 흘러가는 ‘미’"],["む","mu","무","🐄","음무~","뿔(점) 달린 소가 “무~”"],["め","me","메","👁️","눈(め)","일본어로 눈이 ‘메’. 눈동자 모양"],["も","mo","모","🪱","모으기","낚싯바늘(し)에 미끼 두 개를 모아 꿰었다"],["や","ya","야","🙌","야호!","팔을 비스듬히 벌리고 “야!”"],["ゆ","yu","유","🐟","유유히","유유히 헤엄치는 물고기"],["よ","yo","요","🧘","요가","다리를 꼬고 요가하는 사람"],["ら","ra","라","🍜","라면","라면 그릇 위로 김(점) 한 가닥"],["り","ri","리","🎗️","리본","길게 늘어진 리본 두 가닥"],["る","ru","루","💎","루비","끝에 동그란 루비 구슬이 있다"],["れ","re","레","👋","레츠 고","꼬리를 밖으로 쭉 뻗으며 “렛츠 고”"],["ろ","ro","로","🛣️","로드(길)","る에서 구슬이 빠졌다. 뻥 뚫린 길"],["わ","wa","와","🍚","와! 배불러","배가 볼록. “와, 많이 먹었다”"],["を","wo","오","🛁","오~ 욕조","욕조에 발을 담그고 “오~” (조사 ‘을/를’)"],["ん","n","응","🔤","n","알파벳 n을 흘려 쓴 모양. 받침 소리"]],"kata":[["ア","a","아","🪓","아야!","도끼날에 “아!”"],["イ","i","이","🧍","이 사람","옆으로 서 있는 사람, “이 사람”"],["ウ","u","우","☂️","우산","꼭지 달린 우산 지붕"],["エ","e","에","🏗️","에이치빔","공사장의 H빔을 눕힌 모양"],["オ","o","오","🤺","오! 펜싱","한 발 내딛고 칼을 뻗으며 “오!”"],["カ","ka","카","🔪","칼","か에서 점만 뺀 모양"],["キ","ki","키","🔑","열쇠(key)","き의 윗부분. 열쇠 이빨"],["ク","ku","쿠","👨‍🍳","쿡(cook)","비스듬히 쓴 요리사 모자"],["ケ","ke","케","🔤","K","K를 기울여 놓은 모양"],["コ","ko","코","📐","코너","네모난 방의 코너"],["サ","sa","사","🪜","사다리","기대 놓은 사다리"],["シ","shi","시","😊","시시 웃음","눈 두 개가 세로로, 입은 아래에서 위로"],["ス","su","스","⛷️","스키","다리를 벌리고 스키 타는 사람"],["セ","se","세","3️⃣","세","せ를 각지게 만든 모양"],["ソ","so","소","🌧️","소나기","빗방울 하나, 위에서 아래로 쏟아진다"],["タ","ta","타","🥁","타! 북채","ク에 줄 하나 더. 북을 “타!”"],["チ","chi","치","🍢","치킨꼬치","꼬치에 꽂은 치킨"],["ツ","tsu","츠","💧","쓰나미 물방울","눈 두 개가 가로로, 획은 위에서 아래로"],["テ","te","테","📺","텔레비전","지붕 위의 텔레비전 안테나"],["ト","to","토","🌿","토막","나무 토막에서 삐죽 나온 가지"],["ナ","na","나","🗡️","나이프","십자로 놓인 나이프"],["ニ","ni","니","2️⃣","니(2)","줄 두 개, 일본어 2 ‘니’"],["ヌ","nu","누","🥢","누들","젓가락으로 누들을 콕 집는다"],["ネ","ne","네","👔","네! 대답","넥타이 매고 “네!”"],["ノ","no","노","🚣","노","배를 젓는 노 한 자루"],["ハ","ha","하","👨","하하","팔자 수염 아저씨가 “하하”"],["ヒ","hi","히","🪑","히터","의자에 앉아 히터 쬐는 옆모습"],["フ","fu","후","🌬️","후~","입에서 “후~” 바람이 꺾여 나간다"],["ヘ","he","헤","⛰️","헥헥","히라가나 へ와 똑같은 언덕"],["ホ","ho","호","🎄","호호호","크리스마스 트리, 산타의 “호호호”"],["マ","ma","마","🍸","마시자","마티니 잔을 기울인다"],["ミ","mi","미","🚀","미사일","미사일 세 발이 나란히"],["ム","mu","무","💪","무쇠 팔","팔뚝을 구부려 ‘무’쇠 근육"],["メ","me","메","❌","메롱","X 표시 하며 “메롱”"],["モ","mo","모","🧱","모서리","も를 각지게 만든 모양"],["ヤ","ya","야","🙌","야호!","や를 각지게 만든 모양"],["ユ","yu","유","🚢","유(U)보트","물 위로 올라온 잠수함 잠망경"],["ヨ","yo","요","🍴","요리 포크","옆으로 누운 요리용 포크"],["ラ","ra","라","🍜","라면","라면 그릇에 뚜껑(윗줄)"],["リ","ri","리","🎗️","리본","り와 거의 똑같다"],["ル","ru","루","🌱","루트(뿌리)","두 갈래로 뻗은 뿌리"],["レ","re","레","✨","레이저","바닥에 튕겨 올라가는 레이저"],["ロ","ro","로","🤖","로봇","네모난 로봇 머리"],["ワ","wa","와","🍷","와인","와인 잔"],["ヲ","wo","오","🚩","오! 깃발","フ에 줄 하나 더. 거의 안 쓰는 ‘오’"],["ン","n","응","🙂","응!","점 하나 찍고 아래에서 위로 “응!” 끄덕"]]};
+const KANA_PAIRS = {"hira":[["さ き","さ는 가로줄 1개, き는 2개"],["ぬ め","ぬ는 끝에 매듭, め는 없음"],["ね れ わ","끝이 ね는 동그랗게, れ는 밖으로, わ는 안으로"],["は ほ","ほ는 가로줄이 하나 더"],["る ろ","る는 구슬 있음, ろ는 없음"]],"kata":[["シ ツ","シ는 점이 세로, 아래→위. ツ는 점이 가로, 위→아래"],["ソ ン","ソ는 위→아래, ン은 아래→위"],["ク タ ケ","タ는 안에 점 하나, ケ는 왼쪽이 짧게 삐침"],["ウ ワ フ","ウ는 꼭지 있음, ワ는 없음, フ는 왼쪽 벽도 없음"],["コ ユ ヨ","コ는 2획, ユ는 아래가 튀어나옴, ヨ는 가운데 줄"]]};
+const TIP_ROWS = ['아', '카', '사', '타', '나', '하', '마', '야', '라', '와'];
+const TIP_SIZES = [5, 5, 5, 5, 5, 5, 5, 3, 5, 3];
+
+window.NJOpenTips = kind => {
+  let page = document.getElementById('tipsPage');
+  if (!page) {
+    page = document.createElement('div');
+    page.id = 'tipsPage';
+    page.className = 'tips-page';
+    page.setAttribute('role', 'dialog');
+    page.setAttribute('aria-label', '연상 암기 꿀팁');
+    document.body.appendChild(page);
+    page.onclick = e => {
+      const tab = e.target.closest('[data-kind]');
+      if (tab) return window.NJOpenTips(tab.dataset.kind);
+      if (e.target.closest('.tips-close')) return window.NJCloseTips();
+      const say = e.target.closest('[data-say]');
+      if (say) speakJP(say.dataset.say);
+    };
+  }
+  let at = 0;
+  const groups = TIP_SIZES.map((size, i) => {
+    const cards = KANA_TIPS[kind].slice(at, at += size).map(([kana, romaji, ko, pic, word, text]) => `
+      <button type="button" class="tip-card" data-say="${kana}">
+        <span class="tip-kana jp">${kana}</span>
+        <span class="tip-body"><span class="tip-sound">[${ko}] ${romaji}</span><b>${word}</b><span>${text}</span></span>
+        <span class="tip-pic" aria-hidden="true">${pic}</span>
+      </button>`).join('');
+    return `<h3>${TIP_ROWS[i]}행</h3>${cards}`;
+  }).join('');
+  page.innerHTML = `
+    <div class="tips-inner">
+      <div class="tips-head">
+        <button type="button" class="tips-close" aria-label="닫기">✕</button>
+        <button type="button" class="filter-chip ${kind === 'hira' ? 'active' : ''}" data-kind="hira">히라가나</button>
+        <button type="button" class="filter-chip ${kind === 'kata' ? 'active' : ''}" data-kind="kata">가타카나</button>
+      </div>
+      ${groups}
+      <h3>헷갈리는 짝</h3>
+      ${KANA_PAIRS[kind].map(([k, text]) => `<div class="tip-pair"><b class="jp">${k}</b><span>${text}</span></div>`).join('')}
+    </div>`;
+  page.hidden = false;
+  page.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+};
+
+window.NJCloseTips = () => {
+  const page = document.getElementById('tipsPage');
+  if (!page || page.hidden) return false;
+  page.hidden = true;
+  document.body.style.overflow = '';
+  return true;
+};

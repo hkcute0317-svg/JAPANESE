@@ -203,7 +203,7 @@ function buildLesson(lesson) {
     const picked = shuffle(chosen).slice(0, lesson.count);
     const qs = picked.map(it => (lesson.mode === 'write' ? CUR.MAKERS.write(it) : CUR.question(it, 2)));
     const reading = lesson.mode === 'test' || lesson.code === 'F-4'
-      ? shuffle(LESSONS.filter(l => l.passage && l.type === 'test').flatMap(passageQuestions)).slice(0, 4) : [];
+      ? shuffle(LESSONS.filter(l => l.passage && l.type === 'test' && l.week <= 36).flatMap(passageQuestions)).slice(0, 4) : [];
     return [...qs.slice(0, lesson.count - reading.length), ...reading];
   }
 

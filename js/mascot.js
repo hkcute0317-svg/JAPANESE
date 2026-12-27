@@ -10,6 +10,7 @@
 
   // 발음은 0~100%, 효과음은 0~200% (발음의 최대치는 기기 음량이라 효과음을 낮추면 더 또렷하게 들린다)
   const VOLUME_KEY = 'nj_volume';
+  const BOOST = 2.6; // 효과음 전체 크기
   const volume = { voice: 1, sfx: 1 };
   try {
     const saved = JSON.parse(localStorage.getItem(VOLUME_KEY)) || {};
@@ -21,7 +22,7 @@
     get: kind => volume[kind],
     set(kind, value) {
       volume[kind] = value;
-      if (master) master.gain.value = volume.sfx;
+      if (master) master.gain.value = volume.sfx * BOOST;
       try { localStorage.setItem(VOLUME_KEY, JSON.stringify(volume)); } catch { /* 무시 */ }
     }
   };
@@ -29,8 +30,15 @@
   function output() {
     if (!master) {
       master = audio.createGain();
-      master.gain.value = volume.sfx;
-      master.connect(audio.destination);
+      master.gain.value = volume.sfx * BOOST;
+      // 크게 키워도 찢어지지 않게 넘치는 부분만 눌러 준다
+      const limiter = audio.createDynamicsCompressor();
+      limiter.threshold.value = -6;
+      limiter.knee.value = 4;
+      limiter.ratio.value = 12;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.15;
+      master.connect(limiter).connect(audio.destination);
     }
     return master;
   }
@@ -297,6 +305,8 @@
     book: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.45)', front: 'translate(0px, 0px) scale(0.5, 0.95)', open: 'translate(0px, 0px) scale(1, 1)', pose: 'reading' },
     phone: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.5)', front: 'translate(0px, 0px) scale(1)', pose: 'reading' },
     paper: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.45)', front: 'translate(0px, 0px) scale(0.5, 0.95)', open: 'translate(0px, 0px) scale(1, 1)', pose: 'reading' },
+    apple: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.6)', front: 'translate(0px, 0px) scale(1)', pose: 'eating' },
+    scroll: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.6)', front: 'translate(0px, 0px) scale(1)', pose: 'eating' },
     popper: { hidden: 'translate(-48px, 6px) scale(0.4)', peek: 'translate(8px, 10px) scale(0.7)', front: 'translate(0px, 0px) scale(1)', pose: 'popping' }
   };
 
@@ -328,8 +338,9 @@
     if (!box) return;
     box.macawAct = null;
     box.macawHolding = null;
-    box.classList.remove('reaching', 'reading', 'popping', 'flip', 'holding', 'walking', 'sitting', 'lying');
-    box.querySelectorAll('.macaw-book, .macaw-popper, .macaw-phone, .macaw-paper').forEach(el => {
+    box.classList.remove('reaching', 'reading', 'popping', 'flip', 'holding', 'walking', 'sitting', 'lying', 'eating', 'munch');
+    delete box.dataset.bite;
+    box.querySelectorAll('.macaw-book, .macaw-popper, .macaw-phone, .macaw-paper, .macaw-apple, .macaw-scroll').forEach(el => {
       el.getAnimations().forEach(a => a.cancel());
       el.style.opacity = '';
       el.style.transform = '';
@@ -374,7 +385,7 @@
   }
 
   // 지금 보는 앱에 맞춰: 'phone'은 핸드폰, 'read'는 책이나 신문, 'any'는 아무거나
-  const SCENES = { phone: ['phone'], read: ['book', 'paper'], any: ['book', 'paper', 'phone'], site: ['book'] };
+  const SCENES = { phone: ['phone'], read: ['book', 'paper', 'apple'], any: ['book', 'paper', 'phone', 'apple'], site: ['book', 'apple'] };
   const HOBBIES = SCENES.any;
   let scene = window.NJ_PET ? 'any' : 'site'; // 펫 창에서는 아무거나, 사이트에서는 책
 
@@ -388,13 +399,70 @@
     const name = SCENES[scene][Math.floor(Math.random() * SCENES[scene].length)];
     const item = await takeOut(box, name, alive);
     if (!item) return;
+    if (name === 'apple') return eatApple(box, item, alive);
     if (PROPS[name].open) await move(item, PROPS[name].front, PROPS[name].open, 300); // 펼친다
     // 한참 지나면 넣고 다른 것을 꺼낸다
     if (alive() && SCENES[scene].length > 1) readTimer = setTimeout(restartIdle, 60000 + Math.random() * 60000);
   }
 
+  // 사과를 세 입에 먹는다. 입으로 가져가 베어 물 때마다 '냠'
+  async function eatApple(box, apple, alive) {
+    await wait(700);
+    for (let bite = 1; bite <= 3; bite++) {
+      if (!alive()) return;
+      await move(apple, PROPS.apple.front, 'translate(0px, -10px) scale(1)', 220);
+      if (!alive()) return;
+      box.dataset.bite = bite;
+      box.classList.add('munch');
+      await move(apple, 'translate(0px, -10px) scale(1)', PROPS.apple.front, 260);
+      await wait(520);
+      if (!alive()) return;
+      box.classList.remove('munch');
+      await wait(1100);
+    }
+    if (!alive()) return;
+    reset(box);
+    restartIdle();
+  }
+
+  // ---------- 글자 쓰기의 가나 화면: 종이뭉치(암기 꿀팁)를 들고 있는다 ----------
+  const tipsKind = () => (window.NJ_PET ? null : window.NJTipsKind?.() || null);
+  let offering = false;
+  async function offerTips() {
+    const box = pet?.querySelector('[data-mascot-box]');
+    if (offering || !box || drag || pet.classList.contains('away')) return;
+    const want = tipsKind() && !document.getElementById('lessonModal')?.classList.contains('open');
+    const has = box.macawHolding === 'scroll';
+    if (Boolean(want) === has) return;
+    offering = true;
+    clearTimeout(readTimer);
+    if (want) {
+      if (box.macawHolding) await putAway(box, begin(box));
+      reset(box);
+      if (calm()) holdStill(box);
+      else await takeOut(box, 'scroll', begin(box));
+      if (box.macawHolding === 'scroll') showBubble('암기 꿀팁!', 3500);
+    } else {
+      if (calm()) reset(box);
+      else await putAway(box, begin(box));
+      restartIdle();
+    }
+    offering = false;
+  }
+  // 움직임 줄이기를 켠 기기에서는 바로 들고 있게
+  function holdStill(box) {
+    const svg = box.querySelector('svg');
+    const el = svg.querySelector('.macaw-scroll');
+    svg.appendChild(el);
+    el.style.opacity = '1';
+    box.macawHolding = 'scroll';
+    box.classList.add('eating');
+  }
+  if (!window.NJ_PET) setInterval(offerTips, 400);
+
   function restartIdle(delay) {
     clearTimeout(readTimer);
+    if (tipsKind()) return; // 종이뭉치를 든 동안은 다른 걸 꺼내지 않는다
     if (scene === 'phone') return; // 폰 볼 때는 넣지 않는다
     const box = pet?.querySelector('[data-mascot-box]');
     if (HOBBIES.includes(box?.macawHolding) || box?.classList.contains('reaching')) putAway(box, begin(box));
@@ -580,7 +648,17 @@
   // ---------- 잡고 흔들면 어지러워한다 ----------
   const dizzyStyle = document.createElement('style');
   dizzyStyle.textContent = `
-    .macaw-phone, .macaw-paper { opacity: 0; pointer-events: none; transform-box: view-box; transform-origin: 50px 72px; }
+    .macaw-phone, .macaw-paper, .macaw-apple, .macaw-scroll { opacity: 0; pointer-events: none; transform-box: view-box; transform-origin: 50px 72px; }
+    .macaw-apple .bite1, .macaw-apple .bite2, [data-bite] .macaw-apple .bite0 { display: none; }
+    [data-bite="1"] .macaw-apple .bite1, [data-bite="2"] .macaw-apple .bite2 { display: inline; }
+    [data-bite="3"] .macaw-apple { display: none; }
+    .macaw-munch { opacity: 0; pointer-events: none; }
+    .mascot-container.munch .macaw-munch { opacity: 1; animation: munch 0.35s ease-out; transform-box: view-box; transform-origin: 50px 52px; }
+    .mascot-container.munch #eye-left, .mascot-container.munch #eye-right { ry: 1px; }
+    .mascot-container.munch .crumb { animation: crumb 0.7s ease-in forwards; }
+    .mascot-container.eating #wing-left, .mascot-container.eating #wing-right { opacity: 0; animation: none !important; }
+    @keyframes munch { from { transform: scale(0.6); } 70% { transform: scale(1.12); } to { transform: scale(1); } }
+    @keyframes crumb { to { transform: translateY(26px); opacity: 0; } }
     .macaw-dizzy { opacity: 0; pointer-events: none; }
     .mascot-container.dizzy .macaw-dizzy { opacity: 1; }
     .mascot-container.dizzy #eye-left, .mascot-container.dizzy #eye-right { opacity: 0; }
@@ -637,6 +715,10 @@
     if (!box) return;
     e.stopPropagation();
     if (ignoreClick) { ignoreClick = false; return; }
+    if (box.macawHolding === 'scroll' && tipsKind()) {
+      window.NJOpenTips(tipsKind());
+      return;
+    }
     handleMascotPoke();
   }, true);
 
@@ -645,7 +727,7 @@
   function buildMacawMarkup(sizeClass) {
     return `
       <div class="mascot-container ${sizeClass} state-idle" data-mascot-box data-mascot-expr="default">
-        <svg class="mascot-svg" viewBox="0 0 108 100" role="img" aria-label="니혼고 저니 금강앵무 캐릭터">
+        <svg class="mascot-svg" viewBox="0 0 108 100" role="img" aria-label="아카링고 금강앵무 캐릭터">
           <!-- 몸통 뒤쪽 안쪽에 겹쳐 자연스럽게 붙은 꼬리 -->
           <g id="macaw-tail" class="macaw-part">
             <path d="M64 62 C80 60, 95 66, 103 75 C94 80, 78 78, 63 72 Z" fill="#D94343" />
@@ -753,6 +835,49 @@
             <rect x="72" y="68" width="11" height="9" rx="1" fill="#B9BDC6" />
             <ellipse cx="13" cy="72" rx="5" ry="7" fill="#D94343" />
             <ellipse cx="87" cy="72" rx="5" ry="7" fill="#D94343" />
+          </g>
+
+          <!-- 대기: 사과 (세 입) -->
+          <g class="macaw-apple">
+            <g class="bite0">
+              <path d="M50 58 C55 53 67 55 66 69 C65 80 58 86 50 82 C42 86 35 80 34 69 C33 55 45 53 50 58 Z" fill="#E5322D" stroke="#FFF8E7" stroke-width="2.6" stroke-linejoin="round" />
+              <ellipse cx="34" cy="72" rx="5" ry="7" fill="#D94343" />
+              <ellipse cx="66" cy="72" rx="5" ry="7" fill="#D94343" />
+            </g>
+            <g class="bite1">
+              <path d="M50 58 C53 55.5 56 55 59 55.5 Q55 60 60 62.500 Q55 67 61 69.500 Q58 73 64.500 74 C61 82 56 85 50 82 C42 86 35 80 34 69 C33 55 45 53 50 58 Z" fill="#E5322D" stroke="#FFF8E7" stroke-width="2.6" stroke-linejoin="round" />
+              <path d="M59 55.5 Q55 60 60 62.500 Q55 67 61 69.500 Q58 73 64.500 74" fill="none" stroke="#FFD98A" stroke-width="2" stroke-linejoin="round" />
+              <ellipse cx="34" cy="72" rx="5" ry="7" fill="#D94343" />
+              <ellipse cx="65" cy="76" rx="5" ry="7" fill="#D94343" />
+            </g>
+            <g class="bite2">
+              <path d="M50 58 C53 55.5 56 55 59 55.5 Q55 60 60 62.500 Q55 67 61 69.500 Q58 73 64.500 74 C61 82 56 85 50 82 C44 85 38 82 36 75 Q43 74 39 69.500 Q45 66 40 62.500 Q45 60 41 56 C45 55 48 56 50 58 Z" fill="#E5322D" stroke="#FFF8E7" stroke-width="2.6" stroke-linejoin="round" />
+              <path d="M59 55.5 Q55 60 60 62.500 Q55 67 61 69.500 Q58 73 64.500 74 M36 75 Q43 74 39 69.500 Q45 66 40 62.500 Q45 60 41 56" fill="none" stroke="#FFD98A" stroke-width="2" stroke-linejoin="round" />
+              <ellipse cx="35" cy="77" rx="5" ry="7" fill="#D94343" />
+              <ellipse cx="65" cy="76" rx="5" ry="7" fill="#D94343" />
+            </g>
+            <g class="core">
+              <path d="M50 58 Q50 52 53 49" fill="none" stroke="#7A4A22" stroke-width="2.6" stroke-linecap="round" />
+              <path d="M52 53 Q58 47 63 51 Q58 57 52 53 Z" fill="#3FA34D" />
+              <ellipse cx="44" cy="65" rx="2.400" ry="4" transform="rotate(28 44 65)" fill="#FF8A80" />
+            </g>
+          </g>
+          <g class="macaw-munch">
+            <path d="M70 44 L76 39 M72 52 L80 51 M70 60 L76 64" fill="none" stroke="#FF9F1A" stroke-width="3" stroke-linecap="round" />
+            <path d="M28 46 L22 41 M27 56 L19 57" fill="none" stroke="#FF9F1A" stroke-width="3" stroke-linecap="round" />
+            <text x="83" y="40" font-size="15" font-weight="900" fill="#FF6A00" stroke="#FFFFFF" stroke-width="3" paint-order="stroke" text-anchor="middle">냠!</text>
+            <circle class="crumb" cx="40" cy="56" r="1.800" fill="#FFF1C2" /><circle class="crumb late" cx="60" cy="55" r="1.500" fill="#E5322D" />
+          </g>
+
+          <!-- 암기 꿀팁 종이뭉치 -->
+          <g class="macaw-scroll">
+            <rect x="31" y="58" width="38" height="28" rx="2" fill="#FFF6DA" stroke="#C99A4B" stroke-width="1.600" />
+            <path d="M37 66 H63 M37 72 H63 M37 78 H54" stroke="#B08D57" stroke-width="2" stroke-linecap="round" />
+            <rect x="28" y="54" width="44" height="8" rx="4" fill="#F2D58A" stroke="#C99A4B" stroke-width="1.600" />
+            <rect x="28" y="82" width="44" height="8" rx="4" fill="#F2D58A" stroke="#C99A4B" stroke-width="1.600" />
+            <path d="M75 46 L77 51 L82 53 L77 55 L75 60 L73 55 L68 53 L73 51 Z" fill="#FFC62E" />
+            <ellipse cx="29" cy="73" rx="5" ry="7" fill="#D94343" />
+            <ellipse cx="71" cy="73" rx="5" ry="7" fill="#D94343" />
           </g>
 
           <!-- 폭죽 -->

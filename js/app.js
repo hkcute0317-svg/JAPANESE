@@ -57,7 +57,7 @@ const ACHIEVEMENTS = [
   { id: 'a2', icon: 'type', title: '문자 완주', desc: '1단원 레슨 완료', check: s => LESSONS.filter(l => l.stageId === 1).every(l => s.completedLessons.includes(l.id)) },
   { id: 'a3', icon: 'cards', title: '어휘 수집가', desc: '단어 30개 이상 학습', check: s => Object.keys(s.items).filter(k => k.startsWith('word:')).length >= 30 },
   { id: 'a7', icon: 'type', title: '글자 숙달', desc: '글자 46개를 간격을 두고 3번 이상 맞히기', check: s => Object.entries(s.items).filter(([k, r]) => k.startsWith('char:') && r.lv >= 3).length >= 46 },
-  { id: 'a8', icon: 'cap', title: '동사 활용 완주', desc: '5·6단원 활용 연습 모두 완료', check: s => LESSONS.filter(l => l.type === 'drill').every(l => s.completedLessons.includes(l.id)) },
+  { id: 'a8', icon: 'cap', title: '동사 활용 완주', desc: '5·6단원 활용 연습 모두 완료', check: s => LESSONS.filter(l => l.type === 'drill' && l.week <= 36).every(l => s.completedLessons.includes(l.id)) },
   { id: 'a4', icon: 'flame', title: '꾸준함의 시작', desc: '3일 연속 학습', check: s => s.streak >= 3 || s.maxStreak >= 3 },
   { id: 'a5', icon: 'bolt', title: '경험치 성장', desc: '누적 150 XP 달성', check: s => s.xp >= 150 },
   { id: 'a6', icon: 'cap', title: '여정 개척자', desc: '레슨 10개 이상 완료', check: s => s.completedLessons.length >= 10 }
