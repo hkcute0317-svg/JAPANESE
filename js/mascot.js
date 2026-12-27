@@ -305,8 +305,8 @@
     book: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.45)', front: 'translate(0px, 0px) scale(0.5, 0.95)', open: 'translate(0px, 0px) scale(1, 1)', pose: 'reading' },
     phone: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.5)', front: 'translate(0px, 0px) scale(1)', pose: 'reading' },
     paper: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.45)', front: 'translate(0px, 0px) scale(0.5, 0.95)', open: 'translate(0px, 0px) scale(1, 1)', pose: 'reading' },
-    apple: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.6)', front: 'translate(0px, 0px) scale(1)', pose: 'eating' },
-    scroll: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.6)', front: 'translate(0px, 0px) scale(1)', pose: 'eating' },
+    apple: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.6)', front: 'translate(0px, 0px) scale(1)', pose: 'eating', grip: 'hugging' },
+    scroll: { hidden: 'translate(0px, 0px) scale(0.3)', peek: 'translate(40px, -6px) scale(0.6)', front: 'translate(0px, 0px) scale(1)', pose: 'loaded', grip: 'hauling' },
     popper: { hidden: 'translate(-48px, 6px) scale(0.4)', peek: 'translate(8px, 10px) scale(0.7)', front: 'translate(0px, 0px) scale(1)', pose: 'popping' }
   };
 
@@ -338,7 +338,7 @@
     if (!box) return;
     box.macawAct = null;
     box.macawHolding = null;
-    box.classList.remove('reaching', 'reading', 'popping', 'flip', 'holding', 'walking', 'sitting', 'lying', 'eating', 'munch');
+    box.classList.remove('reaching', 'reading', 'popping', 'flip', 'holding', 'walking', 'sitting', 'lying', 'eating', 'munch', 'loaded', 'handsy', 'hugging', 'hauling', 'chomp');
     delete box.dataset.bite;
     box.querySelectorAll('.macaw-book, .macaw-popper, .macaw-phone, .macaw-paper, .macaw-apple, .macaw-scroll').forEach(el => {
       el.getAnimations().forEach(a => a.cancel());
@@ -366,6 +366,21 @@
     return alive() ? el : null;
   }
 
+  // 날개를 앞으로 모아 소품을 잡는다 / 다시 벌린다
+  function grip(box, name) {
+    const svg = box.querySelector('svg');
+    const hands = svg.querySelector('.macaw-hands');
+    svg.appendChild(hands);
+    box.classList.add('handsy');
+    getComputedStyle(hands.firstElementChild).transform; // 처음 자리를 먼저 잡아야 부드럽게 움직인다
+    box.classList.add(PROPS[name].grip);
+  }
+  async function ungrip(box, name) {
+    box.classList.remove(PROPS[name].grip, 'chomp');
+    await wait(240);
+    box.classList.remove('handsy');
+  }
+
   async function putAway(box, alive) {
     const name = box.macawHolding;
     if (!name) { reset(box); return; }
@@ -373,6 +388,7 @@
     const svg = box.querySelector('svg');
     const el = svg.querySelector(`.macaw-${name}`);
     if (prop.open) await move(el, prop.open, prop.front, 200); // 책은 먼저 덮는다
+    if (prop.grip) await ungrip(box, name);
     if (!alive()) return;
     box.classList.remove(prop.pose);
     box.classList.add('reaching');
@@ -405,15 +421,18 @@
     if (alive() && SCENES[scene].length > 1) readTimer = setTimeout(restartIdle, 60000 + Math.random() * 60000);
   }
 
-  // 사과를 세 입에 먹는다. 입으로 가져가 베어 물 때마다 '냠'
+  // 사과를 세 입에 먹는다. 손은 내내 사과를 잡고 있다
   async function eatApple(box, apple, alive) {
+    grip(box, 'apple');
     await wait(700);
     for (let bite = 1; bite <= 3; bite++) {
       if (!alive()) return;
+      box.classList.add('chomp');
       await move(apple, PROPS.apple.front, 'translate(0px, -10px) scale(1)', 220);
       if (!alive()) return;
       box.dataset.bite = bite;
       box.classList.add('munch');
+      box.classList.remove('chomp');
       await move(apple, 'translate(0px, -10px) scale(1)', PROPS.apple.front, 260);
       await wait(520);
       if (!alive()) return;
@@ -421,19 +440,31 @@
       await wait(1100);
     }
     if (!alive()) return;
+    await ungrip(box, 'apple');
+    if (!alive()) return;
     reset(box);
     restartIdle();
   }
 
-  // ---------- 글자 쓰기의 가나 화면: 종이뭉치(암기 꿀팁)를 들고 있는다 ----------
+  // ---------- 글자 쓰기의 가나 화면: 종이뭉치(암기 꿀팁)를 낑낑 들고 있는다 ----------
   const tipsKind = () => (window.NJ_PET ? null : window.NJTipsKind?.() || null);
+  const CALLS = ['이거 봐!', '꿀팁 있어!', '눌러 봐!'];
   let offering = false;
+  let nextCall = 0;
+  function callOut() {
+    showBubble(CALLS[Math.floor(Math.random() * CALLS.length)], 2200);
+    nextCall = Date.now() + 20000 + Math.random() * 10000;
+  }
   async function offerTips() {
     const box = pet?.querySelector('[data-mascot-box]');
     if (offering || !box || drag || pet.classList.contains('away')) return;
     const want = tipsKind() && !document.getElementById('lessonModal')?.classList.contains('open');
     const has = box.macawHolding === 'scroll';
-    if (Boolean(want) === has) return;
+    if (Boolean(want) === has) {
+      const reading = document.getElementById('tipsPage');
+      if (has && Date.now() > nextCall && !(reading && !reading.hidden)) callOut();
+      return;
+    }
     offering = true;
     clearTimeout(readTimer);
     if (want) {
@@ -441,8 +472,12 @@
       reset(box);
       if (calm()) holdStill(box);
       else await takeOut(box, 'scroll', begin(box));
-      if (box.macawHolding === 'scroll') showBubble('암기 꿀팁!', 3500);
+      if (box.macawHolding === 'scroll') {
+        grip(box, 'scroll');
+        if (!drag) callOut();
+      }
     } else {
+      hideBubbles();
       if (calm()) reset(box);
       else await putAway(box, begin(box));
       restartIdle();
@@ -456,7 +491,7 @@
     svg.appendChild(el);
     el.style.opacity = '1';
     box.macawHolding = 'scroll';
-    box.classList.add('eating');
+    box.classList.add('loaded');
   }
   if (!window.NJ_PET) setInterval(offerTips, 400);
 
@@ -525,7 +560,8 @@
   function liftPet() {
     drag.on = true;
     clearTimeout(readTimer);
-    reset(pet.querySelector('[data-mascot-box]'));
+    const box = pet.querySelector('[data-mascot-box]');
+    if (box.macawHolding !== 'scroll') reset(box); // 종이뭉치는 들려 가면서도 안 놓는다
     hideBubbles();
     pet.classList.add('dragging');
     SFX.lift();
@@ -656,7 +692,26 @@
     .mascot-container.munch .macaw-munch { opacity: 1; animation: munch 0.35s ease-out; transform-box: view-box; transform-origin: 50px 52px; }
     .mascot-container.munch #eye-left, .mascot-container.munch #eye-right { ry: 1px; }
     .mascot-container.munch .crumb { animation: crumb 0.7s ease-in forwards; }
-    .mascot-container.eating #wing-left, .mascot-container.eating #wing-right { opacity: 0; animation: none !important; }
+    .macaw-hands { display: none; pointer-events: none; }
+    .mascot-container.handsy .macaw-hands { display: inline; }
+    .mascot-container.handsy #wing-left, .mascot-container.handsy #wing-right { opacity: 0; animation: none !important; }
+    .macaw-hands .hand { transition: transform 0.22s ease; }
+    .macaw-hands .hand path:first-child { stroke: #B93232; stroke-width: 1.2; }
+    .mascot-container.hugging .hand.left { transform: translate(6px, 15px); }
+    .mascot-container.hugging .hand.right { transform: translate(-6px, 15px); }
+    .mascot-container.hugging.chomp .hand.left { transform: translate(6px, 5px); }
+    .mascot-container.hugging.chomp .hand.right { transform: translate(-6px, 5px); }
+    .mascot-container.hauling .hand.left { transform: translate(7px, 23px); }
+    .mascot-container.hauling .hand.right { transform: translate(-7px, 23px); }
+    .haul-sweat { opacity: 0; }
+    .macaw-pet.dragging .mascot-container .haul-sweat { display: none; }
+    .mascot-container.loaded .stack-sway, .mascot-container.loaded.handsy .macaw-hands { transform-box: view-box; transform-origin: 50px 91px; animation: teeter 1.7s ease-in-out infinite; }
+    .mascot-container.loaded #macaw-body { animation: strain 1.7s ease-in-out infinite; }
+    .mascot-container.loaded .haul-sweat { animation: drip 2.4s ease-in infinite; }
+    @keyframes teeter { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+    @keyframes strain { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px) scale(1.02, 0.98); } }
+    @keyframes drip { 0% { opacity: 0; transform: translateY(-3px); } 20%, 60% { opacity: 1; } 85%, 100% { opacity: 0; transform: translateY(9px); } }
+    @media (prefers-reduced-motion: reduce) { .mascot-container.loaded * { animation: none !important; } .mascot-container.loaded .haul-sweat { opacity: 1; } }
     @keyframes munch { from { transform: scale(0.6); } 70% { transform: scale(1.12); } to { transform: scale(1); } }
     @keyframes crumb { to { transform: translateY(26px); opacity: 0; } }
     .macaw-dizzy { opacity: 0; pointer-events: none; }
@@ -841,20 +896,14 @@
           <g class="macaw-apple">
             <g class="bite0">
               <path d="M50 58 C55 53 67 55 66 69 C65 80 58 86 50 82 C42 86 35 80 34 69 C33 55 45 53 50 58 Z" fill="#E5322D" stroke="#FFF8E7" stroke-width="2.6" stroke-linejoin="round" />
-              <ellipse cx="34" cy="72" rx="5" ry="7" fill="#D94343" />
-              <ellipse cx="66" cy="72" rx="5" ry="7" fill="#D94343" />
             </g>
             <g class="bite1">
               <path d="M50 58 C53 55.5 56 55 59 55.5 Q55 60 60 62.500 Q55 67 61 69.500 Q58 73 64.500 74 C61 82 56 85 50 82 C42 86 35 80 34 69 C33 55 45 53 50 58 Z" fill="#E5322D" stroke="#FFF8E7" stroke-width="2.6" stroke-linejoin="round" />
               <path d="M59 55.5 Q55 60 60 62.500 Q55 67 61 69.500 Q58 73 64.500 74" fill="none" stroke="#FFD98A" stroke-width="2" stroke-linejoin="round" />
-              <ellipse cx="34" cy="72" rx="5" ry="7" fill="#D94343" />
-              <ellipse cx="65" cy="76" rx="5" ry="7" fill="#D94343" />
             </g>
             <g class="bite2">
               <path d="M50 58 C53 55.5 56 55 59 55.5 Q55 60 60 62.500 Q55 67 61 69.500 Q58 73 64.500 74 C61 82 56 85 50 82 C44 85 38 82 36 75 Q43 74 39 69.500 Q45 66 40 62.500 Q45 60 41 56 C45 55 48 56 50 58 Z" fill="#E5322D" stroke="#FFF8E7" stroke-width="2.6" stroke-linejoin="round" />
               <path d="M59 55.5 Q55 60 60 62.500 Q55 67 61 69.500 Q58 73 64.500 74 M36 75 Q43 74 39 69.500 Q45 66 40 62.500 Q45 60 41 56" fill="none" stroke="#FFD98A" stroke-width="2" stroke-linejoin="round" />
-              <ellipse cx="35" cy="77" rx="5" ry="7" fill="#D94343" />
-              <ellipse cx="65" cy="76" rx="5" ry="7" fill="#D94343" />
             </g>
             <g class="core">
               <path d="M50 58 Q50 52 53 49" fill="none" stroke="#7A4A22" stroke-width="2.6" stroke-linecap="round" />
@@ -865,19 +914,34 @@
           <g class="macaw-munch">
             <path d="M70 44 L76 39 M72 52 L80 51 M70 60 L76 64" fill="none" stroke="#FF9F1A" stroke-width="3" stroke-linecap="round" />
             <path d="M28 46 L22 41 M27 56 L19 57" fill="none" stroke="#FF9F1A" stroke-width="3" stroke-linecap="round" />
-            <text x="83" y="40" font-size="15" font-weight="900" fill="#FF6A00" stroke="#FFFFFF" stroke-width="3" paint-order="stroke" text-anchor="middle">냠!</text>
             <circle class="crumb" cx="40" cy="56" r="1.800" fill="#FFF1C2" /><circle class="crumb late" cx="60" cy="55" r="1.500" fill="#E5322D" />
           </g>
 
           <!-- 암기 꿀팁 종이뭉치 -->
           <g class="macaw-scroll">
-            <rect x="31" y="58" width="38" height="28" rx="2" fill="#FFF6DA" stroke="#C99A4B" stroke-width="1.600" />
-            <path d="M37 66 H63 M37 72 H63 M37 78 H54" stroke="#B08D57" stroke-width="2" stroke-linecap="round" />
-            <rect x="28" y="54" width="44" height="8" rx="4" fill="#F2D58A" stroke="#C99A4B" stroke-width="1.600" />
-            <rect x="28" y="82" width="44" height="8" rx="4" fill="#F2D58A" stroke="#C99A4B" stroke-width="1.600" />
-            <path d="M75 46 L77 51 L82 53 L77 55 L75 60 L73 55 L68 53 L73 51 Z" fill="#FFC62E" />
-            <ellipse cx="29" cy="73" rx="5" ry="7" fill="#D94343" />
-            <ellipse cx="71" cy="73" rx="5" ry="7" fill="#D94343" />
+            <g class="stack-sway">
+              <g><rect x="29" y="80" width="43" height="11" rx="1.5" fill="#FFF6DA" stroke="#B98A3E" stroke-width="1.4" /><path d="M31 83.6667 H70 M31 87.3333 H70" stroke="#E4CC96" stroke-width="1" /><rect x="55.66" y="80" width="6" height="11" fill="#4D8FD8" /></g>
+              <g transform="rotate(-1.5 46.5 75)"><rect x="26" y="70" width="41" height="10" rx="1.5" fill="#FFF6DA" stroke="#B98A3E" stroke-width="1.4" /><path d="M28 73.3333 H65 M28 76.6667 H65" stroke="#E4CC96" stroke-width="1" /><rect x="51.42" y="70" width="6" height="10" fill="#3FA34D" /></g>
+              <g transform="rotate(2 53 65.5)"><rect x="33" y="61" width="40" height="9" rx="1.5" fill="#FFF6DA" stroke="#B98A3E" stroke-width="1.4" /><path d="M35 64 H71 M35 67 H71" stroke="#E4CC96" stroke-width="1" /><rect x="57.8" y="61" width="6" height="9" fill="#FF9F1A" /></g>
+              <g transform="rotate(-3 47.5 56.5)"><rect x="28" y="52" width="39" height="9" rx="1.5" fill="#FFF6DA" stroke="#B98A3E" stroke-width="1.4" /><path d="M30 55 H65 M30 58 H65" stroke="#E4CC96" stroke-width="1" /><rect x="52.18" y="52" width="6" height="9" fill="#E5484D" /></g>
+              <path d="M36 51 L58 47 L60 52 L38 56 Z" fill="#FFFDF6" stroke="#B98A3E" stroke-width="1.2" stroke-linejoin="round" />
+              <path d="M75 42 L77 47 L82 49 L77 51 L75 56 L73 51 L68 49 L73 47 Z" fill="#FFC62E" />
+            </g>
+            <path class="haul-sweat" d="M84 16 C87 21, 89 23, 89 26 A5 5 0 0 1 79 26 C79 23, 81 21, 84 16 Z" fill="#8FD0FF" stroke="#2F7FC1" stroke-width="1.4" />
+          </g>
+
+          <!-- 소품을 잡는 손: 날개와 같은 모양이라 바뀌어도 티가 안 난다 -->
+          <g class="macaw-hands">
+            <g class="hand left">
+              <path d="M24 38 C11 42, 10 60, 21 66 C26 62, 28 49, 24 38 Z" fill="#D94343" />
+              <path d="M17 42 C12 46, 12 52, 15 56 C18 51, 20 46, 21 43 Z" fill="#F2C94C" />
+              <path d="M13 54 C12 60, 16 64, 21 66 C18 61, 17 58, 16 54 Z" fill="#4D8FD8" />
+            </g>
+            <g class="hand right">
+              <path d="M76 38 C89 42, 90 60, 79 66 C74 62, 72 49, 76 38 Z" fill="#D94343" />
+              <path d="M83 42 C88 46, 88 52, 85 56 C82 51, 80 46, 79 43 Z" fill="#F2C94C" />
+              <path d="M87 54 C88 60, 84 64, 79 66 C82 61, 83 58, 84 54 Z" fill="#4D8FD8" />
+            </g>
           </g>
 
           <!-- 폭죽 -->

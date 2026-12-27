@@ -242,7 +242,6 @@ function renderWritePane(set = 0) {
   const list = Object.values(CUR.ITEMS).filter(WRITE_SETS[set][1]);
   pane.innerHTML = `
     <div class="chip-row">${WRITE_SETS.map(([name], i) => `<button type="button" class="filter-chip ${i === set ? 'active' : ''}" onclick="renderWritePane(${i})">${name}</button>`).join('')}</div>
-    ${set < 2 ? `<button type="button" class="btn btn-outline btn-block tips-open" onclick="NJOpenTips('${set ? 'kata' : 'hira'}')">📜 연상 암기 꿀팁</button>` : ''}
     <div class="concept-grid">${list.map(it => `
       <button type="button" class="kana-cell" onclick="openWriting('${it.key}')">
         <div class="kana-char jp">${it.jp}</div>
@@ -262,6 +261,7 @@ const KANA_PAIRS = {"hira":[["さ き","さ는 가로줄 1개, き는 2개"],["�
 const TIP_ROWS = ['아', '카', '사', '타', '나', '하', '마', '야', '라', '와'];
 const TIP_SIZES = [5, 5, 5, 5, 5, 5, 5, 3, 5, 3];
 
+let tipsClosing = 0;
 window.NJOpenTips = kind => {
   let page = document.getElementById('tipsPage');
   if (!page) {
@@ -300,6 +300,8 @@ window.NJOpenTips = kind => {
       <h3>헷갈리는 짝</h3>
       ${KANA_PAIRS[kind].map(([k, text]) => `<div class="tip-pair"><b class="jp">${k}</b><span>${text}</span></div>`).join('')}
     </div>`;
+  clearTimeout(tipsClosing);
+  page.classList.remove('closing');
   page.hidden = false;
   page.scrollTop = 0;
   document.body.style.overflow = 'hidden';
@@ -307,8 +309,9 @@ window.NJOpenTips = kind => {
 
 window.NJCloseTips = () => {
   const page = document.getElementById('tipsPage');
-  if (!page || page.hidden) return false;
-  page.hidden = true;
+  if (!page || page.hidden || page.classList.contains('closing')) return false;
+  page.classList.add('closing');
+  tipsClosing = setTimeout(() => { page.hidden = true; page.classList.remove('closing'); }, 180);
   document.body.style.overflow = '';
   return true;
 };
