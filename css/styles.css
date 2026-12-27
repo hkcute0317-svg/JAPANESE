@@ -1731,3 +1731,15 @@ button.stage-header { background: #E6F2FF; --side: #A6D0FF; }
 .tip-pic { font-size: 1.9rem; }
 .tip-pair { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; padding: 12px 14px; border-radius: 16px; background: #FFF6DA; line-height: 1.45; word-break: keep-all; }
 .tip-pair b { font-size: 1.5rem; letter-spacing: 0.2em; }
+
+/* 가나 랜덤 시험 */
+.quiz-open { margin-bottom: 16px; }
+.quiz-score { margin-left: auto; font-weight: 900; color: #6B7280; }
+.quiz-ask { margin: 14px 0 4px; text-align: center; font-weight: 800; color: #6B7280; }
+.quiz-q { margin-bottom: 18px; text-align: center; font-size: 4.5rem; font-weight: 700; line-height: 1.25; }
+.quiz-q small { font-size: 1.4rem; color: #6B7280; }
+.quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.quiz-options .opt-btn { justify-content: center; text-align: center; min-height: 72px; }
+.quiz-options .quiz-kana { font-size: 2.2rem; }
+#quizPage .write-status { text-align: center; }
+#quizPage .write-tools { display: flex; justify-content: center; gap: 12px; margin-top: 18px; }
