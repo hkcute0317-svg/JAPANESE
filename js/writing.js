@@ -242,6 +242,7 @@ function renderWritePane(set = 0) {
   const list = Object.values(CUR.ITEMS).filter(WRITE_SETS[set][1]);
   pane.innerHTML = `
     <div class="chip-row">${WRITE_SETS.map(([name], i) => `<button type="button" class="filter-chip ${i === set ? 'active' : ''}" onclick="renderWritePane(${i})">${name}</button>`).join('')}</div>
+    ${set < 2 ? `<button type="button" class="btn btn-primary btn-block quiz-open" onclick="NJOpenQuiz('${set ? 'kata' : 'hira'}')">🎲 랜덤 시험</button>` : ''}
     <div class="concept-grid">${list.map(it => `
       <button type="button" class="kana-cell" onclick="openWriting('${it.key}')">
         <div class="kana-char jp">${it.jp}</div>
@@ -307,11 +308,180 @@ window.NJOpenTips = kind => {
   document.body.style.overflow = 'hidden';
 };
 
+// 꿀팁이나 시험 화면을 닫는다 (뒤로 가기 버튼도 이걸 부른다)
 window.NJCloseTips = () => {
-  const page = document.getElementById('tipsPage');
+  const page = document.querySelector('.tips-page:not([hidden])');
   if (!page || page.hidden || page.classList.contains('closing')) return false;
   page.classList.add('closing');
+  clearTimeout(quiz.timer);
   tipsClosing = setTimeout(() => { page.hidden = true; page.classList.remove('closing'); }, 180);
   document.body.style.overflow = '';
   return true;
 };
+
+// ---------- 가나 랜덤 시험: 나갈 때까지 계속 ----------
+const quiz = { kind: 'hira', mode: 'pick', deck: [], last: '', right: 0, total: 0, timer: 0 };
+const shuffled = list => list.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+
+// 46자를 한 바퀴 섞어 내고, 다 내면 다시 섞는다
+function nextKana() {
+  if (!quiz.deck.length) quiz.deck = shuffled(KANA_TIPS[quiz.kind]);
+  if (quiz.deck[quiz.deck.length - 1][0] === quiz.last) quiz.deck.unshift(quiz.deck.pop());
+  const item = quiz.deck.pop();
+  quiz.last = item[0];
+  return item;
+}
+
+window.NJOpenQuiz = kind => {
+  Object.assign(quiz, { kind, deck: [], right: 0, total: 0 });
+  let page = document.getElementById('quizPage');
+  if (!page) {
+    page = document.createElement('div');
+    page.id = 'quizPage';
+    page.className = 'tips-page';
+    page.setAttribute('role', 'dialog');
+    page.setAttribute('aria-label', '가나 랜덤 시험');
+    document.body.appendChild(page);
+    page.onclick = e => {
+      if (e.target.closest('.tips-close')) return window.NJCloseTips();
+      const tab = e.target.closest('[data-mode]');
+      if (tab) { quiz.mode = tab.dataset.mode; askKana(); }
+    };
+  }
+  page.innerHTML = `
+    <div class="tips-inner">
+      <div class="tips-head">
+        <button type="button" class="tips-close" aria-label="나가기">✕</button>
+        <button type="button" class="filter-chip" data-mode="pick">고르기</button>
+        <button type="button" class="filter-chip" data-mode="write">쓰기</button>
+        <span class="quiz-score" id="quizScore"></span>
+      </div>
+      <div id="quizBody"></div>
+    </div>`;
+  clearTimeout(tipsClosing);
+  page.classList.remove('closing');
+  page.hidden = false;
+  document.body.style.overflow = 'hidden';
+  askKana();
+};
+
+function scoreQuiz(right) {
+  quiz.total += 1;
+  if (right) quiz.right += 1;
+  window.SFX?.[right ? 'correct' : 'wrong']?.();
+  paintScore();
+}
+function paintScore() {
+  document.getElementById('quizScore').textContent = `${quiz.right} / ${quiz.total}`;
+}
+
+function askKana() {
+  clearTimeout(quiz.timer);
+  document.querySelectorAll('#quizPage [data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === quiz.mode));
+  paintScore();
+  if (quiz.mode === 'write') askWrite(nextKana());
+  else askPick(nextKana());
+}
+const later = ms => { quiz.timer = setTimeout(askKana, ms); };
+
+function askPick([kana, romaji, ko]) {
+  const body = document.getElementById('quizBody');
+  const toSound = Math.random() < 0.5; // 글자 보고 발음 / 발음 보고 글자
+  const label = t => (toSound ? `${t[2]} (${t[1]})` : t[0]);
+  // 헷갈리는 짝이 있으면 보기에 먼저 섞는다
+  const close = KANA_PAIRS[quiz.kind].filter(([k]) => k.split(' ').includes(kana)).flatMap(([k]) => k.split(' '));
+  const others = shuffled(KANA_TIPS[quiz.kind].filter(t => t[0] !== kana));
+  others.sort((a, b) => close.includes(b[0]) - close.includes(a[0]));
+  const options = shuffled([[kana, romaji, ko], ...others.slice(0, 3)]);
+  body.innerHTML = `
+    <p class="quiz-ask">${toSound ? '이 글자의 발음은?' : '이 발음의 글자는?'}</p>
+    <div class="quiz-q ${toSound ? 'jp' : ''}">${toSound ? kana : `${ko} <small>${romaji}</small>`}</div>
+    <div class="quiz-options">${options.map(t => `<button type="button" class="opt-btn ${toSound ? '' : 'jp quiz-kana'}" data-k="${t[0]}">${label(t)}</button>`).join('')}</div>`;
+  let done = false;
+  body.querySelectorAll('.opt-btn').forEach(btn => {
+    btn.onclick = () => {
+      if (done) return;
+      done = true;
+      const right = btn.dataset.k === kana;
+      body.querySelector(`[data-k="${kana}"]`).classList.add('is-right');
+      if (!right) btn.classList.add('is-wrong');
+      scoreQuiz(right);
+      speakJP(kana);
+      later(right ? 800 : 1800);
+    };
+  });
+}
+
+function askWrite([kana, romaji, ko]) {
+  const body = document.getElementById('quizBody');
+  body.innerHTML = `
+    <p class="quiz-ask">안 보고 써 보세요</p>
+    <div class="quiz-q">${ko} <small>${romaji}</small></div>
+    <p class="write-status" id="quizStatus" aria-live="polite"></p>
+    <div class="write-board" id="quizBoard"><svg viewBox="0 0 109 109" role="img" aria-label="글자 쓰기 칸"></svg></div>
+    <div class="write-tools">
+      <button type="button" class="btn btn-outline btn-sm" id="quizSound">발음 듣기</button>
+      <button type="button" class="btn btn-outline btn-sm" id="quizGiveUp">모르겠어요</button>
+    </div>`;
+  const board = document.getElementById('quizBoard');
+  const svg = board.querySelector('svg');
+  const status = document.getElementById('quizStatus');
+  svgEl('path', { d: 'M54.5 4V105M4 54.5H105', class: 'w-grid' }, svg);
+  const paths = STROKES[kana].map(d => svgEl('path', { d, class: 'w-hidden' }, svg));
+  const hint = svgEl('g', {}, svg);
+  let at = 0, misses = 0, helped = false, done = false, line = null, points = null;
+  const count = () => { status.textContent = `${paths.length}획 중 ${at + 1}번째 획`; };
+  count();
+
+  const where = e => {
+    const box = svg.getBoundingClientRect();
+    return [(e.clientX - box.left) * 109 / box.width, (e.clientY - box.top) * 109 / box.height];
+  };
+  svg.addEventListener('pointerdown', e => {
+    if (done) return;
+    e.preventDefault();
+    svg.setPointerCapture(e.pointerId);
+    points = [where(e)];
+    line = svgEl('polyline', { class: 'w-ink', points: points.join(' ') }, svg);
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!line) return;
+    points.push(where(e));
+    line.setAttribute('points', points.join(' '));
+  });
+  svg.addEventListener('pointercancel', () => { line?.remove(); line = null; });
+  svg.addEventListener('pointerup', () => {
+    if (!line) return;
+    line.remove();
+    line = null;
+    if (!strokeMatches(points, paths[at])) {
+      misses += 1;
+      status.textContent = '획의 시작점과 방향을 확인하고 다시 그어 보세요.';
+      if (misses >= 2) { helped = true; hint.replaceChildren(); svgEl('path', { d: STROKES[kana][at], class: 'w-next' }, hint); }
+      return;
+    }
+    paths[at].setAttribute('class', 'w-done');
+    hint.replaceChildren();
+    window.SFX?.stroke?.();
+    at += 1;
+    misses = 0;
+    if (at < paths.length) return count();
+    done = true;
+    board.classList.add('ok');
+    status.textContent = `${kana}  정답!`;
+    scoreQuiz(!helped);
+    speakJP(kana);
+    later(1100);
+  });
+  document.getElementById('quizSound').onclick = () => speakJP(kana);
+  document.getElementById('quizGiveUp').onclick = () => {
+    if (done) return;
+    done = true;
+    hint.replaceChildren();
+    paths.forEach(p => p.setAttribute('class', 'w-done'));
+    status.textContent = `정답은 ${kana}`;
+    scoreQuiz(false);
+    speakJP(kana);
+    later(2200);
+  };
+}
