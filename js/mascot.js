@@ -689,6 +689,7 @@
     [data-bite="1"] .macaw-apple .bite1, [data-bite="2"] .macaw-apple .bite2 { display: inline; }
     [data-bite="3"] .macaw-apple { display: none; }
     .macaw-munch { opacity: 0; pointer-events: none; }
+    .phone-shake { transform-box: view-box; transform-origin: 50px 80px; }
     .mascot-container.munch .macaw-munch { opacity: 1; animation: munch 0.35s ease-out; transform-box: view-box; transform-origin: 50px 52px; }
     .mascot-container.munch #eye-left, .mascot-container.munch #eye-right { ry: 1px; }
     .mascot-container.munch .crumb { animation: crumb 0.7s ease-in forwards; }
@@ -874,11 +875,16 @@
 
           <!-- 대기: 핸드폰 (뒷면이 보인다) -->
           <g class="macaw-phone">
-            <rect x="37" y="55" width="26" height="35" rx="6" fill="#3A404D" />
-            <circle cx="44" cy="62" r="2.800" fill="#1F232C" />
-            <circle cx="44" cy="62" r="1.100" fill="#8FB8FF" />
-            <ellipse cx="36" cy="77" rx="5.500" ry="7" fill="#D94343" />
-            <ellipse cx="64" cy="77" rx="5.500" ry="7" fill="#D94343" />
+            <g class="phone-shake">
+              <rect x="37" y="55" width="26" height="35" rx="6" fill="#3A404D" />
+              <circle cx="44" cy="62" r="2.800" fill="#1F232C" />
+              <circle cx="44" cy="62" r="1.100" fill="#8FB8FF" />
+              <ellipse class="thumb left" cx="36" cy="77" rx="5.500" ry="7" fill="#D94343" />
+              <ellipse class="thumb right" cx="64" cy="77" rx="5.500" ry="7" fill="#D94343" />
+            </g>
+            <g class="tap-marks" opacity="0">
+              <path d="M31 56 L26 51 M34 51 L32 45 M69 56 L74 51 M66 51 L68 45" fill="none" stroke="#FF9F1A" stroke-width="2.600" stroke-linecap="round" />
+            </g>
           </g>
 
           <!-- 대기: 신문 -->
@@ -1081,7 +1087,22 @@
     later(2000, () => applyVisuals('idle', 'happy'));
   }
 
+  // 데스크펫: 사용자가 타자를 치면 들고 있는 폰을 같이 두드린다
+  let tapSide = 0;
+  function typeTap() {
+    const box = pet?.querySelector('[data-mascot-box]');
+    if (!box || box.macawHolding !== 'phone' || drag || calm()) return;
+    tapSide ^= 1;
+    const tilt = tapSide ? 6 : -6;
+    box.querySelector('.phone-shake').animate(
+      [{ transform: 'none' }, { transform: `translateY(2.5px) rotate(${tilt}deg)` }, { transform: 'none' }], { duration: 150, easing: 'ease-out' });
+    box.querySelector(`.thumb.${tapSide ? 'left' : 'right'}`).animate(
+      [{ transform: 'none' }, { transform: `translate(${tapSide ? 4 : -4}px, -4px)` }, { transform: 'none' }], { duration: 150 });
+    box.querySelector('.tap-marks').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220 });
+  }
+
   window.MascotController = {
+    type: typeTap,
     finale: showFinale,
     // 데스크펫 앱용: 끌어 옮기기는 앱이 하고, 모습만 여기서 바꾼다
     say(text, ms = 3500) { showBubble(text, ms); },
