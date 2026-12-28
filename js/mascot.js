@@ -1045,7 +1045,12 @@
     box.id = 'finale';
     box.className = 'finale';
     const before = increased ? Math.max(0, streak - 1) : streak;
+    const big = increased && streak > 0 && streak % 10 === 0; // 10일, 20일, 30일 …
+    if (big) box.classList.add('milestone');
     box.innerHTML = `
+      ${big ? `<div class="mile-rain" aria-hidden="true">${Array.from({ length: 48 }, (_, i) =>
+        `<i style="left:${(i * 37) % 100}%;background:${['#FFD23F', '#FF6B6B', '#5AD1FF', '#7EE081', '#C79BFF'][i % 5]};animation-delay:${(i % 12) * 0.22}s;animation-duration:${2.4 + (i % 7) * 0.25}s"></i>`).join('')}</div>
+      <div class="mile-badge">👑 ${streak}일 돌파!</div>` : ''}
       <div class="finale-stage">
         <div class="finale-flame">
           <i class="flame-glow"></i>
@@ -1059,7 +1064,7 @@
         </div>
         <div class="finale-bird">${buildMacawMarkup('size-finale').replace(/<div class="mascot-bubble"[^>]*><\/div>/, '')}<span class="finale-shock">!</span></div>
       </div>
-      <p class="finale-streak">연속 학습 <b>${streak}일</b>${increased ? ' 달성!' : ' 유지 중'}</p>
+      <p class="finale-streak">연속 학습 <b>${streak}일</b>${increased ? ' 달성!' : ' 유지 중'}${big ? '<br>🎉 다음 목표 ' + (streak + 10) + '일' : ''}</p>
       <h2 class="finale-title">${title}</h2>
       <p class="finale-sub">정답률 ${score}%${xp ? ` · +${xp} XP` : ''}</p>
       <button type="button" class="btn btn-gold btn-block finale-next">계속하기</button>`;
@@ -1085,6 +1090,13 @@
       popper(box.querySelector('.finale-bird [data-mascot-box]'), 2);
     });
     later(2000, () => applyVisuals('idle', 'happy'));
+    if (big) {
+      // 폭죽을 몇 번 더 터뜨린다
+      const burst = (x, angle) => { SFX.pop(); confetti(innerWidth * x, innerHeight * 0.72, angle); };
+      later(1500, () => burst(0.08, -1.2));
+      later(2000, () => burst(0.92, -1.95));
+      later(2700, () => { burst(0.2, -1.35); burst(0.8, -1.8); SFX.complete(); applyVisuals('idle', 'celebrate'); });
+    }
   }
 
   // 데스크펫: 사용자가 타자를 치면 들고 있는 폰을 같이 두드린다

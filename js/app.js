@@ -1798,3 +1798,107 @@ renderResume();
 if (window.MascotController) {
   window.MascotController.init();
 }
+
+// =========================================================================
+// 팝업: 새 앱 버전 안내 · 그동안 바뀐 것
+// update.json: [{ at, notes: 화면에 바로 적용되는 것, app: 앱을 새로 깔아야 되는 것 }] 최신이 위
+// =========================================================================
+(() => {
+  if (window.NJ_PET) return;
+  const SEEN = 'nj_news_seen';
+  const RELEASE = 'https://api.github.com/repos/hkcute0317-svg/JAPANESE/releases/tags/deskpet';
+  const installedAt = () => window.NJApp?.installedAt?.() || 0;
+  const lessonOpen = () => Boolean(document.getElementById('lessonModal')?.classList.contains('open'));
+  const readSeen = () => { try { return JSON.parse(localStorage.getItem(SEEN)); } catch { return null; } };
+  const dayLabel = at => { const d = new Date(at); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+  const getLog = () => fetch('update.json', { cache: 'no-store' }).then(r => r.json());
+
+  function popup(title, groups, buttons) {
+    return new Promise(done => {
+      const wrap = document.createElement('div');
+      wrap.className = 'news-pop';
+      wrap.innerHTML = `
+        <div class="news-card" role="dialog" aria-modal="true">
+          <h2></h2>
+          <div class="news-list"></div>
+          <div class="news-buttons">${buttons.map(([label, cls]) => `<button type="button" class="btn ${cls} btn-block">${label}</button>`).join('')}</div>
+        </div>`;
+      wrap.querySelector('h2').textContent = title;
+      const list = wrap.querySelector('.news-list');
+      groups.forEach(([head, lines]) => {
+        if (head) list.appendChild(document.createElement('h3')).textContent = head;
+        const ul = list.appendChild(document.createElement('ul'));
+        lines.forEach(line => { ul.appendChild(document.createElement('li')).textContent = line; });
+      });
+      wrap.querySelectorAll('button').forEach((button, i) => { button.onclick = () => { wrap.remove(); done(i); }; });
+      window.NJCloseNews = () => { if (!wrap.isConnected) return false; wrap.remove(); done(-1); return true; };
+      document.body.appendChild(wrap);
+    });
+  }
+
+  // 같은 날짜끼리 묶는다
+  const byDay = rows => {
+    const days = new Map();
+    rows.forEach(([at, line]) => { const d = dayLabel(at); days.set(d, [...(days.get(d) || []), line]); });
+    return [...days];
+  };
+
+  async function updatePopup(log) {
+    const built = await fetch(RELEASE).then(r => r.json()).then(r => Date.parse(r.assets?.[0]?.updated_at)).catch(() => 0);
+    if (!(built > installedAt() + 10 * 60000)) return;
+    window.NJStale = true; // 앵무새도 이걸 보고 조른다
+    const fresh = log.filter(x => Date.parse(x.at) > installedAt());
+    const rows = (fresh.length ? fresh : log.slice(0, 1)).flatMap(x => [...(x.app || []), ...(x.notes || [])].map(n => [x.at, n]));
+    const picked = await popup('새 앱 버전이 나왔어요', byDay(rows), [['업데이트', 'btn-primary'], ['나중에', 'btn-outline']]);
+    if (picked === 0) window.NJApp.openUpdate();
+  }
+
+  async function newsPopup(log) {
+    if (!log.length) return;
+    let seen = readSeen();
+    // 처음 온 사람에게는 지난 소식을 보여 주지 않는다
+    if (!seen && !state.completedLessons.length && !state.xp) {
+      localStorage.setItem(SEEN, JSON.stringify({ web: log[0].at, app: log[0].at }));
+      return;
+    }
+    seen = seen || { web: '', app: '' };
+    const after = (at, mark) => !mark || Date.parse(at) > Date.parse(mark);
+    const rows = [];
+    let appMark = seen.app;
+    log.forEach(x => {
+      if (after(x.at, seen.web)) (x.notes || []).forEach(n => rows.push([x.at, n]));
+      // 앱을 새로 깔아야 되는 건 깐 뒤에 알려 준다
+      if (installedAt() > Date.parse(x.at) && after(x.at, seen.app)) {
+        (x.app || []).forEach(n => rows.push([x.at, n]));
+        if (after(x.at, appMark)) appMark = x.at;
+      }
+    });
+    if (rows.length) {
+      rows.sort((a, b) => Date.parse(b[0]) - Date.parse(a[0]));
+      await popup('그동안 바뀐 것', byDay(rows), [['확인', 'btn-primary']]);
+    }
+    localStorage.setItem(SEEN, JSON.stringify({ web: log[0].at, app: appMark }));
+  }
+
+  let shown = '';
+  async function check() {
+    const log = await getLog().catch(() => null);
+    if (!log || lessonOpen() || document.querySelector('.news-pop')) return;
+    shown = log[0]?.at || '';
+    if (window.NJApp) await updatePopup(log);
+    await newsPopup(log);
+  }
+  // 앱은 bridge.js가 NJApp을 붙인 뒤에
+  window.addEventListener('load', () => setTimeout(check, 1500));
+
+  // 오래 나갔다 돌아왔는데 그사이 바뀌었으면 새로 불러온다
+  let left = 0;
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) { left = Date.now(); return; }
+    if (!left || Date.now() - left < 10 * 60000 || lessonOpen()) return;
+    const log = await getLog().catch(() => null);
+    if (!log || lessonOpen()) return;
+    if ((log[0]?.at || '') !== shown) location.reload();
+    else check();
+  });
+})();

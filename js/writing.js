@@ -310,6 +310,7 @@ window.NJOpenTips = kind => {
 
 // 꿀팁이나 시험 화면을 닫는다 (뒤로 가기 버튼도 이걸 부른다)
 window.NJCloseTips = () => {
+  if (window.NJCloseNews?.()) return true;
   const page = document.querySelector('.tips-page:not([hidden])');
   if (!page || page.hidden || page.classList.contains('closing')) return false;
   page.classList.add('closing');
