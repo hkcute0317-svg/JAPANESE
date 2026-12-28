@@ -1773,3 +1773,164 @@ button.stage-header { background: #E6F2FF; --side: #A6D0FF; }
 @keyframes milePop { from { transform: scale(0); } to { transform: scale(1); } }
 @keyframes mileFall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 1; transform: translateY(105vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .finale.milestone .mile-badge { transform: none; } }
+
+/* =====================================================================
+   2026-12 새 단장: 흰 바탕, 색은 역할대로 (빨강 = 지금 할 일, 파랑 = 과정, 노랑 = 성과)
+   ===================================================================== */
+:root { --bg: #FFFFFF; --line: #E5E5E5; --side: #E0E0E0; --text: #3C3C3C; --text-muted: #777777; --radius: 16px; }
+
+body, .nj-vh-input, .nj-vh-select { font-family: 'Nunito', 'Noto Sans KR', system-ui, sans-serif; }
+body { font-weight: 500; }
+.jp, .jp-vk-key, [lang="ja"] { font-family: 'Nunito', 'M PLUS Rounded 1c', 'Noto Sans JP', 'Noto Sans KR', sans-serif; }
+
+/* 머리: 이름은 가운데, 지표는 그 아래에 고르게 */
+.topbar { background: #fff; backdrop-filter: none; padding: 9px 12px 7px; border-bottom: 2px solid var(--line); }
+.topbar-inner { flex-direction: column; justify-content: center; gap: 5px; max-width: 420px; }
+.brand { font-size: 1.3rem; gap: 8px; letter-spacing: 0; }
+.brand-badge { font-size: 0.75rem; padding: 3px 7px; }
+.stats-row { width: 100%; justify-content: space-around; flex-wrap: nowrap; font-size: 1rem; font-weight: 900; }
+.stat-pill, .stat-pill.streak, .stat-pill.streak.lit, .stat-pill.xp, .stat-pill.lv { background: none; border: 0; box-shadow: none; padding: 0; font-size: 1rem; }
+.stat-pill.xp { color: var(--secondary); }
+.stat-pill.xp .lucide-ico { width: 20px; height: 20px; fill: var(--secondary); }
+.stat-pill.lv { color: #D99A00; }
+.streak-flame { width: 21px; height: 26px; }
+.container { padding: 18px 16px 40px; }
+
+/* 판: 얇은 테두리 + 아래만 두껍게. 흐린 그림자와 옅은 색 면은 없앤다 */
+.card, .learn-card, .badge-card, .stat-box, .nj-vh-card, .nj-vh-stat-box,
+.card.dashboard-hero, .card.gr-head, #view-profile > .card:first-of-type, .resume-card, .goal-bar button {
+  background: #fff; border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 16px; box-shadow: none; }
+.card .card, .card .stat-box { box-shadow: none; }
+.gr-topic.won { border-color: var(--warning); }
+.card.preview-sheet { box-shadow: 0 8px 28px rgba(0,0,0,0.18); }
+
+/* 지금 할 레슨: 화면에서 유일하게 꽉 찬 빨간 면 */
+.card.next-card { background: var(--primary); border: 0; box-shadow: 0 6px 0 var(--primary-dark); color: #fff; margin-bottom: 26px; }
+.card.next-card :is(h2, h3, p, div, span, b, small) { color: #fff; }
+.next-card .next-label { background: none; padding: 0; font-size: 0.875rem; font-weight: 900; opacity: 0.85; }
+.card.next-card .intro-chip { background: #fff; --side: #FFC9C9; color: var(--text); }
+.card.next-card .intro-chip * { color: var(--text); }
+.card.next-card .btn-primary { background: #fff; color: var(--primary); box-shadow: 0 5px 0 #FFC0C0; font-size: 1.05rem; font-weight: 900; }
+.card.next-card .btn-primary:active { box-shadow: 0 0 0 transparent; }
+
+/* 단원 머리: 파란 띠 */
+button.stage-header { background: var(--secondary); color: #fff; box-shadow: 0 5px 0 var(--secondary-dark); border-radius: 16px; padding: 14px 16px; }
+button.stage-header :is(.stage-badge, .stage-title, .stage-count) { color: #fff; }
+button.stage-header .stage-badge { opacity: 0.85; }
+button.stage-header .stage-title { font-size: 1.2rem; margin-bottom: 8px; }
+button.stage-header .progress-bar { background: rgba(0,0,0,0.18); }
+button.stage-header .progress-fill.blue { background: var(--warning); }
+
+/* 길 위의 레슨 */
+.lesson-path { gap: 24px; padding-top: 8px; }
+.node-circle { width: 76px; height: 68px; }
+.node-circle .lucide-ico { width: 32px; height: 32px; stroke-width: 2.6; }
+.path-node.current .node-circle { outline: 0; }
+
+/* 제목은 크게, 보조 글은 작게 */
+.page-heading { font-size: 1.6rem; }
+.summary-title, .pf-head { font-size: 1.15rem; font-weight: 900; }
+.compact-mascot-banner { background: none; border: 0; border-radius: 0; padding: 0 2px 2px; }
+
+/* 진행 막대: 두껍고 둥글게, 윗부분에 밝은 줄 */
+.progress-bar { height: 15px; border-radius: 999px; background: var(--line); }
+.progress-fill { position: relative; border-radius: 999px; }
+.progress-fill::after { content: ''; position: absolute; left: 8px; right: 8px; top: 3px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.35); }
+.progress-fill[style*="width: 0%"]::after, .progress-fill[style*="width:0%"]::after { content: none; }
+
+/* 버튼 */
+.btn, .nj-vh-btn { font-weight: 900; border-radius: 14px; }
+.btn-primary:not(:disabled) { font-size: 1rem; }
+.btn-outline, .opt-btn, .word-chip, .kana-cell, .intro-chip, .tab-btn, .filter-chip, .audio-btn, .learn-word-row, .nj-vh-tab, .nj-vh-btn-outline, .nj-vh-icon-btn {
+  border: 2px solid var(--line); box-shadow: 0 4px 0 var(--edge, var(--line)); }
+.audio-btn { border-color: #B9DAFB; --edge: #B9DAFB; --side: #B9DAFB; }
+.btn-outline:active, .opt-btn:active, .word-chip:active, .kana-cell:active, .intro-chip:active, .tab-btn:active, .filter-chip:active, .audio-btn:active, .learn-word-row:active, .nj-vh-tab:active, .nj-vh-btn-outline:active, .nj-vh-icon-btn:active { box-shadow: 0 0 0 transparent; }
+.opt-btn.selected:not(.is-right):not(.is-wrong) { border-color: var(--secondary-dark); }
+.opt-btn.is-right, .opt-btn.is-wrong { border-color: var(--edge); }
+/* 고르는 버튼(탭·분류)은 옅은 색 + 색 테두리, 실행 버튼만 꽉 찬 색 */
+.tab-btn.active, .nj-vh-tab.is-active, .filter-chip.active, .nj-vh-chip.is-on {
+  background: var(--primary-soft); color: var(--primary-dark); border: 2px solid #FF9B9B; box-shadow: 0 4px 0 #FF9B9B; }
+
+/* 단어 목록: 상자를 쌓지 않고 줄로 나눈다 */
+.nj-vh-list { gap: 0; }
+.nj-vh-list > .nj-vh-card { border: 0; border-bottom: 2px solid var(--line); border-radius: 0; padding: 14px 2px; margin: 0; }
+.search-input, .text-input-quiz, .nj-vh-input, .nj-vh-select { border: 2px solid var(--line); border-radius: 14px; background: #F7F7F7; }
+
+/* 내 학습: 숫자를 크게 */
+.pf-streak-big { font-size: 1.1rem; }
+.pf-numbers { gap: 8px; }
+
+.card .progress-bar, .card.dashboard-hero .progress-bar, .card.gr-head .progress-bar { background: var(--line); }
+.week-row > * :is(span, i, div):empty, .week-dot { background-color: #EEEEEE; }
+#vocab-hub-root .nj-vh-tab.is-active, #vocab-hub-root .nj-vh-chip.is-on { background: var(--primary-soft); color: var(--primary-dark); border: 2px solid #FF9B9B; box-shadow: 0 4px 0 #FF9B9B; }
+#vocab-hub-root .nj-vh-card { border: 2px solid var(--line); border-bottom-width: 4px; box-shadow: none; }
+#vocab-hub-root .nj-vh-list > .nj-vh-card { border: 0; border-bottom: 2px solid var(--line); border-radius: 0; box-shadow: none; }
+#vocab-hub-root .nj-vh-input, #vocab-hub-root .nj-vh-select { border: 2px solid var(--line); background: #F7F7F7; }
+#vocab-hub-root .nj-vh-btn { font-weight: 900; }
+.pf-streak .week-row i, .pf-streak .week-row b, .pf-streak .week-dot { border-color: var(--line); }
+#vocab-hub-root .nj-vh-list > .nj-vh-card.nj-vh-item { padding: 13px 2px; }
+.pf-streak .day-chip:not(.done) i { background: #EEEEEE; }
+
+/* 이름: 赤いりんご | 아카링고 */
+.brand-sep { width: 2px; height: 18px; border-radius: 2px; background: var(--line); }
+.brand-ko { color: var(--text); font-size: 1.15rem; }
+
+/* 머리의 레벨 바 */
+.stats-row { justify-content: space-between; gap: 10px; }
+.stats-row #topStreak { order: 0; }
+.stats-row #topLv { order: 1; margin-left: auto; font-size: 0.9375rem; }
+.stats-row #topXP { order: 2; flex: 1; max-width: 250px; gap: 8px; }
+.lv-track { position: relative; flex: 1; height: 16px; overflow: hidden; border-radius: 999px; background: var(--line); }
+.lv-track i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--warning); transition: width 0.5s ease; }
+.lv-track i::after { content: ''; position: absolute; left: 7px; right: 7px; top: 3px; height: 4px; border-radius: 9px; background: rgba(255,255,255,0.45); }
+.lv-num { min-width: 52px; text-align: right; font-size: 0.75rem; font-weight: 800; color: var(--text-muted); }
+
+/* 지금 할 레슨 동그라미: 금속처럼 비스듬한 빛줄기가 지나간다 */
+.path-node.current .node-circle { position: relative; overflow: hidden; }
+.path-node.current .node-circle::before { content: ''; position: absolute; top: -30%; bottom: -30%; left: 0; width: 46%; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0, rgba(255,255,255,0.55) 8%, rgba(255,255,255,0.55) 46%, transparent 54%, transparent 68%, rgba(255,255,255,0.4) 74%, rgba(255,255,255,0.4) 86%, transparent 94%);
+  transform: translateX(150%) skewX(-24deg); animation: metalShine 3.2s ease-in-out infinite; }
+.path-node.current .node-circle .lucide-ico { position: relative; z-index: 1; }
+@keyframes metalShine { 0% { transform: translateX(-130%) skewX(-24deg); } 55%, 100% { transform: translateX(300%) skewX(-24deg); } }
+@media (prefers-reduced-motion: reduce) { .path-node.current .node-circle::before { animation: none; } }
+
+/* 옆으로 넘겨서 화면 바꾸기 */
+.view.active.from-right { animation: fromRight 0.22s ease-out; }
+.view.active.from-left { animation: fromLeft 0.22s ease-out; }
+@keyframes fromRight { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
+@keyframes fromLeft { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+
+/* 내 학습 / 설정 (앱에서는 앱이 직접 만든다) */
+.pf-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 18px; border-radius: 16px; background: #EEF0F3; }
+.pf-tabs button { min-height: 44px; border: 0; border-radius: 13px; background: none; font: inherit; font-size: 1rem; font-weight: 900; color: #6B7280; cursor: pointer; }
+.pf-tabs button[aria-selected="true"] { background: #fff; color: #252525; box-shadow: 0 3px 0 #D3D8E0; }
+#view-profile:not(.settings) > #appSettings { display: none; }
+#view-profile.settings > :not(.pf-title):not(.pf-tabs):not(#appSettings) { display: none; }
+
+/* 업적 달성 창 */
+.badge-pop { position: fixed; inset: 0; z-index: 140; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(20,20,30,0.55); animation: finaleIn 0.2s ease both; }
+.badge-pop > div { width: 100%; max-width: 320px; padding: 26px 22px 24px; border-radius: 24px; background: #fff; text-align: center; animation: badgeUp 0.3s ease-out both; }
+.badge-medal { display: grid; place-items: center; width: 104px; height: 104px; margin: 0 auto 16px; border-radius: 50%; background: var(--warning); box-shadow: 0 8px 0 var(--warning-dark); color: #fff; }
+.badge-medal .lucide-ico { width: 54px; height: 54px; stroke-width: 2.2; }
+.badge-pop small { display: block; font-weight: 900; color: #D99A00; }
+.badge-pop h2 { margin: 4px 0; font-size: 1.5rem; }
+.badge-pop p { margin: 0 0 18px; color: var(--text-muted); font-weight: 700; }
+@keyframes badgeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+.vh-test-btn { width: 100%; margin-bottom: 14px; }
+
+/* 이름은 둥근 글씨, 빨강 */
+.brand-ko { font-family: 'Jua', 'Noto Sans KR', sans-serif; font-weight: 400; font-size: 1.3rem; color: var(--primary); }
+
+/* 연속 학습일은 크게 */
+.stat-pill.streak, .stat-pill.streak.lit { font-size: 1.35rem; gap: 6px; }
+.stats-row .streak-flame { width: 29px; height: 36px; }
+
+/* 단어 시험 채점 */
+.vh-quiz-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; max-width: 320px; margin: 14px auto 4px; }
+.vh-result { display: grid; justify-items: center; gap: 4px; margin: 14px 0; padding: 14px; border-radius: 14px; font-weight: 800; }
+.vh-result b { font-size: 1.2rem; }
+.vh-result span { font-size: 1.15rem; color: var(--text); }
+.vh-result small { color: var(--text-muted); }
+.vh-result.ok { background: #E5F8EA; color: #128A3C; }
+.vh-result.no { background: var(--primary-soft); color: var(--primary-dark); }
