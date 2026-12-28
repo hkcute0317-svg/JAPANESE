@@ -100,14 +100,46 @@ export function mountVocabHub(containerEl, state) {
   let view = 'all';
   let adding = false;
   let limit = 30;
-  let dailyRevealAnswer = false;
+  let result = null; // 채점 결과: { ok, input }. 기록은 '다음'을 누를 때 한다
   let filter = { keyword: '', category: 'ALL', onlyFavorite: false, sortBy: 'recent' };
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   let randomDirection = 'jpToKo';
   let randomQueue = createInfiniteRandomQueue(state.items, randomDirection);
   let currentRandomItem = randomQueue.next();
-  let revealRandomAnswer = false;
-  let randomUserInput = '';
+
+  // 띄어쓰기·괄호·물결표는 무시하고, 뜻이 여러 개면 하나만 맞아도 정답
+  const clean = (v) => String(v || '').normalize('NFKC').toLowerCase()
+    .replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
+    .replace(/[\s~〜.!?。、'"\-]/g, '');
+  const choices = (v) => String(v || '').split(/[,;/·、，]|또는/)
+    .flatMap((part) => [clean(part.replace(/[(（\[][^)）\]]*[)）\]]/g, '')), clean(part.replace(/[()（）\[\]]/g, ''))])
+    .filter(Boolean);
+  const isRight = (input, item, toJp) => {
+    const answers = toJp ? [...choices(item.kanji), ...choices(item.reading)] : choices(item.meaningKo);
+    const typed = clean(input);
+    return Boolean(typed) && (answers.includes(typed) || (!toJp && typed === clean(item.meaningKo)));
+  };
+
+  // 답 칸과 확인 → 채점 결과와 다음
+  function answerBox(answerText, toJp) {
+    if (!result) {
+      return `
+        <form id="quiz-form" style="margin-top:14px;">
+          <input id="quiz-input" class="nj-vh-input${toJp ? ' jp' : ''}" placeholder="${toJp ? '일본어로 쓰기' : '뜻 쓰기'}" autocomplete="off" style="max-width:320px;text-align:center;" />
+          <div class="vh-quiz-actions">
+            <button type="button" id="quiz-pass" class="btn btn-outline">모르겠어요</button>
+            <button type="submit" class="btn btn-primary">확인</button>
+          </div>
+        </form>`;
+    }
+    return `
+      <div class="vh-result ${result.ok ? 'ok' : 'no'}" role="status">
+        <b>${result.ok ? '정답!' : '아쉬워요'}</b>
+        <span class="jp">${esc(answerText)}</span>
+        ${!result.ok && result.input ? `<small>내가 쓴 답: ${esc(result.input)}</small><button type="button" id="quiz-mine" class="nj-vh-link">내 답도 맞아요</button>` : ''}
+      </div>
+      <button type="button" id="quiz-next" class="btn btn-primary btn-block">다음</button>`;
+  }
 
   function render() {
     const stats = buildVocabStats(state);
@@ -220,6 +252,7 @@ export function mountVocabHub(containerEl, state) {
       ${adding
         ? wordForm('add-vocab-form', {})
         : '<button type="button" id="open-add" class="btn btn-primary btn-block nj-vh-add">+ 단어 추가</button>'}
+      ${adding ? '' : '<button type="button" data-tab="random" class="btn btn-outline vh-test-btn">단어 시험 보기</button>'}
       <input id="vocab-search" class="nj-vh-input nj-vh-search" value="${esc(filter.keyword)}" placeholder="단어·읽기·뜻 검색" />
       <div class="nj-vh-chips">
         ${chip('all', '전체')}${chip('weak', '헷갈림')}${chip('unseen', '안 푼 단어')}
@@ -261,16 +294,7 @@ export function mountVocabHub(containerEl, state) {
 
         <div class="nj-vh-quiz-stage">
           <div class="nj-vh-prompt jp">${esc(promptText)}</div>
-          <input id="random-input" class="nj-vh-input" value="${esc(randomUserInput)}" placeholder="답안을 입력해 보세요" style="max-width:320px;margin-top:14px;text-align:center;" />
-          <div style="margin-top:12px;">
-            <button id="reveal-random" type="button" class="nj-vh-btn nj-vh-btn-soft-blue">정답 확인</button>
-          </div>
-          ${revealRandomAnswer ? `<div class="nj-vh-answer-reveal">${esc(answerText)}</div>` : ''}
-        </div>
-
-        <div class="nj-vh-grade-grid">
-          <button id="random-wrong" type="button" class="nj-vh-btn nj-vh-btn-soft-red">오답 처리</button>
-          <button id="random-correct" type="button" class="nj-vh-btn nj-vh-btn-soft-blue">정답 처리</button>
+          ${answerBox(answerText, randomDirection === 'koToJp')}
         </div>
       </div>
     `;
@@ -314,32 +338,7 @@ export function mountVocabHub(containerEl, state) {
                   ? `
                   <div class="nj-vh-quiz-stage">
                     <div class="nj-vh-prompt jp">${esc(currentWord.kanji || currentWord.reading)}</div>
-                    <button
-                      id="reveal-daily"
-                      type="button"
-                      class="nj-vh-btn nj-vh-btn-soft-blue"
-                      style="margin-top:14px;"
-                    >
-                      정답 확인
-                    </button>
-
-                    ${dailyRevealAnswer ? `
-                      <div class="nj-vh-answer-reveal">
-                        ${esc(currentWord.reading)} · ${esc(currentWord.meaningKo)}
-                      </div>
-
-                      <div class="nj-vh-grade-grid">
-                        <button id="daily-wrong" type="button"
-                          class="nj-vh-btn nj-vh-btn-soft-red">
-                          틀림
-                        </button>
-
-                        <button id="daily-correct" type="button"
-                          class="nj-vh-btn nj-vh-btn-soft-blue">
-                          맞힘
-                        </button>
-                      </div>
-                    ` : ''}
+                    ${answerBox(`${currentWord.reading} · ${currentWord.meaningKo}`, false)}
                   </div>`
                   : ''
               }
@@ -517,9 +516,8 @@ export function mountVocabHub(containerEl, state) {
           // 추가·삭제한 단어가 반영되도록 다시 섞는다
           randomQueue = createInfiniteRandomQueue(state.items, randomDirection);
           currentRandomItem = randomQueue.next();
-          revealRandomAnswer = false;
-          randomUserInput = '';
         }
+        result = null;
         render();
       });
     });
@@ -564,53 +562,53 @@ export function mountVocabHub(containerEl, state) {
       randomDirection = e.target.value;
       randomQueue = createInfiniteRandomQueue(state.items, randomDirection);
       currentRandomItem = randomQueue.next();
-      revealRandomAnswer = false;
-      randomUserInput = '';
+      result = null;
       render();
     });
     containerEl.querySelector('#random-speak')?.addEventListener('click', () => {
       speakJapanese(currentRandomItem?.kanji || currentRandomItem?.reading, true);
     });
-    containerEl.querySelector('#random-input')?.addEventListener('input', (e) => {
-      randomUserInput = e.target.value;
-    });
-    containerEl.querySelector('#reveal-random')?.addEventListener('click', () => {
-      revealRandomAnswer = true;
+    const session = state.dailySession;
+    const dailyId = session && !session.finished ? session.queueIds[session.currentPos] : null;
+    const current = () => (activeTab === 'daily' ? state.items.find((i) => i.id === dailyId) : currentRandomItem);
+    const grade = (input) => {
+      const item = current();
+      if (!item) return;
+      const ok = isRight(input, item, activeTab === 'random' && randomDirection === 'koToJp');
+      result = { ok, input };
+      (ok ? window.SFX?.correct : window.SFX?.wrong)?.();
       render();
-    });
-    const handleRandomGrade = (isCorrect) => {
-      if (!currentRandomItem) return;
-      recordVocabAnswer(state, currentRandomItem.id, isCorrect, 'random');
-      currentRandomItem = randomQueue.next();
-      revealRandomAnswer = false;
-      randomUserInput = '';
-      render();
+      containerEl.querySelector('#quiz-next')?.focus();
     };
-    containerEl.querySelector('#random-correct')?.addEventListener('click', () => handleRandomGrade(true));
-    containerEl.querySelector('#random-wrong')?.addEventListener('click', () => handleRandomGrade(false));
+    containerEl.querySelector('#quiz-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = containerEl.querySelector('#quiz-input').value.trim();
+      if (input) grade(input);
+    });
+    containerEl.querySelector('#quiz-pass')?.addEventListener('click', () => grade(''));
+    containerEl.querySelector('#quiz-mine')?.addEventListener('click', () => {
+      result = { ok: true, input: result.input };
+      render();
+    });
+    containerEl.querySelector('#quiz-next')?.addEventListener('click', () => {
+      const ok = result.ok;
+      result = null;
+      if (activeTab === 'daily') {
+        answerDailySessionItem(state, dailyId, ok);
+      } else if (currentRandomItem) {
+        recordVocabAnswer(state, currentRandomItem.id, ok, 'random');
+        currentRandomItem = randomQueue.next();
+      }
+      render();
+      containerEl.querySelector('#quiz-input')?.focus();
+    });
 
     containerEl.querySelector('#daily-goal-input')?.addEventListener('change', (e) => {
       setDailyGoal(state, e.target.value);
     });
     containerEl.querySelector('#start-daily-btn')?.addEventListener('click', () => {
-      dailyRevealAnswer = false;
+      result = null;
       startDailySession(state);
-      render();
-    });
-    containerEl.querySelector('#reveal-daily')?.addEventListener('click', () => {
-      dailyRevealAnswer = true;
-      render();
-    });
-    const session = state.dailySession;
-    const currentId = session && !session.finished ? session.queueIds[session.currentPos] : null;
-    containerEl.querySelector('#daily-correct')?.addEventListener('click', () => {
-      dailyRevealAnswer = false;
-      answerDailySessionItem(state, currentId, true);
-      render();
-    });
-    containerEl.querySelector('#daily-wrong')?.addEventListener('click', () => {
-      dailyRevealAnswer = false;
-      answerDailySessionItem(state, currentId, false);
       render();
     });
 

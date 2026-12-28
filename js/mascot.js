@@ -689,6 +689,13 @@
     [data-bite="1"] .macaw-apple .bite1, [data-bite="2"] .macaw-apple .bite2 { display: inline; }
     [data-bite="3"] .macaw-apple { display: none; }
     .macaw-munch { opacity: 0; pointer-events: none; }
+    .eye-bag { fill: #7B5A86; opacity: 0; transition: opacity 1.5s; }
+    .phone-light { opacity: 0; pointer-events: none; }
+    .mascot-container.tired .eye-bag { opacity: 0.95; }
+    .mascot-container.tired #eye-left, .mascot-container.tired #eye-right { ry: 2.4px; }
+    .mascot-container.tired .mascot-svg { filter: brightness(0.93) saturate(0.85); }
+    .mascot-container.tired .phone-light { opacity: 0.5; filter: blur(5px); animation: phoneLight 3.2s linear infinite; }
+    @keyframes phoneLight { 0%, 100% { fill: #5CC8FF; } 25% { fill: #C58BFF; } 50% { fill: #FF9BC8; } 75% { fill: #FFE36B; } }
     .phone-shake { transform-box: view-box; transform-origin: 50px 80px; }
     .mascot-container.munch .macaw-munch { opacity: 1; animation: munch 0.35s ease-out; transform-box: view-box; transform-origin: 50px 52px; }
     .mascot-container.munch #eye-left, .mascot-container.munch #eye-right { ry: 1px; }
@@ -827,6 +834,9 @@
             <ellipse id="eye-left" class="macaw-part" cx="39.5" cy="34" rx="3.8" ry="4.4" fill="#292929" />
             <ellipse id="eye-right" class="macaw-part" cx="60.5" cy="34" rx="3.8" ry="4.4" fill="#292929" />
 
+            <!-- 폰을 오래 보면 생기는 다크써클 -->
+            <path class="eye-bag" d="M32 39 Q39.5 49 47 39 Q39.5 43 32 39 Z M53 39 Q60.5 49 68 39 Q60.5 43 53 39 Z" />
+
             <!-- 금강앵무 특유의 굽은 검은 부리 -->
             <g id="beak-part" class="macaw-part">
               <path d="M44 38 Q50 35 56 38 L52 50 Q50 53 47 50 Z" fill="#292929" />
@@ -875,6 +885,7 @@
 
           <!-- 대기: 핸드폰 (뒷면이 보인다) -->
           <g class="macaw-phone">
+            <ellipse class="phone-light" cx="50" cy="55" rx="27" ry="18" />
             <g class="phone-shake">
               <rect x="37" y="55" width="26" height="35" rx="6" fill="#3A404D" />
               <circle cx="44" cy="62" r="2.800" fill="#1F232C" />
@@ -1115,6 +1126,8 @@
 
   window.MascotController = {
     type: typeTap,
+    // 폰을 너무 오래 볼 때: 눈이 처지고 화면 빛이 얼굴에 비친다
+    tired(on) { petBox()?.classList.toggle('tired', !!on); },
     finale: showFinale,
     // 데스크펫 앱용: 끌어 옮기기는 앱이 하고, 모습만 여기서 바꾼다
     say(text, ms = 3500) { showBubble(text, ms); },

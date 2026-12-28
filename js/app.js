@@ -384,7 +384,8 @@ function updateHeader(highlightCls = '') {
   streakEl.innerHTML = `${streakFlame()}<b>${state.streak}일</b>`;
   streakEl.classList.toggle('lit', litToday);
   streakEl.setAttribute('aria-label', `연속 학습 ${state.streak}일, 오늘은 ${litToday ? '학습했어요' : '아직 안 했어요'}`);
-  xpEl.innerHTML = `${ICON.bolt} ${state.xp} XP`;
+  xpEl.innerHTML = `<span class="lv-track"><i style="width:${Math.min(100, (lv.current / lv.needed) * 100)}%"></i></span><span class="lv-num">${lv.current}/${lv.needed}</span>`;
+  xpEl.setAttribute('aria-label', `다음 레벨까지 ${lv.remainingToNext} XP`);
   lvEl.textContent = `Lv. ${lv.lv}`;
 
   if (highlightCls === 'streak') pulsePill(streakEl);
@@ -1901,4 +1902,83 @@ if (window.MascotController) {
     if ((log[0]?.at || '') !== shown) location.reload();
     else check();
   });
+})();
+
+// =========================================================================
+// 업적을 새로 달성하면 창으로 알려 준다 (레슨 중이거나 다른 창이 떠 있으면 기다린다)
+// =========================================================================
+(() => {
+  const KEY = 'nj_badges_seen';
+  const unlocked = () => ACHIEVEMENTS.filter(a => a.check(state));
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+  const write = ids => localStorage.setItem(KEY, JSON.stringify(ids));
+  if (!read()) write(unlocked().map(a => a.id)); // 이미 가진 업적은 다시 띄우지 않는다
+
+  setInterval(() => {
+    if (document.hidden || document.querySelector('.badge-pop, .finale, .news-pop, .tips-page:not([hidden])')
+      || document.getElementById('lessonModal').classList.contains('open')) return;
+    const seen = read() || [];
+    const fresh = unlocked().find(a => !seen.includes(a.id));
+    if (!fresh) return;
+    write([...seen, fresh.id]);
+    const pop = document.createElement('div');
+    pop.className = 'badge-pop';
+    pop.setAttribute('role', 'dialog');
+    pop.innerHTML = `<div><div class="badge-medal">${ICON[fresh.icon]}</div><small>업적 달성!</small><h2>${fresh.title}</h2><p>${fresh.desc}</p><button type="button" class="btn btn-primary btn-block">확인</button></div>`;
+    pop.querySelector('button').onclick = () => pop.remove();
+    document.body.appendChild(pop);
+    window.SFX?.correct?.();
+  }, 900);
+})();
+
+// =========================================================================
+// 프로필을 '내 학습'과 '설정'으로 나눈다. 앱에서는 앱이 나누므로 여기서는 건너뛴다
+// =========================================================================
+(() => {
+  if (window.NJApp) return;
+  const profile = document.getElementById('view-profile');
+  const settings = document.createElement('section');
+  settings.id = 'appSettings';
+  const sound = document.getElementById('soundToggle')?.closest('.card');
+  const records = document.getElementById('importFile')?.closest('.card');
+  settings.append(...[sound, records].filter(Boolean));
+  profile.append(settings);
+  const tabs = document.createElement('nav');
+  tabs.className = 'pf-tabs';
+  tabs.innerHTML = '<button type="button" role="tab" aria-selected="true">내 학습</button><button type="button" role="tab" aria-selected="false">설정</button>';
+  profile.querySelector('.pf-title').after(tabs);
+  [...tabs.children].forEach((tab, i) => {
+    tab.onclick = () => {
+      profile.classList.toggle('settings', i === 1);
+      [...tabs.children].forEach(other => other.setAttribute('aria-selected', String(other === tab)));
+    };
+  });
+})();
+
+// =========================================================================
+// 화면을 옆으로 밀면 아래 메뉴의 옆 화면으로 넘어간다
+// =========================================================================
+(() => {
+  const SKIP = 'input, textarea, select, canvas, .write-board, .jp-vk, .tips-page';
+  let start = null;
+  document.addEventListener('touchstart', e => {
+    const t = e.target;
+    const inMain = t === document.body || t === document.documentElement || t.closest?.('main.container');
+    start = e.touches.length === 1 && inMain && !t.closest(SKIP) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, at: Date.now() } : null;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    const quick = Date.now() - start.at < 700;
+    start = null;
+    if (!quick || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    const buttons = [...document.querySelectorAll('.nav-btn')];
+    const next = buttons[buttons.findIndex(b => b.classList.contains('active')) + (dx < 0 ? 1 : -1)];
+    if (!next) return;
+    next.click();
+    const view = document.querySelector('.view.active');
+    view.classList.add(dx < 0 ? 'from-right' : 'from-left');
+    view.addEventListener('animationend', () => view.classList.remove('from-right', 'from-left'), { once: true });
+  }, { passive: true });
 })();
