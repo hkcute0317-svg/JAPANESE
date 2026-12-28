@@ -1743,3 +1743,33 @@ button.stage-header { background: #E6F2FF; --side: #A6D0FF; }
 .quiz-options .quiz-kana { font-size: 2.2rem; }
 #quizPage .write-status { text-align: center; }
 #quizPage .write-tools { display: flex; justify-content: center; gap: 12px; margin-top: 18px; }
+
+/* 업데이트·새 소식 팝업 (예전 카드는 숨긴다) */
+.app-update { display: none !important; }
+.news-pop { position: fixed; inset: 0; z-index: 160; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 20, 35, 0.55); animation: finaleIn 0.2s ease both; }
+.news-card { display: flex; flex-direction: column; width: min(100%, 380px); max-height: 80vh; padding: 22px 20px 18px; border-radius: 24px; background: var(--surface, #fff); }
+.news-card h2 { margin: 0 0 12px; font-size: 1.25rem; font-weight: 900; text-align: center; }
+.news-list { overflow-y: auto; word-break: keep-all; }
+.news-list h3 { margin: 8px 0 4px; font-size: 0.85rem; color: #6B7280; }
+.news-list ul { margin: 0 0 8px; padding-left: 20px; line-height: 1.7; font-size: 0.95rem; font-weight: 600; }
+.news-buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+
+/* 10일 단위 특별 축하: 밤하늘 + 햇살 + 색종이 + 왕관 */
+.finale.milestone { background: radial-gradient(circle at 50% 38%, #4A2A7A 0%, #1C1440 55%, #0D0A24 100%); color: #fff; overflow-x: hidden; }
+.finale.milestone .finale-stage { position: relative; z-index: 1; }
+.finale.milestone .finale-stage::before { content: ''; pointer-events: none; position: absolute; left: 50%; top: 50%; width: 520px; height: 520px; margin: -260px 0 0 -260px; z-index: -1; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 214, 80, 0.28) 0 9deg, transparent 9deg 22.5deg); -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%); mask: radial-gradient(circle, #000 20%, transparent 68%); opacity: 0; transition: opacity 0.4s; animation: mileSpin 14s linear infinite; }
+.finale.milestone.lit .finale-stage::before { opacity: 1; }
+.finale.milestone .flame-on { filter: drop-shadow(0 0 18px #FFD23F); }
+.finale.milestone .finale-flame { transform: scale(1.18); transform-origin: 50% 100%; margin-right: 14px; }
+.mile-badge { position: relative; z-index: 1; margin-bottom: 42px; padding: 10px 24px; border-radius: 999px; background: linear-gradient(#FFE27A, #FFB000); box-shadow: 0 6px 0 #B97700, 0 0 30px rgba(255, 196, 0, 0.6); color: #4A2A00; font-size: 1.5rem; font-weight: 900; transform: scale(0); }
+.finale.milestone.lit .mile-badge { animation: milePop 0.6s cubic-bezier(.3,1.6,.5,1) forwards; }
+.finale.milestone .finale-title, .finale.milestone .finale-streak { position: relative; color: #FFE27A; }
+.finale.milestone .finale-sub, .finale.milestone .finale-next { position: relative; z-index: 2; }
+.finale.milestone .finale-sub { color: #D9D2F5; }
+.mile-rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.mile-rain i { position: absolute; top: -16px; width: 8px; height: 13px; border-radius: 2px; opacity: 0; }
+.finale.milestone.party .mile-rain i { animation-name: mileFall; animation-timing-function: linear; animation-iteration-count: infinite; }
+@keyframes mileSpin { to { transform: rotate(360deg); } }
+@keyframes milePop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes mileFall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 1; transform: translateY(105vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) { .finale.milestone .mile-badge { transform: none; } }
