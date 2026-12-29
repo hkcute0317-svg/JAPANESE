@@ -2013,29 +2013,33 @@ if (window.MascotController) {
 })();
 
 // =========================================================================
-// 여정에서 레슨 길까지 내려오면, 지금 할 레슨으로 빠르게 내려간다 (맨 위로 갔다 오면 다시)
+// 여정에서 레슨 길까지 내려오면, 화면이 멈춘 뒤 지금 할 레슨으로 내려간다 (맨 위로 갔다 오면 다시)
+// 손가락으로 튕긴 움직임이 남아 있을 때 끌어당기면 덜컥거려서, 멈출 때까지 기다린다
 // =========================================================================
 (() => {
   let armed = true;
   let touching = false;
+  let down = false;
   let frame = 0;
+  let timer = 0;
   let last = window.scrollY;
 
-  const stop = () => { cancelAnimationFrame(frame); frame = 0; };
+  const stop = () => { cancelAnimationFrame(frame); clearTimeout(timer); frame = 0; };
   const glide = to => {
     const from = window.scrollY;
-    const length = Math.min(1600, 900 + Math.abs(to - from) / 5);
-    const begin = performance.now();
+    const length = Math.min(1400, 700 + Math.abs(to - from) / 5);
+    let begin = null;
     const step = now => {
+      begin ??= now;
       const t = Math.min(1, (now - begin) / length);
-      window.scrollTo({ top: from + (to - from) * (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(2 - 2 * t, 3) / 2), behavior: 'instant' });
+      window.scrollTo({ top: from + (to - from) * (1 - Math.cos(Math.PI * t)) / 2, behavior: 'instant' });
       frame = t < 1 ? requestAnimationFrame(step) : 0;
     };
     frame = requestAnimationFrame(step);
   };
 
   const check = () => {
-    if (!armed || touching || frame || !document.getElementById('view-journey').classList.contains('active')
+    if (!armed || !down || touching || frame || !document.getElementById('view-journey').classList.contains('active')
       || document.getElementById('lessonModal').classList.contains('open')) return;
     const path = document.getElementById('journeyContent').getBoundingClientRect();
     const node = document.querySelector('.path-node.current');
@@ -2045,16 +2049,19 @@ if (window.MascotController) {
     const to = window.scrollY + box.top + box.height / 2 - window.innerHeight / 2;
     if (to > window.scrollY + 120) glide(to);
   };
+  const settle = () => { clearTimeout(timer); timer = setTimeout(check, 140); };
 
   window.addEventListener('scroll', () => {
+    if (frame) return;
     const y = window.scrollY;
     if (y < 40) armed = true;
-    else if (y > last) check(); // 내려갈 때만
+    if (y !== last) down = y > last;
     last = y;
+    settle();
   }, { passive: true });
   // 손을 댄 동안에는 끌어당기지 않고, 움직이던 중에 손을 대면 멈춘다
   document.addEventListener('touchstart', () => { touching = true; stop(); }, { passive: true });
-  const release = () => { touching = false; if (window.scrollY > 40) check(); };
+  const release = () => { touching = false; settle(); };
   document.addEventListener('touchend', release, { passive: true });
   document.addEventListener('touchcancel', release, { passive: true });
 })();
