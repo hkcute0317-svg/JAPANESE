@@ -1934,3 +1934,20 @@ button.stage-header .progress-fill.blue { background: var(--warning); }
 .vh-result small { color: var(--text-muted); }
 .vh-result.ok { background: #E5F8EA; color: #128A3C; }
 .vh-result.no { background: var(--primary-soft); color: var(--primary-dark); }
+
+/* 설정: 글씨는 크고 진하게, 항목 사이는 넉넉하게 */
+#view-profile #appSettings .card { padding: 18px 18px 14px; margin-bottom: 18px; }
+#view-profile #appSettings .pf-head { margin: 0 0 8px; padding-bottom: 10px; border-bottom: 2px solid var(--line); font-size: 1.25rem; font-weight: 900; color: #1F1F1F; }
+#view-profile #appSettings .app-row { min-height: 76px; padding: 12px 0; gap: 14px; }
+#view-profile #appSettings .app-row[hidden] { display: none; }
+#view-profile #appSettings .app-row b { font-size: 1.15rem; line-height: 1.4; color: #1F1F1F; word-break: keep-all; }
+#view-profile #appSettings .app-row small { margin-top: 4px; font-size: 0.9375rem; line-height: 1.5; color: #4B4B4B; word-break: keep-all; }
+#view-profile #appSettings .app-switch { width: 60px; height: 36px; }
+#view-profile #appSettings .app-switch::after { width: 30px; height: 30px; }
+#view-profile #appSettings .app-switch[aria-checked="true"]::after { transform: translateX(24px); }
+#view-profile #appSettings .app-link { min-width: 84px; min-height: 46px; font-size: 1.05rem; }
+#view-profile #appSettings .volume-row, #view-profile #appSettings [data-volume-panel] { font-size: 1.05rem; color: #1F1F1F; }
+#view-profile #appSettings .btn-sm { min-height: 48px; font-size: 1rem; }
+#view-profile #appSettings .sound-card { padding-bottom: 12px; border-bottom: 2px solid var(--line); }
+#view-profile #appSettings .sound-card .pf-head { margin: 0; padding: 0; border: 0; }
+#view-profile #appSettings .btn-sm { padding-left: 12px; padding-right: 12px; font-size: 0.9375rem; }
