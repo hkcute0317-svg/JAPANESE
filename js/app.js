@@ -276,7 +276,35 @@ function shuffle(list) {
   return a;
 }
 
+// 밖에서 소리를 못 켤 때: 듣기 문제는 눈으로 푸는 문제로 바꾸고, 발음도 저절로 나오지 않는다
+const noListen = () => { try { return localStorage.getItem('nj_no_listen') === '1'; } catch { return false; } };
+
+function quietQuestion(q) {
+  if (!noListen() || !q || (q.type !== 'listen' && !q.listenOnly)) return q;
+  const item = CUR.ITEMS[q.key];
+  let next = null;
+  if (item && q.type === 'listen') next = CUR.MAKERS[item.kind === 'sent' ? 'interpret' : 'meaning'](item);
+  else if (item) next = CUR.MAKERS.input(item);
+  else if (q.explain) next = { ...q, type: 'mcq', listenOnly: false, label: '독해', target: q.explain };
+  if (!next) return q;
+  return { ...next, warm: q.warm, retry: q.retry, origin: q.origin || q }; // 오답 노트에는 원래 문제를 남긴다
+}
+
+function setNoListen(on) {
+  try { localStorage.setItem('nj_no_listen', on ? '1' : '0'); } catch { /* 저장이 안 되면 그대로 둔다 */ }
+  document.querySelectorAll('.nl-switch').forEach(b => b.setAttribute('aria-checked', String(on)));
+}
+
+const noListenSwitch = () => `<button type="button" class="nl-switch" role="switch" aria-checked="${noListen()}" onclick="setNoListen(!noListen())"><span><b>듣기 문제 빼기</b><small>소리를 켤 수 없을 때</small></span><i></i></button>`;
+
+function skipListening() {
+  setNoListen(true);
+  showToast('듣기 문제를 뺐어요. 설정에서 다시 켤 수 있어요.');
+  renderStep();
+}
+
 function questionKey(q) {
+  q = q.origin || q;
   return `${q.prompt}|${Array.isArray(q.answer) ? q.answer.join('') : q.answer}`;
 }
 
@@ -999,24 +1027,6 @@ function renderStats() {
 // =========================================================================
 let session = null;
 
-// 듣기 문제 제외 설정
-const LISTENING_EXCLUSION_KEY = 'nj_exclude_listening_questions';
-
-function isListeningQuestion(q) {
-  if (!q) return false;
-  return (
-    q.type === 'listen' ||
-    q.listenOnly === true ||
-    ['청해', '받아쓰기', '듣고 고르기', '듣고 해석'].includes(q.label)
-  );
-}
-
-function filterListeningQuestions(questions) {
-  const exclude = localStorage.getItem(LISTENING_EXCLUSION_KEY) === 'true';
-  if (!exclude) return questions;
-  return questions.filter(q => !isListeningQuestion(q));
-}
-
 // 하던 학습은 문제를 넘길 때마다 저장해 두고, 새로고침하거나 나가도 이어서 한다
 const RESUME_KEY = 'nj_resume';
 const RESUME_DAYS = 14;
@@ -1069,12 +1079,8 @@ function resumeSession(id) {
   if (!lesson) { clearResume(id); renderResume(); return; }
   previewedLessonId = null;
   renderLessonPreviewCard();
-  const questions = [
-    ...r.questions.slice(0, r.step),
-    ...filterListeningQuestions(r.questions.slice(r.step))
-  ];
   session = {
-    mode: r.mode, lesson, step: r.step, questions,
+    mode: r.mode, lesson, step: r.step, questions: r.questions,
     selected: null, builtWords: [], checked: false,
     correctCount: r.correctCount, comboCount: r.comboCount,
     newCount: r.newCount, reviewCount: r.reviewCount, srsAdvanced: r.srsAdvanced,
@@ -1127,7 +1133,6 @@ function renderResume() {
 function startSession(mode, lesson, questions, step = 0) {
   previewedLessonId = null;
   renderLessonPreviewCard();
-  questions = filterListeningQuestions(questions);
   session = {
     mode, lesson, step, questions,
     selected: null, builtWords: [], checked: false, correctCount: 0, comboCount: 0,
@@ -1309,6 +1314,7 @@ function renderStep() {
     `;
     const saved = loadResumes()[resumeId(session.mode, l)];
     const startText = studying || l.type === 'grammar' ? '하나씩 배우기' : '시작하기';
+    body.insertAdjacentHTML('beforeend', noListenSwitch());
     footerInner.innerHTML = saved
       ? `<div class="resume-choice">
           <button class="btn btn-secondary btn-block" onclick="resumeSession('${resumeId(session.mode, l)}')">이어서 하기 (${saved.step} / ${saved.questions.length})</button>
@@ -1427,7 +1433,8 @@ function renderStep() {
     return;
   }
 
-  const q = session.questions[session.step];
+  const q = quietQuestion(session.questions[session.step]);
+  session.questions[session.step] = q;
   session.selected = null;
   session.builtWords = [];
   session.checked = false;
@@ -1452,10 +1459,9 @@ function renderStep() {
     <h2 class="q-prompt">${q.prompt}</h2>
   `;
 
-  if (q.type === 'listen') {
-    html += `<div class="q-target"><button class="btn btn-secondary" onclick="speakJP('${q.audio}')">${ICON.sound} 일본어 음성 재생</button></div>`;
-  } else if (q.listenOnly) {
-    html += `<div class="q-target"><button class="btn btn-secondary" onclick="speakJP('${q.audio}')">${ICON.sound} 일본어 음성 재생</button></div>`;
+  if (q.type === 'listen' || q.listenOnly) {
+    html += `<div class="q-target"><button class="btn btn-secondary" onclick="speakJP('${q.audio}')">${ICON.sound} 일본어 음성 재생</button>
+      <button type="button" class="nl-skip" onclick="skipListening()">지금은 못 들어요</button></div>`;
   } else if (q.target) {
     html += `<div class="q-target jp">${q.target} ${q.audio ? `<button class="audio-btn" style="vertical-align:middle;" onclick="speakJP('${q.audio}')" aria-label="음성 재생">${ICON.sound}</button>` : ''}</div>`;
   }
@@ -1561,7 +1567,7 @@ function renderLearnCard(card) {
   document.getElementById('lessonModal').scrollTop = 0;
   if (window.MascotController) window.MascotController.refreshSlots();
   footerInner.innerHTML = '<button class="btn btn-primary btn-block" onclick="nextStep()">알겠어요 · 확인하기 →</button>';
-  if ('speechSynthesis' in window) speakJP(audio);
+  if ('speechSynthesis' in window && !noListen()) speakJP(audio);
 }
 
 function renderMatch() {
@@ -1730,7 +1736,7 @@ function submitAnswer() {
       // 몇 문제를 사이에 두고 다시 돌아온다
       session.questions.splice(Math.min(session.questions.length, session.step + 4), 0, ...(card ? [card] : []), { ...q, retry: true });
     }
-    const { card: _card, retry: _retry, ...saved } = q;
+    const { card: _card, retry: _retry, ...saved } = q.origin || q;
     const existing = again ? null : state.mistakes.find(m => questionKey(m) === questionKey(q));
     if (again) {
       // 아직 저장하지 않음
@@ -1979,75 +1985,6 @@ if (window.MascotController) {
 })();
 
 // =========================================================================
-// 듣기 문제 제외 설정 UI
-// =========================================================================
-(() => {
-  const settings = document.getElementById('appSettings');
-  if (!settings) return;
-  const soundCard = settings.querySelector('.sound-card');
-  if (!soundCard) return;
-  if (document.getElementById('excludeListeningToggle')) return;
-
-  const row = document.createElement('label');
-  row.style.cssText = `
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 16px 0 8px;
-    cursor: pointer;
-    border-top: 2px solid var(--line);
-    margin-top: 12px;
-  `;
-
-  const textBox = document.createElement('span');
-  textBox.style.cssText = `
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-  `;
-
-  const title = document.createElement('b');
-  title.textContent = '듣기 문제 제외';
-  title.style.cssText = `
-    font-size: 1rem;
-    font-weight: 900;
-    color: var(--text);
-  `;
-
-  const description = document.createElement('small');
-  description.textContent = '켜면 레슨에서 듣기 및 받아쓰기 문제가 출제되지 않습니다.';
-  description.style.cssText = `
-    font-size: 0.8rem;
-    line-height: 1.5;
-    color: var(--text-muted);
-  `;
-
-  const toggle = document.createElement('input');
-  toggle.type = 'checkbox';
-  toggle.id = 'excludeListeningToggle';
-  toggle.style.cssText = `
-    width: 22px;
-    height: 22px;
-    flex-shrink: 0;
-    accent-color: var(--primary);
-    cursor: pointer;
-  `;
-
-  toggle.checked = localStorage.getItem(LISTENING_EXCLUSION_KEY) === 'true';
-
-  toggle.addEventListener('change', () => {
-    localStorage.setItem(LISTENING_EXCLUSION_KEY, String(toggle.checked));
-    showToast(toggle.checked ? '듣기 문제가 제외됩니다.' : '듣기 문제가 다시 출제됩니다.');
-  });
-
-  textBox.append(title, description);
-  row.append(textBox, toggle);
-  soundCard.appendChild(row);
-})();
-
-// =========================================================================
 // 화면을 옆으로 밀면 아래 메뉴의 옆 화면으로 넘어간다
 // =========================================================================
 (() => {
@@ -2121,3 +2058,6 @@ if (window.MascotController) {
   document.addEventListener('touchend', release, { passive: true });
   document.addEventListener('touchcancel', release, { passive: true });
 })();
+
+// 설정의 소리 칸에도 같은 스위치를 둔다
+document.querySelector('[data-volume-panel]')?.insertAdjacentHTML('afterend', noListenSwitch());

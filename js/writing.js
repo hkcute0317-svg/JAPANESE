@@ -157,7 +157,7 @@ function renderWriteStep(q) {
       run.timer = setTimeout(() => { if (svg.isConnected) { run.ci += 1; setup(); } }, 550);
       return;
     }
-    speakJP(q.sound || word);
+    if (!noListen()) speakJP(q.sound || word);
     // 안 보고 쓰다가 도움을 받았으면 한 번 더
     if (recall() && run.hinted && !run.extra) { run.extra = true; reps.push('recall'); }
     if (run.rep < reps.length - 1) {
