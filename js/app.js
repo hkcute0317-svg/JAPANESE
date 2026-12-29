@@ -1982,3 +1982,50 @@ if (window.MascotController) {
     view.addEventListener('animationend', () => view.classList.remove('from-right', 'from-left'), { once: true });
   }, { passive: true });
 })();
+
+// =========================================================================
+// 여정에서 레슨 길까지 내려오면, 지금 할 레슨으로 빠르게 내려간다 (맨 위로 갔다 오면 다시)
+// =========================================================================
+(() => {
+  let armed = true;
+  let touching = false;
+  let frame = 0;
+  let last = window.scrollY;
+
+  const stop = () => { cancelAnimationFrame(frame); frame = 0; };
+  const glide = to => {
+    const from = window.scrollY;
+    const length = Math.min(650, 300 + Math.abs(to - from) / 12);
+    const begin = performance.now();
+    const step = now => {
+      const t = Math.min(1, (now - begin) / length);
+      window.scrollTo({ top: from + (to - from) * (1 - Math.pow(1 - t, 3)), behavior: 'instant' });
+      frame = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    frame = requestAnimationFrame(step);
+  };
+
+  const check = () => {
+    if (!armed || touching || frame || !document.getElementById('view-journey').classList.contains('active')
+      || document.getElementById('lessonModal').classList.contains('open')) return;
+    const path = document.getElementById('journeyContent').getBoundingClientRect();
+    const node = document.querySelector('.path-node.current');
+    if (!node || path.top > window.innerHeight * 0.5) return;
+    armed = false;
+    const box = node.getBoundingClientRect();
+    const to = window.scrollY + box.top + box.height / 2 - window.innerHeight / 2;
+    if (to > window.scrollY + 120) glide(to);
+  };
+
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    if (y < 40) armed = true;
+    else if (y > last) check(); // 내려갈 때만
+    last = y;
+  }, { passive: true });
+  // 손을 댄 동안에는 끌어당기지 않고, 움직이던 중에 손을 대면 멈춘다
+  document.addEventListener('touchstart', () => { touching = true; stop(); }, { passive: true });
+  const release = () => { touching = false; if (window.scrollY > 40) check(); };
+  document.addEventListener('touchend', release, { passive: true });
+  document.addEventListener('touchcancel', release, { passive: true });
+})();
