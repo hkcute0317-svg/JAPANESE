@@ -999,6 +999,24 @@ function renderStats() {
 // =========================================================================
 let session = null;
 
+// 듣기 문제 제외 설정
+const LISTENING_EXCLUSION_KEY = 'nj_exclude_listening_questions';
+
+function isListeningQuestion(q) {
+  if (!q) return false;
+  return (
+    q.type === 'listen' ||
+    q.listenOnly === true ||
+    ['청해', '받아쓰기', '듣고 고르기', '듣고 해석'].includes(q.label)
+  );
+}
+
+function filterListeningQuestions(questions) {
+  const exclude = localStorage.getItem(LISTENING_EXCLUSION_KEY) === 'true';
+  if (!exclude) return questions;
+  return questions.filter(q => !isListeningQuestion(q));
+}
+
 // 하던 학습은 문제를 넘길 때마다 저장해 두고, 새로고침하거나 나가도 이어서 한다
 const RESUME_KEY = 'nj_resume';
 const RESUME_DAYS = 14;
@@ -1051,8 +1069,12 @@ function resumeSession(id) {
   if (!lesson) { clearResume(id); renderResume(); return; }
   previewedLessonId = null;
   renderLessonPreviewCard();
+  const questions = [
+    ...r.questions.slice(0, r.step),
+    ...filterListeningQuestions(r.questions.slice(r.step))
+  ];
   session = {
-    mode: r.mode, lesson, step: r.step, questions: r.questions,
+    mode: r.mode, lesson, step: r.step, questions,
     selected: null, builtWords: [], checked: false,
     correctCount: r.correctCount, comboCount: r.comboCount,
     newCount: r.newCount, reviewCount: r.reviewCount, srsAdvanced: r.srsAdvanced,
@@ -1105,6 +1127,7 @@ function renderResume() {
 function startSession(mode, lesson, questions, step = 0) {
   previewedLessonId = null;
   renderLessonPreviewCard();
+  questions = filterListeningQuestions(questions);
   session = {
     mode, lesson, step, questions,
     selected: null, builtWords: [], checked: false, correctCount: 0, comboCount: 0,
@@ -1953,6 +1976,75 @@ if (window.MascotController) {
       [...tabs.children].forEach(other => other.setAttribute('aria-selected', String(other === tab)));
     };
   });
+})();
+
+// =========================================================================
+// 듣기 문제 제외 설정 UI
+// =========================================================================
+(() => {
+  const settings = document.getElementById('appSettings');
+  if (!settings) return;
+  const soundCard = settings.querySelector('.sound-card');
+  if (!soundCard) return;
+  if (document.getElementById('excludeListeningToggle')) return;
+
+  const row = document.createElement('label');
+  row.style.cssText = `
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 0 8px;
+    cursor: pointer;
+    border-top: 2px solid var(--line);
+    margin-top: 12px;
+  `;
+
+  const textBox = document.createElement('span');
+  textBox.style.cssText = `
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  `;
+
+  const title = document.createElement('b');
+  title.textContent = '듣기 문제 제외';
+  title.style.cssText = `
+    font-size: 1rem;
+    font-weight: 900;
+    color: var(--text);
+  `;
+
+  const description = document.createElement('small');
+  description.textContent = '켜면 레슨에서 듣기 및 받아쓰기 문제가 출제되지 않습니다.';
+  description.style.cssText = `
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+  `;
+
+  const toggle = document.createElement('input');
+  toggle.type = 'checkbox';
+  toggle.id = 'excludeListeningToggle';
+  toggle.style.cssText = `
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    accent-color: var(--primary);
+    cursor: pointer;
+  `;
+
+  toggle.checked = localStorage.getItem(LISTENING_EXCLUSION_KEY) === 'true';
+
+  toggle.addEventListener('change', () => {
+    localStorage.setItem(LISTENING_EXCLUSION_KEY, String(toggle.checked));
+    showToast(toggle.checked ? '듣기 문제가 제외됩니다.' : '듣기 문제가 다시 출제됩니다.');
+  });
+
+  textBox.append(title, description);
+  row.append(textBox, toggle);
+  soundCard.appendChild(row);
 })();
 
 // =========================================================================
