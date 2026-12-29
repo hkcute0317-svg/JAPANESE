@@ -1995,11 +1995,11 @@ if (window.MascotController) {
   const stop = () => { cancelAnimationFrame(frame); frame = 0; };
   const glide = to => {
     const from = window.scrollY;
-    const length = Math.min(650, 300 + Math.abs(to - from) / 12);
+    const length = Math.min(1600, 900 + Math.abs(to - from) / 5);
     const begin = performance.now();
     const step = now => {
       const t = Math.min(1, (now - begin) / length);
-      window.scrollTo({ top: from + (to - from) * (1 - Math.pow(1 - t, 3)), behavior: 'instant' });
+      window.scrollTo({ top: from + (to - from) * (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(2 - 2 * t, 3) / 2), behavior: 'instant' });
       frame = t < 1 ? requestAnimationFrame(step) : 0;
     };
     frame = requestAnimationFrame(step);
