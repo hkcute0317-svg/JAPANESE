@@ -1961,3 +1961,6 @@ button.stage-header .progress-fill.blue { background: var(--warning); }
 .nl-switch[aria-checked="true"] i { background: #2FB457; }
 .nl-switch[aria-checked="true"] i::after { transform: translateX(24px); }
 .nl-skip { display: block; margin: 14px auto 0; padding: 6px 10px; border: 0; background: none; font: inherit; font-size: 0.9375rem; font-weight: 800; color: var(--text-muted); text-decoration: underline; cursor: pointer; }
+
+/* 발음 목소리는 하나만 쓴다 (예전 앱의 '바꾸기' 줄 숨김) */
+#view-profile #appSettings .app-row:has(#appVoice) { display: none; }
